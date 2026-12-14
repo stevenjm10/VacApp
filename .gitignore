@@ -1,0 +1,15 @@
+# Java / Maven
+target/
+*.class
+# Node
+node_modules/
+.expo/
+dist/
+# IDE y sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+# Entorno
+.env
