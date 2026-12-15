@@ -1,4 +1,4 @@
-# CampoVet
+# VacApp
 
 App web (PWA) para que el ganadero lleve el carné sanitario de cada animal (bovino, porcino,
 ovino y avícola). El ganadero graba lo que dice el veterinario ("a la Mora se le aplicó
