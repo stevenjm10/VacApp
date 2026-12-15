@@ -1,6 +1,7 @@
 services:
   db:
     image: postgres:16
+    command: postgres -c timezone=America/Guayaquil  # CURRENT_DATE con la fecha de Ecuador
     environment:
       POSTGRES_DB: campovet
       POSTGRES_USER: campovet

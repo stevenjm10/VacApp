@@ -1,8 +1,10 @@
 # CampoVet
 
-App web (PWA) para que el ganadero y el veterinario lleven la ficha sanitaria de cada animal
-(bovino, porcino, ovino y avícola). El ganadero graba un audio con los síntomas, la IA arma un
-borrador de ficha y el veterinario la completa por voz o a mano.
+App web (PWA) para que el ganadero lleve el carné sanitario de cada animal (bovino, porcino,
+ovino y avícola). El ganadero graba lo que dice el veterinario ("a la Mora se le aplicó
+oxitetraciclina 10 ml cada 24 horas por 5 días"), la IA lo convierte en un registro de
+tratamiento con dosis, frecuencia y fechas de inicio y fin, y el ganadero lo revisa y guarda.
+También escribe bitácoras diarias y saca reportes por periodo para tener una auditoría.
 
 Proyecto de Arquitectura de Software, Universidad Central del Ecuador.
 
@@ -12,7 +14,7 @@ Toda la documentación vive en Confluence: [espacio CampoVet](https://altamirano
 
 ## Estructura (monolito)
 
-Un solo back en Python (FastAPI) y una sola base de datos PostgreSQL.
+Un solo back en Python (FastAPI) y una sola base de datos PostgreSQL. El único usuario es el ganadero.
 
 ```
 monolito/
@@ -22,7 +24,7 @@ monolito/
 │   │   ├── services/      → un archivo por funcionalidad (ver reparto)
 │   │   └── main.py        → junta todos los services en una sola API
 │   └── requirements.txt
-├── front/                 → PWA en React (ganadero y veterinario)
+├── front/                 → PWA en React
 └── docker-compose.yml     → PostgreSQL + back
 ```
 
@@ -31,10 +33,13 @@ monolito/
 | Integrante | Service del back | Endpoints | Pantallas |
 |---|---|---|---|
 | 1 | `animales_service.py` | registrar animal o lote, inventario | Registro e inventario |
-| 2 | `consultas_service.py` | consulta por voz, borrador de la IA | Grabar audio y pedir consulta |
-| 3 | `fichas_service.py` | firmar ficha (solo veterinario), historial | Ver y firmar la ficha |
-| 4 | `controles_service.py` | programar, listar pendientes, marcar hecho | Calendario y avisos |
-| 5 | `usuarios_service.py` + `docker-compose.yml` | crear y listar usuarios por rol | Inicio de sesión y menú |
+| 2 | `dictados_service.py` | guardar el audio transcrito y sacar el borrador con la IA | Grabar audio y revisar borrador |
+| 3 | `tratamientos_service.py` | registrar vacuna o medicamento, carné del animal, tratamientos activos | Carné del animal y pendientes de hoy |
+| 4 | `bitacoras_service.py` | bitácora diaria, reporte por periodo | Bitácora y reportes |
+| 5 | `usuarios_service.py` + `docker-compose.yml` | registrar y listar ganaderos | Registro, inicio de sesión y menú |
+
+Flujo del audio: `POST /dictados` devuelve un borrador → el ganadero lo corrige →
+`POST /tratamientos` con el `dictado_id`.
 
 Cada uno trabaja en su rama `feature/<service>` y abre pull request hacia `develop`.
 Las tablas nuevas o cambios de columnas se hacen en `schema.sql` y se avisan al grupo.

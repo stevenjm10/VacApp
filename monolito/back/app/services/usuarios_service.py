@@ -6,27 +6,27 @@ from app.database.db import get_conn
 router = APIRouter(prefix="/usuarios", tags=["usuarios"])
 
 
-class Usuario(BaseModel):
+class Ganadero(BaseModel):
     nombre: str
     correo: str
-    rol: str  # ganadero | veterinario | clinica
+    telefono: str | None = None
+    direccion: str | None = None
+    ciudad: str | None = None
 
 
 @router.post("")
-def crear_usuario(u: Usuario):
+def crear_ganadero(g: Ganadero):
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO usuarios (nombre, correo, rol) VALUES (%s, %s, %s) RETURNING *",
-            (u.nombre, u.correo, u.rol),
+            """INSERT INTO usuarios (nombre, correo, telefono, direccion, ciudad)
+               VALUES (%s, %s, %s, %s, %s) RETURNING *""",
+            (g.nombre, g.correo, g.telefono, g.direccion, g.ciudad),
         )
         return cur.fetchone()
 
 
 @router.get("")
-def listar_usuarios(rol: str | None = None):
+def listar_ganaderos():
     with get_conn() as conn, conn.cursor() as cur:
-        if rol:
-            cur.execute("SELECT * FROM usuarios WHERE rol = %s ORDER BY id", (rol,))
-        else:
-            cur.execute("SELECT * FROM usuarios ORDER BY id")
+        cur.execute("SELECT * FROM usuarios ORDER BY id")
         return cur.fetchall()

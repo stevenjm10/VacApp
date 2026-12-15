@@ -10,6 +10,7 @@ router = APIRouter(prefix="/animales", tags=["animales"])
 
 class Animal(BaseModel):
     ganadero_id: int
+    nombre: str | None = None
     especie: str  # bovino | porcino | ovino | avicola
     arete: str | None = None
     lote: str | None = None
@@ -24,9 +25,9 @@ def registrar_animal(a: Animal):
         raise HTTPException(400, "Indica el arete del animal o el lote")
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            """INSERT INTO animales (ganadero_id, especie, arete, lote, raza, sexo, nacimiento)
-               VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING *""",
-            (a.ganadero_id, a.especie, a.arete, a.lote, a.raza, a.sexo, a.nacimiento),
+            """INSERT INTO animales (ganadero_id, nombre, especie, arete, lote, raza, sexo, nacimiento)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING *""",
+            (a.ganadero_id, a.nombre, a.especie, a.arete, a.lote, a.raza, a.sexo, a.nacimiento),
         )
         return cur.fetchone()
 
