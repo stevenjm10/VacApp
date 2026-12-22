@@ -1,4 +1,4 @@
 # docs
 
-Diagramas y decisiones de arquitectura. Las ADR completas están en Confluence:
-https://altamirano-arq-soft.atlassian.net/wiki/spaces/CAMPOVET
+Fuentes de los diagramas y listas de comprobación. Las decisiones y el resto de la documentación están en
+[Confluence](https://vacapp-uce.atlassian.net/wiki/spaces/V/overview).
