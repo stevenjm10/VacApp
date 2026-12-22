@@ -8,7 +8,7 @@ from app.services import (
     usuarios_service,
 )
 
-app = FastAPI(title="CampoVet - monolito")
+app = FastAPI(title="VacApp - monolito")
 
 for servicio in (usuarios_service, animales_service, dictados_service, tratamientos_service, bitacoras_service):
     app.include_router(servicio.router)

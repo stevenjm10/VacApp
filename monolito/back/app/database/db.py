@@ -4,7 +4,7 @@ from contextlib import contextmanager
 import psycopg2
 from psycopg2.extras import RealDictCursor
 
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://campovet:campovet@localhost:5432/campovet")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://vacapp:vacapp@localhost:5432/vacapp")
 
 
 @contextmanager
