@@ -41,14 +41,24 @@ monolito/
 Flujo del audio: `POST /dictados` devuelve un borrador → el ganadero lo corrige →
 `POST /tratamientos` con el `dictado_id`.
 
-Cada uno trabaja en su rama `feature/<service>` y abre pull request hacia `develop`.
+Cada uno trabaja en su rama `feature/<service>` y abre pull request hacia `monolito/dev`.
 Las tablas nuevas o cambios de columnas se hacen en `schema.sql` y se avisan al grupo.
 
 ## Ramas
 
-- `main`: versión estable.
-- `develop`: integración del equipo.
-- `feature/<tarea>`: una rama por tarea, con pull request hacia `develop`.
+Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versión por separado:
+
+| Arquitectura | Desarrollo | Pruebas | Producción |
+|---|---|---|---|
+| Monolito | `monolito/dev` | `monolito/qa` | `monolito/main` |
+| Monolito modular | `modular/dev` | `modular/qa` | `modular/main` |
+| Hexagonal | `hexagonal/dev` | `hexagonal/qa` | `hexagonal/main` |
+| Microservicios | `microservicios/dev` | `microservicios/qa` | `microservicios/main` |
+
+- Cada tarea sale de la rama `dev` de su arquitectura: `feature/VAC-<n>-<tema>`, y vuelve ahí con un pull request revisado.
+- De `dev` pasa a `qa` para probar y, si todo está bien, a `main`.
+- Para empezar la siguiente arquitectura, se lleva el `main` de la anterior a su `dev` (por ejemplo, `monolito/main` → `modular/dev`).
+- `main` y `develop`, sin prefijo, son las ramas del inicio y ya no reciben trabajo nuevo.
 
 ## Cómo arrancar el proyecto
 
