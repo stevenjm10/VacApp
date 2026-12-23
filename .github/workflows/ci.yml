@@ -1,4 +1,4 @@
-# Comprueba cada pull request (VAC-51). Qué hacer si falla: README, «Si el CI falla».
+# Comprueba cada pull request (VAC-51, VAC-49). Qué hacer si falla: README, «Si el CI falla».
 name: CI
 
 on:
@@ -53,7 +53,11 @@ jobs:
           cache: pip
           cache-dependency-path: monolito/back/requirements*.txt
       - run: pip install -r requirements-dev.txt
-      - run: python -m pytest
+      - run: python -m pytest --cov=app --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cobertura-api
+          path: monolito/back/coverage.xml
 
   front:
     name: Web
@@ -70,7 +74,11 @@ jobs:
           cache: npm
           cache-dependency-path: monolito/front/package-lock.json
       - run: npm ci
-      - run: npm test
+      - run: npm test -- --coverage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cobertura-web
+          path: monolito/front/coverage/lcov.info
       - run: npm run build
 
   arranque:
@@ -87,3 +95,64 @@ jobs:
         run: curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 2 http://localhost:5173/api/health
       - if: failure()
         run: docker compose logs
+      # Trivy se fija por commit, no por etiqueta: una etiqueta se puede cambiar.
+      - name: Trivy, imagen de la API
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vacapp-monolito-back
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Trivy, imagen de la web
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vacapp-monolito-front
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true
+
+  dependencias:
+    name: Dependencias
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: npm audit (se detiene si hay algo crítico)
+        working-directory: monolito/front
+        run: npm audit --audit-level=critical
+      # pip-audit no distingue gravedad: aquí solo avisa. Lo crítico de Python lo detiene Trivy.
+      - name: pip-audit (solo avisa)
+        working-directory: monolito/back
+        run: pipx run pip-audit==2.10.1 -r requirements.txt || echo "::warning::pip-audit encontró dependencias de Python por actualizar o no pudo revisarlas."
+
+  sonar:
+    name: SonarCloud
+    needs: [back, front]
+    # El plan gratuito solo analiza la rama principal y los pull requests hacia ella.
+    if: github.event.repository.default_branch == (github.base_ref || github.ref_name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - if: env.SONAR_TOKEN == ''
+        run: echo "::warning::Falta el secreto SONAR_TOKEN, así que no se analizó."
+      - if: env.SONAR_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # con el historial, SonarCloud distingue el código nuevo
+      - if: env.SONAR_TOKEN != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: cobertura-api
+          path: monolito/back
+      - if: env.SONAR_TOKEN != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: cobertura-web
+          path: monolito/front/coverage
+      - if: env.SONAR_TOKEN != ''
+        run: sed -i 's|^SF:src|SF:monolito/front/src|' monolito/front/coverage/lcov.info
+      - if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0

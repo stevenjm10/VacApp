@@ -1,0 +1,24 @@
+# GitHub solo lee este archivo en la rama predeterminada, y hacia ella abre los pull requests.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /monolito/front
+    schedule: { interval: weekly }
+    groups:
+      npm: { update-types: [minor, patch] }
+  - package-ecosystem: pip
+    directory: /monolito/back
+    schedule: { interval: weekly }
+    groups:
+      pip: { update-types: [minor, patch] }
+  - package-ecosystem: docker
+    directories: [/monolito/back, /monolito/front]
+    schedule: { interval: weekly }
+    ignore: # cambiar de versión de Python o Node lo decide el equipo
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      acciones: { patterns: ['*'] }

@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react()],
+  test: { coverage: { include: ['src/**'], reporter: ['text', 'lcov'] } },
   server: {
     watch: { usePolling: true }, // en Windows, Docker no avisa de los cambios de archivos
     proxy: {
