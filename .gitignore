@@ -18,3 +18,8 @@ Thumbs.db
 __pycache__/
 *.pyc
 .venv/
+
+# Cobertura de las pruebas
+.coverage
+coverage.xml
+coverage/

@@ -114,6 +114,9 @@ y vuelve a subir: se revisa solo.
 | API | Pruebas de `back/tests` con un PostgreSQL real | Con la app encendida, en `monolito/back`: `pip install -r requirements-dev.txt` y `python -m pytest` |
 | Web | Pruebas `*.test.jsx` y compilación | En `monolito/front`: `npm ci`, `npm test` y `npm run build` |
 | Arranca con Docker | La app levanta completa y la web llega a la API | En `monolito`: `docker compose up --build` |
+| Dependencias | `npm audit` se detiene si hay algo crítico; `pip-audit` solo avisa | En `monolito/front`: `npm audit` |
+| Trivy (dentro de «Arranca con Docker») | Fallos críticos con solución en las imágenes | Actualiza la imagen base o la dependencia que indique |
+| SonarCloud | Errores, seguridad y cobertura del código nuevo; por ahora solo informa | Se ve en el pull request |
 
 Las pruebas de la API crean su propia base y la borran al terminar; tus datos no cambian. Si tu tarea
 cambia una ruta o una pantalla, cambia también su prueba.
