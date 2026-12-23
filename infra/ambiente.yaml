@@ -1,0 +1,201 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: VacApp - un ambiente completo (QA o produccion). Lo crea y actualiza infra/ambiente.sh.
+
+Parameters:
+  Ambiente:
+    Type: String
+    AllowedValues: [qa, produccion]
+  Encendido:
+    Type: String
+    AllowedValues: ['si', 'no']
+    Default: 'si'
+    Description: Con "no" se borra el balanceador, que cobra aunque el laboratorio este cerrado.
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  Subredes:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Dos subredes publicas en zonas distintas.
+  Ami:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Conditions:
+  EstaEncendido: !Equals [!Ref Encendido, 'si']
+
+Resources:
+  # ---- Quién puede llegar a qué: internet -> balanceador -> instancias -> base
+  RedBalanceador:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: VacApp - balanceador, HTTP desde internet
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+  RedInstancias:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: VacApp - instancias, solo desde el balanceador
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, SourceSecurityGroupId: !Ref RedBalanceador }
+  RedBase:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: VacApp - base de datos, solo desde las instancias
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 5432, ToPort: 5432, SourceSecurityGroupId: !Ref RedInstancias }
+
+  # ---- Base de datos
+  ClaveBase:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Description: Clave de PostgreSQL. La genera AWS y nadie la escribe.
+      GenerateSecretString: { PasswordLength: 32, ExcludePunctuation: true }
+  SubredesBase:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: VacApp
+      SubnetIds: !Ref Subredes
+  Base:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      EngineVersion: '16'
+      DBInstanceClass: db.t3.micro
+      AllocatedStorage: '20'
+      StorageType: gp3
+      StorageEncrypted: true
+      DBName: vacapp
+      MasterUsername: vacapp
+      MasterUserPassword: !Sub '{{resolve:secretsmanager:${ClaveBase}}}'
+      DBSubnetGroupName: !Ref SubredesBase
+      VPCSecurityGroups: [!Ref RedBase]
+      PubliclyAccessible: false
+      BackupRetentionPeriod: 7
+
+  # ---- Dos instancias. Sin grupo de autoescalado: al cerrar el laboratorio se apagan,
+  # y el grupo las tomaría por caídas y crearía otras.
+  Instancia1:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref Ami
+      InstanceType: t3.small
+      IamInstanceProfile: LabInstanceProfile
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          SubnetId: !Select [0, !Ref Subredes]
+          AssociatePublicIpAddress: true # NOSONAR para descargar la imagen; de entrada solo pasa el balanceador
+          GroupSet: [!Ref RedInstancias]
+      Tags:
+        - { Key: Name, Value: !Sub 'vacapp-${Ambiente}' }
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          dnf install -y docker && systemctl enable --now docker
+  Instancia2:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref Ami
+      InstanceType: t3.small
+      IamInstanceProfile: LabInstanceProfile
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          SubnetId: !Select [1, !Ref Subredes]
+          AssociatePublicIpAddress: true # NOSONAR para descargar la imagen; de entrada solo pasa el balanceador
+          GroupSet: [!Ref RedInstancias]
+      Tags:
+        - { Key: Name, Value: !Sub 'vacapp-${Ambiente}' }
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          dnf install -y docker && systemctl enable --now docker
+
+  # ---- Balanceador
+  Balanceador:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer # NOSONAR sin registros de acceso: cuestan crédito
+    Condition: EstaEncendido
+    Properties:
+      Scheme: internet-facing
+      Subnets: !Ref Subredes
+      SecurityGroups: [!Ref RedBalanceador]
+  Destinos:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Condition: EstaEncendido
+    Properties:
+      VpcId: !Ref Vpc
+      Protocol: HTTP
+      Port: 80
+      HealthCheckPath: /api/health
+      HealthCheckIntervalSeconds: 10
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      TargetGroupAttributes:
+        - { Key: deregistration_delay.timeout_seconds, Value: '20' }
+      Targets:
+        - { Id: !Ref Instancia1 }
+        - { Id: !Ref Instancia2 }
+  Entrada:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Condition: EstaEncendido
+    Properties:
+      LoadBalancerArn: !Ref Balanceador
+      Protocol: HTTP # NOSONAR el HTTPS lo da API Gateway; el laboratorio no tiene dominio para un certificado
+      Port: 80
+      DefaultActions:
+        - { Type: forward, TargetGroupArn: !Ref Destinos }
+
+  # ---- API Gateway: la dirección con HTTPS. Se conserva al apagar, así no cambia.
+  Puerta:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub 'vacapp-${Ambiente}'
+      ProtocolType: HTTP
+  Etapa:
+    Type: AWS::ApiGatewayV2::Stage # NOSONAR sin registros de acceso: cuestan crédito
+    Properties:
+      ApiId: !Ref Puerta
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 }
+  HaciaInicio:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: EstaEncendido
+    Properties:
+      ApiId: !Ref Puerta
+      IntegrationType: HTTP_PROXY
+      IntegrationMethod: ANY
+      IntegrationUri: !Sub 'http://${Balanceador.DNSName}/'
+      PayloadFormatVersion: '1.0'
+  RutaInicio:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: EstaEncendido
+    Properties:
+      ApiId: !Ref Puerta
+      RouteKey: ANY /
+      Target: !Sub 'integrations/${HaciaInicio}'
+  HaciaResto:
+    Type: AWS::ApiGatewayV2::Integration
+    Condition: EstaEncendido
+    Properties:
+      ApiId: !Ref Puerta
+      IntegrationType: HTTP_PROXY
+      IntegrationMethod: ANY
+      IntegrationUri: !Sub 'http://${Balanceador.DNSName}/{proxy}'
+      PayloadFormatVersion: '1.0'
+  RutaResto:
+    Type: AWS::ApiGatewayV2::Route
+    Condition: EstaEncendido
+    Properties:
+      ApiId: !Ref Puerta
+      RouteKey: ANY /{proxy+}
+      Target: !Sub 'integrations/${HaciaResto}'
+
+Outputs:
+  Url: { Value: !GetAtt Puerta.ApiEndpoint }
+  Instancias: { Value: !Sub '${Instancia1} ${Instancia2}' }
+  BaseId: { Value: !Ref Base }
+  BaseHost: { Value: !GetAtt Base.Endpoint.Address }
+  Clave: { Value: !Ref ClaveBase }

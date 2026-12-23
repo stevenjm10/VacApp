@@ -12,7 +12,7 @@ updates:
     groups:
       python: { update-types: [minor, patch] }
   - package-ecosystem: docker
-    directories: [/monolito/back, /monolito/front]
+    directories: [/monolito, /monolito/back, /monolito/front]
     schedule: { interval: weekly }
     ignore: # cambiar de versión de Python o Node lo decide el equipo
       - dependency-name: '*'
