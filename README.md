@@ -120,3 +120,16 @@ y vuelve a subir: se revisa solo.
 
 Las pruebas de la API crean su propia base y la borran al terminar; tus datos no cambian. Si tu tarea
 cambia una ruta o una pantalla, cambia también su prueba.
+
+### Añadir o cambiar una dependencia de Python
+
+Se edita `requirements.in` (o `requirements-dev.in` si es solo para pruebas). Los `.txt` no se tocan a
+mano: guardan todas las versiones con su huella. Para generarlos, en `monolito/back`:
+
+```
+pip install uv
+uv pip compile --universal --python-version 3.11 --generate-hashes requirements.in -o requirements.txt
+uv pip compile --universal --python-version 3.11 --generate-hashes requirements-dev.in -o requirements-dev.txt
+```
+
+Se suben los cuatro archivos.

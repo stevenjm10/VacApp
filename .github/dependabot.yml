@@ -6,11 +6,11 @@ updates:
     schedule: { interval: weekly }
     groups:
       npm: { update-types: [minor, patch] }
-  - package-ecosystem: pip
+  - package-ecosystem: uv # entiende los requirements.txt que genera uv
     directory: /monolito/back
     schedule: { interval: weekly }
     groups:
-      pip: { update-types: [minor, patch] }
+      python: { update-types: [minor, patch] }
   - package-ecosystem: docker
     directories: [/monolito/back, /monolito/front]
     schedule: { interval: weekly }
