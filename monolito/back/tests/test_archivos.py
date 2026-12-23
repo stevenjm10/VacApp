@@ -49,7 +49,8 @@ def test_tipo_y_tamano(subir, cuenta):
 def test_reintentar_la_subida_no_duplica(subir, cuenta):
     ana, _ = cuenta()
     clave = str(uuid4())
-    assert subir(ana, FOTO, clave).json() == subir(ana, FOTO, clave).json()
+    primera, segunda = (subir(ana, FOTO, clave).json() for _ in range(2))
+    assert primera == segunda
     assert subir(cuenta()[0], FOTO, clave).status_code == 409
 
 
