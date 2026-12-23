@@ -1,0 +1,89 @@
+# Comprueba cada pull request (VAC-51). Qué hacer si falla: README, «Si el CI falla».
+name: CI
+
+on:
+  pull_request:
+    branches: ['*/dev', '*/qa', '*/main']
+    types: [opened, synchronize, reopened, edited] # edited: vuelve a revisar si se corrige el título
+  push:
+    branches: ['*/dev', '*/qa', '*/main']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  clave:
+    name: Clave de Jira y ramas
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash .github/scripts/revisar-pr.sh --probar
+      - run: bash .github/scripts/revisar-pr.sh "$ORIGEN" "$DESTINO" "$TITULO"
+        env: # por variables: el título lo escribe cualquiera y no debe ejecutarse
+          ORIGEN: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          TITULO: ${{ github.event.pull_request.title }}
+
+  back:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: monolito/back
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vacapp
+          POSTGRES_PASSWORD: vacapp
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U vacapp" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: monolito/back/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest
+
+  front:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: monolito/front
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: monolito/front/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  arranque:
+    name: Arranca con Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: monolito
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --build --wait
+      - name: La web llega a la API
+        run: curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 2 http://localhost:5173/api/health
+      - if: failure()
+        run: docker compose logs
