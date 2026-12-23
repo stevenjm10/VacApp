@@ -1,4 +1,5 @@
 """Cada ejecución usa una base nueva y la borra al final: no toca tus datos locales."""
+import os
 import uuid
 from pathlib import Path
 
@@ -6,8 +7,12 @@ import psycopg2
 import pytest
 from fastapi.testclient import TestClient
 
-from app.database import db
-from app.main import app
+# La base local de docker compose; hay que definirla antes de importar la app.
+os.environ.setdefault("DATABASE_URL", "postgresql://vacapp@localhost:5432/vacapp")
+os.environ.setdefault("PGPASSWORD", "vacapp")
+
+from app.database import db  # noqa: E402
+from app.main import app  # noqa: E402
 
 
 def _ejecutar(url, sql):
