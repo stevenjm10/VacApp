@@ -29,6 +29,7 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - ./back/app:/back/app
+      - archivos:/archivos  # fotos y audios; en AWS van a S3
       - ../docs/api:/docs/api  # para guardar el contrato: python -m app.contrato
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
@@ -53,4 +54,5 @@ services:
         condition: service_healthy
 
 volumes:
+  archivos:
   datos:

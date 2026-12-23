@@ -8,11 +8,13 @@ from pydantic import BaseModel, Field
 from app.database.db import get_conn
 from app.errores import errores
 from app.services.animales_service import AnimalRegistrado, Especie
+from app.services.archivos_service import exigir_archivos
 from app.services.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(prefix="/tratamientos", tags=["tratamientos"])
 
 Tipo = Literal["vacuna", "medicamento", "desparasitante", "vitamina"]
+FOTOS = "ARRAY(SELECT archivo_id FROM aplicacion_archivos WHERE aplicacion_id = t.id) AS fotos"
 Unidad = Literal["horas", "dias", "semanas", "meses"]
 
 
@@ -28,6 +30,7 @@ class Tratamiento(BaseModel):
     fecha_fin: date | None = None
     indicado_por: str | None = None
     notas: str | None = None
+    fotos: list[UUID] = Field([], max_length=10)  # los id que devuelve POST /archivos
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
 
 
@@ -65,6 +68,7 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistra
         raise HTTPException(400, "La fecha de fin no puede ser anterior a la de inicio")
     with get_conn() as conn, conn.cursor() as cur:
         exigir_animal(cur, t.animal_id, sesion)
+        exigir_archivos(cur, "FOTO", t.fotos, sesion)
         if t.dictado_id:
             cur.execute("SELECT 1 FROM dictados WHERE id = %s AND animal_id = %s", (t.dictado_id, t.animal_id))
             if not cur.fetchone():
@@ -82,7 +86,11 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistra
         aplicacion = cur.fetchone()
         if not aplicacion:
             raise HTTPException(409, "Esa clave de idempotencia ya se usó")
-        return aplicacion
+        cur.executemany(
+            "INSERT INTO aplicacion_archivos (aplicacion_id, archivo_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+            [(aplicacion["id"], foto) for foto in t.fotos],
+        )
+        return aplicacion | {"fotos": t.fotos}
 
 
 @router.get("/ficha/{animal_id}", responses=errores(401, 404, 422))
@@ -99,7 +107,7 @@ def ficha(animal_id: UUID, sesion: Sesion) -> Ficha:
         if not animal:
             raise HTTPException(404, "Animal no encontrado")
         cur.execute(
-            "SELECT * FROM aplicaciones WHERE animal_id = %s ORDER BY fecha_inicio DESC, fecha DESC",
+            f"SELECT t.*, {FOTOS} FROM aplicaciones t WHERE animal_id = %s ORDER BY fecha_inicio DESC, fecha DESC",
             (animal_id,),
         )
         return {"animal": animal, "tratamientos": cur.fetchall()}
@@ -110,7 +118,7 @@ def tratamientos_activos(sesion: Sesion) -> list[TratamientoConAnimal]:
     """Lo que hay que seguir aplicando hoy."""
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            """SELECT t.*, a.nombre, a.especie, a.arete, a.lote FROM aplicaciones t
+            f"""SELECT t.*, {FOTOS}, a.nombre, a.especie, a.arete, a.lote FROM aplicaciones t
                JOIN animales a ON a.id = t.animal_id
                WHERE a.finca_id = %s AND t.fecha_inicio <= CURRENT_DATE
                  AND t.fecha_fin >= CURRENT_DATE

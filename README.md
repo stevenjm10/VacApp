@@ -138,6 +138,14 @@ docker compose exec back python -m app.contrato
 Sube el archivo en el mismo pull request y avisa a quien lleve la web. Si se olvida, falla «API» en el CI.
 Todos los errores llegan igual: `{"codigo": "NO_ENCONTRADO", "mensaje": "Animal no encontrado", "campo": null}`.
 
+### Guardar una foto o un audio
+
+Primero se sube el archivo con `POST /archivos` y luego se envía su `id` con el registro: en `fotos` para una
+bitácora o un tratamiento, y en `referencia_audio` para un dictado. Se aceptan JPG, PNG, WebP, WebM, OGG, M4A,
+MP3 y WAV de hasta 8 MB. Para verlo, `GET /archivos/{id}` pide la sesión, así que en la web se descarga con
+`fetch`; un `<img src>` directo no la envía. En la computadora quedan en el volumen `archivos` de Docker; en
+AWS, en S3.
+
 ### Añadir o cambiar una dependencia de Python
 
 Se edita `requirements.in` (o `requirements-dev.in` si es solo para pruebas). Los `.txt` no se tocan a

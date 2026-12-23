@@ -62,8 +62,8 @@ instalar() { # $1: instancia, $2: minuto en que le toca buscar versiones
     sleep 5
   done
   parametros=$({
-    printf 'export IMAGEN=%q TURNO=%q BASE_HOST=%q CLAVE=%q AWS_DEFAULT_REGION=%q\n' \
-      "$imagen" "$2" "$(salida BaseHost)" "$(salida Clave)" "$AWS_DEFAULT_REGION"
+    printf 'export IMAGEN=%q TURNO=%q BASE_HOST=%q CLAVE=%q ARCHIVOS=%q AWS_DEFAULT_REGION=%q\n' \
+      "$imagen" "$2" "$(salida BaseHost)" "$(salida Clave)" "$(salida Archivos)" "$AWS_DEFAULT_REGION"
     cat en-instancia.sh
   } | jq -Rs '{commands: [("#!/bin/bash\n" + .)]}') || return 1
   id=$(aws ssm send-command --instance-ids "$1" --document-name AWS-RunShellScript \
