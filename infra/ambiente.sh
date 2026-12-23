@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Enciende, publica o apaga un ambiente de AWS. Lo ejecuta .github/workflows/ci.yml.
-# Uso: ambiente.sh encender|publicar <qa|produccion> <imagen>
-#      ambiente.sh apagar <qa|produccion>
+# Enciende o apaga un ambiente de AWS. Se ejecuta en CloudShell, dentro del laboratorio (infra/README.md).
+# Uso: ambiente.sh encender|apagar <qa|produccion>
 set -euo pipefail
 cd "$(dirname "$0")"
 export AWS_DEFAULT_REGION=us-east-1 AWS_PAGER=""
-accion=$1 ambiente=$2 imagen=${3:-}
+accion=${1:-} ambiente=${2:-}
+[[ $ambiente = qa || $ambiente = produccion ]] || { echo "Uso: ambiente.sh encender|apagar qa|produccion"; exit 2; }
+imagen="ghcr.io/stevenjm10/vacapp:$ambiente" # la versión aprobada para este ambiente; la marca ci.yml
 stack="vacapp-$ambiente"
 
 aws sts get-caller-identity >/dev/null || {
-  echo "::error::AWS no aceptó las credenciales. Vencen con cada sesión: inicia el laboratorio y copia las nuevas en GitHub (infra/README.md)."
+  echo "ERROR: AWS no reconoce la sesión. Inicia el laboratorio y ejecuta esto en CloudShell."
   exit 1
 }
 
@@ -24,6 +25,15 @@ estado_base() {
 }
 
 existe() { aws cloudformation describe-stacks --stack-name "$stack" >/dev/null 2>&1; }
+
+case $(aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[0].StackStatus' --output text 2>/dev/null || true) in
+  *_IN_PROGRESS) echo "AWS todavía está trabajando en $stack. Espera unos minutos y repite."; exit 1 ;;
+  ROLLBACK_COMPLETE)
+    echo "La primera creación falló. Mira el motivo en CloudFormation → $stack → Events. Para repetirla, borra antes lo que quedó:"
+    echo "aws cloudformation delete-stack --stack-name $stack"
+    exit 1
+    ;;
+esac
 
 despertar() {
   # shellcheck disable=SC2046 # son dos identificadores separados por un espacio
@@ -44,7 +54,7 @@ plantilla() { # $1: si o no
     --parameter-overrides "Ambiente=$ambiente" "Encendido=$1" "Vpc=$vpc" "Subredes=$subredes"
 }
 
-en_instancia() { # $1: instancia, $2: publicar o volver
+instalar() { # $1: instancia, $2: minuto en que le toca buscar versiones
   local id estado parametros
   for _ in $(seq 60); do
     [[ "$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$1" --output text \
@@ -52,10 +62,10 @@ en_instancia() { # $1: instancia, $2: publicar o volver
     sleep 5
   done
   parametros=$({
-    printf 'export ACCION=%q IMAGEN=%q BASE_HOST=%q CLAVE=%q AWS_DEFAULT_REGION=%q\n' \
-      "$2" "$imagen" "$(salida BaseHost)" "$(salida Clave)" "$AWS_DEFAULT_REGION"
+    printf 'export IMAGEN=%q TURNO=%q BASE_HOST=%q CLAVE=%q AWS_DEFAULT_REGION=%q\n' \
+      "$imagen" "$2" "$(salida BaseHost)" "$(salida Clave)" "$AWS_DEFAULT_REGION"
     cat en-instancia.sh
-  } | jq -Rs '{commands: [("#!/bin/bash\n" + .)]}')
+  } | jq -Rs '{commands: [("#!/bin/bash\n" + .)]}') || return 1
   id=$(aws ssm send-command --instance-ids "$1" --document-name AWS-RunShellScript \
     --parameters "$parametros" --query Command.CommandId --output text) || return 1
   for _ in $(seq 120); do
@@ -68,33 +78,20 @@ en_instancia() { # $1: instancia, $2: publicar o volver
   [[ "$estado" = Success ]]
 }
 
-publicar() {
-  local url listas=() i j
-  # De una en una: mientras cambia una, responde la otra.
-  for i in $(salida Instancias); do
-    echo "Publicando en $i"
-    if ! en_instancia "$i" publicar; then
-      for j in "${listas[@]}"; do en_instancia "$j" volver; done
-      echo "::error::La versión nueva falló. Si había una anterior, sigue publicada."
-      exit 1
-    fi
-    listas+=("$i")
-  done
-  url=$(salida Url)
-  curl -fsS --retry 30 --retry-all-errors --retry-delay 4 "$url/api/health"
-  echo
-  echo "VacApp ($ambiente): $url" | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
-}
-
 case $accion in
   encender)
     if existe; then despertar; fi
     plantilla si
-    publicar
-    ;;
-  publicar)
-    existe || { echo "::error::El ambiente no existe. Ejecuta primero la acción encender."; exit 1; }
-    publicar
+    turno=0
+    for i in $(salida Instancias); do
+      echo "Preparando $i"
+      instalar "$i" "$turno" || { echo "ERROR: $i no pudo publicar la versión aprobada. El detalle está arriba."; exit 1; }
+      turno=$((turno + 2))
+    done
+    url=$(salida Url)
+    curl -fsS --retry 30 --retry-all-errors --retry-delay 4 "$url/api/health"
+    echo
+    echo "VacApp ($ambiente): $url"
     ;;
   apagar)
     plantilla no
@@ -103,7 +100,7 @@ case $accion in
     if [[ "$(estado_base)" = available ]]; then
       aws rds stop-db-instance --db-instance-identifier "$(salida BaseId)" >/dev/null
     fi
-    echo "$ambiente apagado. Los datos se conservan." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+    echo "$ambiente apagado. Los datos se conservan."
     ;;
   *) echo "Acción desconocida: $accion"; exit 2 ;;
 esac

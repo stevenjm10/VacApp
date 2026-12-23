@@ -8,12 +8,6 @@ on:
     types: [opened, synchronize, reopened, edited] # edited: vuelve a revisar si se corrige el título
   push:
     branches: ['*/dev', '*/qa', '*/main']
-  workflow_dispatch: # a mano: solo actúa sobre AWS, sin repetir las comprobaciones
-    inputs:
-      accion:
-        description: Qué hacer con el ambiente de la rama elegida (qa o main)
-        type: choice
-        options: [encender, publicar, apagar]
 
 permissions:
   contents: read
@@ -39,7 +33,6 @@ jobs:
 
   back:
     name: API
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -69,7 +62,6 @@ jobs:
 
   front:
     name: Web
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -92,7 +84,6 @@ jobs:
 
   arranque:
     name: Arranca con Docker
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -140,7 +131,6 @@ jobs:
 
   infra:
     name: Archivos de AWS
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -150,7 +140,6 @@ jobs:
 
   dependencias:
     name: Dependencias
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -195,32 +184,28 @@ jobs:
   imagen:
     name: Imagen
     needs: [back, front, arranque, infra, dependencias]
-    # En un pull request no se publica. A mano, las comprobaciones se omiten y eso no debe frenar este paso.
-    if: >-
-      !cancelled() && !failure() && github.event_name != 'pull_request' &&
-      (endsWith(github.ref_name, '/qa') || endsWith(github.ref_name, '/main'))
+    if: github.event_name == 'push' && (endsWith(github.ref_name, '/qa') || endsWith(github.ref_name, '/main'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
       packages: write
     outputs:
-      imagen: ${{ steps.imagen.outputs.imagen }}
+      version: ${{ steps.imagen.outputs.version }}
     steps:
       - uses: actions/checkout@v7
       - name: Construir una sola vez
         id: imagen
         env:
-          ACCION: ${{ inputs.accion || 'publicar' }}
           RAMA: ${{ github.ref_name }}
           DUENO: ${{ github.repository_owner }}
           TOKEN: ${{ github.token }}
         run: |
           carpeta=${RAMA%%/*}
-          # La etiqueta sale del contenido de la carpeta: el mismo código da la misma imagen en QA y producción.
-          imagen="ghcr.io/${DUENO,,}/vacapp-$carpeta:$(git rev-parse "HEAD:$carpeta")"
-          echo "imagen=$imagen" >> "$GITHUB_OUTPUT"
-          [ "$ACCION" = apagar ] && exit 0
+          # La versión sale del contenido de la carpeta: el mismo código da la misma imagen en QA y producción.
+          version="$carpeta-$(git rev-parse "HEAD:$carpeta")"
+          imagen="ghcr.io/${DUENO,,}/vacapp:$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "$TOKEN" | docker login ghcr.io -u "$DUENO" --password-stdin
           if docker manifest inspect "$imagen" >/dev/null 2>&1; then
             echo "Ya existe: $imagen"
@@ -228,25 +213,37 @@ jobs:
             echo "::error::Este código no pasó por QA: no existe $imagen"
             exit 1
           else
-            docker build -t "$imagen" "$carpeta"
+            docker build --build-arg "VERSION=$version" -t "$imagen" "$carpeta"
             docker push "$imagen"
           fi
 
+  # GitHub no entra a AWS: marca la versión aprobada y las instancias la buscan solas (infra/en-instancia.sh).
   ambiente:
     name: Publicar en AWS
     needs: imagen
-    if: "!cancelled() && needs.imagen.result == 'success'"
     concurrency: aws-${{ endsWith(github.ref_name, '/main') && 'produccion' || 'qa' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     environment: ${{ endsWith(github.ref_name, '/main') && 'produccion' || 'qa' }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.imagen.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-      - run: bash infra/ambiente.sh "$ACCION" "$AMBIENTE" "$IMAGEN"
+      - name: Marcar la versión aprobada
         env:
-          ACCION: ${{ inputs.accion || 'publicar' }}
           AMBIENTE: ${{ endsWith(github.ref_name, '/main') && 'produccion' || 'qa' }}
-          IMAGEN: ${{ needs.imagen.outputs.imagen }}
-          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+          DUENO: ${{ github.repository_owner }}
+          TOKEN: ${{ github.token }}
+        run: |
+          imagen="ghcr.io/${DUENO,,}/vacapp"
+          echo "$TOKEN" | docker login ghcr.io -u "$DUENO" --password-stdin
+          docker pull -q "$imagen:$VERSION"
+          docker tag "$imagen:$VERSION" "$imagen:$AMBIENTE"
+          docker push "$imagen:$AMBIENTE"
+      - name: Comprobar que las instancias la publicaron
+        run: bash infra/comprobar.sh "$URL" "$VERSION"
+        env:
+          URL: ${{ vars.URL }}

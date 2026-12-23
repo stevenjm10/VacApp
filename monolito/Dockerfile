@@ -16,5 +16,7 @@ COPY back/requirements.txt .
 RUN pip install --no-cache-dir --only-binary :all: --require-hashes -r requirements.txt
 COPY back/app ./app
 COPY --from=web /web/dist ./web
+ARG VERSION=local
+RUN echo "$VERSION" > web/version.txt
 USER nobody
 CMD ["uvicorn", "app.publicada:app", "--host", "0.0.0.0", "--port", "8000"]
