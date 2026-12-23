@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Enciende, publica o apaga un ambiente de AWS. Lo ejecuta .github/workflows/aws.yml.
+# Enciende, publica o apaga un ambiente de AWS. Lo ejecuta .github/workflows/ci.yml.
 # Uso: ambiente.sh encender|publicar <qa|produccion> <imagen>
 #      ambiente.sh apagar <qa|produccion>
 set -euo pipefail
