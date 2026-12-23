@@ -20,7 +20,7 @@ Cada ambiente vive en su propio laboratorio de AWS Academy y sale de los mismos 
    | `AWS_SESSION_TOKEN` | `aws_session_token` |
 
    Vencen al cerrar la sesión: hay que copiarlos de nuevo cada vez.
-3. En **Actions → AWS → Run workflow**, elegir la rama del ambiente y la acción **encender**.
+3. En **Actions → CI/CD → Run workflow**, elegir la rama del ambiente y la acción **encender**.
    La primera vez tarda unos 15 minutos, casi todo por la base de datos. La dirección sale en el resumen.
 
 ## Las tres acciones
@@ -45,7 +45,7 @@ de `schema.sql` deben añadir (`ADD COLUMN IF NOT EXISTS`), no borrar.
 ## Archivos
 
 - `ambiente.yaml`: lo que se crea en AWS.
-- `ambiente.sh`: las tres acciones. Lo ejecuta `.github/workflows/aws.yml`.
+- `ambiente.sh`: las tres acciones. Lo ejecuta `.github/workflows/ci.yml`.
 - `en-instancia.sh`: cambia la versión dentro de cada instancia.
 
 Cada arquitectura nueva necesita un `Dockerfile` en su carpeta que escuche en el puerto 8000, responda en
