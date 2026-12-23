@@ -3,7 +3,7 @@
 Fuente editable. Los costos y lo que permite la cuenta están en
 [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616).
 
-Es una propuesta: todavía no hay nada creado en AWS. Línea punteada: opcional.
+Los ambientes se crean con los archivos de [`infra/`](../infra/README.md). Línea punteada: opcional.
 
 ```mermaid
 flowchart TB
@@ -14,7 +14,7 @@ flowchart TB
   D -.-> PG
   subgraph AWS["AWS Academy · us-east-1"]
     direction LR
-    subgraph PROD["Producción · sprint 3"]
+    subgraph PROD["Producción"]
       direction TB
       PG["<b>API Gateway</b><br/>Dirección con HTTPS"]
       PL["<b>Balanceador</b><br/>Application Load Balancer"]
@@ -25,7 +25,7 @@ flowchart TB
       PG --> PL --> P1 & P2
       P1 & P2 --> PD & PS
     end
-    subgraph QA["QA · sprint 2"]
+    subgraph QA["QA"]
       direction TB
       QG["<b>API Gateway</b><br/>Dirección con HTTPS"]
       QL["<b>Balanceador</b><br/>Application Load Balancer"]
