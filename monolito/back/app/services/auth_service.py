@@ -1,0 +1,254 @@
+from __future__ import annotations 
+
+import os
+import re
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Any, Protocol
+from uuid import UUID
+
+import bcrypt
+import jwt
+
+
+class AuthError(Exception):
+    """Error de autenticacion, validacion o aislamiento por finca."""
+
+
+class AuthRepository(Protocol):
+    def get_finca_by_nombre_normalizado(self, nombre_normalizado: str) -> dict[str, Any] | None: ...
+    def create_finca(
+        self,
+        *,
+        nombre: str,
+        nombre_normalizado: str,
+        ciudad: str | None = None,
+        direccion: str | None = None,
+    ) -> dict[str, Any]: ...
+    def get_usuario_by_correo(self, correo_norm: str) -> dict[str, Any] | None: ...
+    def get_usuario_by_telefono(self, telefono_norm: str) -> dict[str, Any] | None: ...
+    def get_usuario_by_id(self, usuario_id: UUID) -> dict[str, Any] | None: ...
+    def create_usuario(
+        self,
+        *,
+        finca_id: UUID,
+        nombre: str,
+        correo: str | None,
+        telefono: str | None,
+        clave_hash: str,
+    ) -> dict[str, Any]: ...
+    def registrar_cambio(
+        self,
+        *,
+        usuario_id: UUID,
+        entidad: str,
+        entidad_id: UUID,
+        accion: str,
+        detalle: dict[str, Any] | None = None,
+    ) -> None: ...
+
+
+@dataclass(frozen=True)
+class SesionFinca:
+    """Sesion autenticada sin roles: todos ven y hacen todo dentro de finca_id."""
+
+    usuario_id: UUID
+    finca_id: UUID
+    nombre: str
+    finca_nombre: str
+    correo: str | None
+    telefono: str | None
+
+
+def normalizar_finca(nombre: str) -> str:
+    return " ".join(nombre.strip().lower().split())
+
+
+def normalizar_correo(correo: str | None) -> str | None:
+    if not correo:
+        return None
+    limpio = correo.strip().lower()
+    return limpio or None
+
+
+def normalizar_telefono(telefono: str | None) -> str | None:
+    if not telefono:
+        return None
+    limpio = re.sub(r"[^\d+]", "", telefono.strip())
+    return limpio or None
+
+
+def _hash_password(password: str) -> str:
+    if len(password) < 8:
+        raise AuthError("La contrasena debe tener al menos 8 caracteres.")
+    return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+
+
+def _verify_password(password: str, clave_hash: str) -> bool:
+    if not clave_hash:
+        return False
+    return bcrypt.checkpw(password.encode("utf-8"), clave_hash.encode("utf-8"))
+
+
+class AuthService:
+    """Servicio monolitico de cuentas por finca (sin roles) y autoria."""
+
+    def __init__(
+        self,
+        repo: AuthRepository,
+        jwt_secret: str | None = None,
+        jwt_ttl_horas: int = 24,
+    ) -> None:
+        self.repo = repo
+        self.jwt_secret = jwt_secret or os.getenv("JWT_SECRET", "cambia-esto-en-produccion")
+        self.jwt_ttl_horas = jwt_ttl_horas
+
+    def registrar(
+        self,
+        *,
+        finca_nombre: str,
+        nombre: str,
+        password: str,
+        correo: str | None = None,
+        telefono: str | None = None,
+        ciudad: str | None = None,
+        direccion: str | None = None,
+    ) -> tuple[str, SesionFinca]:
+        finca_limpia = finca_nombre.strip()
+        finca_norm = normalizar_finca(finca_limpia)
+        nombre_limpio = nombre.strip()
+        correo_norm = normalizar_correo(correo)
+        telefono_norm = normalizar_telefono(telefono)
+
+        if not finca_norm:
+            raise AuthError("El nombre de la finca es obligatorio.")
+        if not nombre_limpio:
+            raise AuthError("El nombre es obligatorio.")
+        if not correo_norm and not telefono_norm:
+            raise AuthError("Debes ingresar correo o telefono.")
+
+        if correo_norm and self.repo.get_usuario_by_correo(correo_norm):
+            raise AuthError("Ya existe una cuenta con ese correo.")
+        if telefono_norm and self.repo.get_usuario_by_telefono(telefono_norm):
+            raise AuthError("Ya existe una cuenta con ese telefono.")
+
+        finca = self.repo.get_finca_by_nombre_normalizado(finca_norm)
+        finca_creada = False
+        if finca is None:
+            finca = self.repo.create_finca(
+                nombre=finca_limpia,
+                nombre_normalizado=finca_norm,
+                ciudad=ciudad.strip() if ciudad else None,
+                direccion=direccion.strip() if direccion else None,
+            )
+            finca_creada = True
+
+        usuario = self.repo.create_usuario(
+            finca_id=UUID(str(finca["id"])),
+            nombre=nombre_limpio,
+            correo=correo_norm,
+            telefono=telefono_norm,
+            clave_hash=_hash_password(password),
+        )
+
+        usuario_id = UUID(str(usuario["id"]))
+        finca_id = UUID(str(finca["id"]))
+
+        if finca_creada:
+            self.repo.registrar_cambio(
+                usuario_id=usuario_id,
+                entidad="fincas",
+                entidad_id=finca_id,
+                accion="CREAR",
+                detalle={"nombre": finca["nombre"]},
+            )
+        self.repo.registrar_cambio(
+            usuario_id=usuario_id,
+            entidad="usuarios",
+            entidad_id=usuario_id,
+            accion="CREAR",
+            detalle={"finca_id": str(finca_id), "nombre": nombre_limpio},
+        )
+
+        sesion = SesionFinca(
+            usuario_id=usuario_id,
+            finca_id=finca_id,
+            nombre=usuario["nombre"],
+            finca_nombre=finca["nombre"],
+            correo=usuario.get("correo"),
+            telefono=usuario.get("telefono"),
+        )
+        return self._emitir_token(sesion), sesion
+
+    def login(self, identificador: str, password: str) -> tuple[str, SesionFinca]:
+        raw = identificador.strip()
+        if not raw:
+            raise AuthError("Ingresa tu correo o telefono.")
+
+        usuario = self._buscar_usuario_por_identificador(raw)
+        if not usuario or not _verify_password(password, usuario["clave_hash"]):
+            raise AuthError("Credenciales invalidas.")
+
+        sesion = SesionFinca(
+            usuario_id=UUID(str(usuario["id"])),
+            finca_id=UUID(str(usuario["finca_id"])),
+            nombre=usuario["nombre"],
+            finca_nombre=usuario.get("finca_nombre", ""),
+            correo=usuario.get("correo"),
+            telefono=usuario.get("telefono"),
+        )
+        return self._emitir_token(sesion), sesion
+
+    def resolver_sesion(self, token: str) -> SesionFinca:
+        try:
+            payload = jwt.decode(token, self.jwt_secret, algorithms=["HS256"])
+            usuario_id = UUID(payload["sub"])
+            finca_id_token = UUID(payload["finca_id"])
+        except Exception as exc:
+            raise AuthError("Token invalido o expirado.") from exc
+
+        usuario = self.repo.get_usuario_by_id(usuario_id)
+        if not usuario:
+            raise AuthError("Usuario no encontrado.")
+
+        finca_id_bd = UUID(str(usuario["finca_id"]))
+        if finca_id_bd != finca_id_token:
+            raise AuthError("La finca de la sesion no coincide con la cuenta.")
+
+        return SesionFinca(
+            usuario_id=usuario_id,
+            finca_id=finca_id_bd,
+            nombre=usuario["nombre"],
+            finca_nombre=usuario.get("finca_nombre", ""),
+            correo=usuario.get("correo"),
+            telefono=usuario.get("telefono"),
+        )
+
+    def validar_pertenencia_finca(self, sesion: SesionFinca, entidad_finca_id: UUID) -> None:
+        """Garantiza aislamiento estricto: solo se opera sobre datos de la propia finca."""
+        if sesion.finca_id != entidad_finca_id:
+            raise AuthError("Acceso denegado: el recurso pertenece a otra finca.")
+
+    def _buscar_usuario_por_identificador(self, raw: str) -> dict[str, Any] | None:
+        if "@" in raw:
+            correo_norm = normalizar_correo(raw)
+            return self.repo.get_usuario_by_correo(correo_norm) if correo_norm else None
+
+        telefono_norm = normalizar_telefono(raw)
+        if telefono_norm:
+            usuario = self.repo.get_usuario_by_telefono(telefono_norm)
+            if usuario:
+                return usuario
+
+        correo_fallback = normalizar_correo(raw)
+        return self.repo.get_usuario_by_correo(correo_fallback) if correo_fallback else None
+
+    def _emitir_token(self, sesion: SesionFinca) -> str:
+        ahora = datetime.now(timezone.utc)
+        payload = {
+            "sub": str(sesion.usuario_id),
+            "finca_id": str(sesion.finca_id),
+            "iat": int(ahora.timestamp()),
+            "exp": int((ahora + timedelta(hours=self.jwt_ttl_horas)).timestamp()),
+        }
+        return jwt.encode(payload, self.jwt_secret, algorithm="HS256")
