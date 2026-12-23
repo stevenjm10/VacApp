@@ -1,59 +1,193 @@
--- Una sola base de datos para todo el monolito.
--- El único usuario es el ganadero: él compra, aplica y registra todo.
+--  Schema SQL Completo 
+-- Funcionalidades adaptadas al modelo DDD, arquitectura Monolitica.
+
+CREATE EXTENSION IF NOT EXISTS "pgcrypto"
+--------------------------------------------
+-- 1. Organización (Ganadero usuario único)
+--------------------------------------------
+CREATE TABLE IF NOT EXISTS fincas (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    nombre      TEXT NOT NULL,
+    ciudad      TEXT,
+    direccion   TEXT,
+    creado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 CREATE TABLE IF NOT EXISTS usuarios (
-    id        SERIAL PRIMARY KEY,
-    nombre    TEXT NOT NULL,
-    correo    TEXT NOT NULL UNIQUE,
-    telefono  TEXT,
-    direccion TEXT,
-    ciudad    TEXT
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    finca_id    UUID NOT NULL REFERENCES fincas(id) ON DELETE RESTRICT,
+    nombre      TEXT NOT NULL,
+    correo      TEXT NOT NULL UNIQUE,
+    telefono    TEXT,
+    clave_hash  TEXT NOT NULL,
+    creado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS cambios (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    usuario_id  UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
+    entidad     TEXT NOT NULL,
+    entidad_id  UUID NOT NULL,
+    accion      TEXT NOT NULL CHECK (accion IN ('CREAR', 'ACTUALIZAR', 'ELIMINAR')),
+    detalle     JSONB,
+    fecha       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Datos del carné de cada animal (o lote de aves y cerdos de engorde).
+CREATE INDEX IF NOT EXISTS idx_cambios_entidad ON cambios (entidad, entidad_id);
+CREATE INDEX IF NOT EXISTS idx_cambios_usuario ON cambios (usuario_id, fecha DESC);
+-----------------------------------------
+-- 2. Ganado (Id= QR en arete y carnet
+-----------------------------------------
 CREATE TABLE IF NOT EXISTS animales (
-    id          SERIAL PRIMARY KEY,
-    ganadero_id INT  NOT NULL REFERENCES usuarios(id),
-    nombre      TEXT,
-    especie     TEXT NOT NULL CHECK (especie IN ('bovino', 'porcino', 'ovino', 'avicola')),
-    arete       TEXT,
-    lote        TEXT,
-    raza        TEXT,
-    sexo        TEXT,
-    nacimiento  DATE
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    finca_id            UUID NOT NULL REFERENCES fincas(id) ON DELETE RESTRICT,
+    nombre              TEXT,
+    especie             TEXT NOT NULL DEFAULT 'bovino'
+                        CHECK (especie IN ('bovino', 'porcino', 'ovino', 'avicola')),
+    arete               TEXT,
+    lote                TEXT,
+    raza                TEXT,
+    sexo                TEXT,
+    qr                  TEXT NOT NULL UNIQUE,
+    nacimiento          DATE,
+    ultimo_peso_real_kg NUMERIC(8,2) CHECK (ultimo_peso_real_kg IS NULL OR ultimo_peso_real_kg > 0),
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Audio transcrito: lo que dijo el veterinario (o el ganadero) sobre un animal.
+CREATE INDEX IF NOT EXISTS idx_animales_finca ON animales (finca_id);
+---------------------------------------------
+--3.Dictado por voz (Cola Offline/ApiKey)
+---------------------------------------------
 CREATE TABLE IF NOT EXISTS dictados (
-    id        SERIAL PRIMARY KEY,
-    animal_id INT  NOT NULL REFERENCES animales(id),
-    texto     TEXT NOT NULL,
-    creado    TIMESTAMP NOT NULL DEFAULT now()
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    animal_id           UUID REFERENCES animales(id) ON DELETE CASCADE,
+    referencia_audio    TEXT NOT NULL,
+    proveedor_stt       TEXT,
+    transcripcion_cruda TEXT,
+    campos_extraidos    JSONB,
+    confianza_ia        NUMERIC(4,3) CHECK (confianza_ia IS NULL OR (confianza_ia >= 0 AND confianza_ia <= 1)),
+    clave_idempotencia  UUID NOT NULL UNIQUE,
+    estado_sync         TEXT NOT NULL DEFAULT 'PENDIENTE'
+                        CHECK (estado_sync IN ('PENDIENTE', 'SINCRONIZADA', 'EN_CONFLICTO')),
+    estado              TEXT NOT NULL DEFAULT 'ENCOLADO'
+                        CHECK (estado IN ('ENCOLADO', 'TRANSCRITO', 'CONFIRMADO', 'FALLIDO')),
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Cada vacuna o medicamento aplicado: es la ficha/carné del animal.
-CREATE TABLE IF NOT EXISTS tratamientos (
-    id                  SERIAL PRIMARY KEY,
-    animal_id           INT  NOT NULL REFERENCES animales(id),
-    dictado_id          INT  REFERENCES dictados(id),  -- NULL si se registró a mano
+CREATE INDEX IF NOT EXISTS idx_dictados_animal ON dictados (animal_id, creado_en DESC);
+------------------------------------------------
+--4. Bitácora (Peso Real, Edad, Alimentación)
+------------------------------------------------
+CREATE TABLE IF NOT EXISTS novedades (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    animal_id           UUID REFERENCES animales(id) ON DELETE CASCADE,
+    usuario_id          UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
+    dictado_id          UUID REFERENCES dictados(id) ON DELETE SET NULL,
+    clave_idempotencia  UUID NOT NULL UNIQUE,
+    estado_sync         TEXT NOT NULL DEFAULT 'PENDIENTE'
+                        CHECK (estado_sync IN ('PENDIENTE', 'SINCRONIZADA', 'EN_CONFLICTO')),
+    origen              TEXT NOT NULL DEFAULT 'MANUAL'
+                        CHECK (origen IN ('MANUAL', 'DICTADO_VOZ')),
+    peso_real_kg        NUMERIC(8,2) CHECK (peso_real_kg IS NULL OR peso_real_kg > 0),
+    alimentacion        TEXT,
+    fecha               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    confirmada_en       TIMESTAMPTZ,
+    nota                TEXT NOT NULL,
+    motivo_sin_foto     TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_novedades_animal_fecha ON novedades (animal_id, fecha DESC);
+CREATE INDEX IF NOT EXISTS idx_novedades_estado_sync ON novedades (estado_sync) WHERE estado_sync <> 'SINCRONIZADA';
+
+------------------------------------------------
+--5. Aplicaciones (Tratamientos/Recordatorios)
+------------------------------------------------
+CREATE TABLE IF NOT EXISTS aplicaciones (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    animal_id           UUID NOT NULL REFERENCES animales(id) ON DELETE CASCADE,
+    dictado_id          UUID REFERENCES dictados(id) ON DELETE SET NULL,
+    clave_idempotencia  UUID NOT NULL UNIQUE,
+    estado_sync         TEXT NOT NULL DEFAULT 'PENDIENTE'
+                        CHECK (estado_sync IN ('PENDIENTE', 'SINCRONIZADA', 'EN_CONFLICTO')),
     tipo                TEXT NOT NULL CHECK (tipo IN ('vacuna', 'medicamento', 'desparasitante', 'vitamina')),
     producto            TEXT NOT NULL,
-    dosis               TEXT NOT NULL,                 -- "5 ml", "1 tableta"
-    frecuencia_cantidad INT  CHECK (frecuencia_cantidad > 0),
-    frecuencia_unidad   TEXT CHECK (frecuencia_unidad IN ('horas', 'dias', 'semanas', 'meses')),
-    fecha_inicio        DATE NOT NULL,
-    fecha_fin           DATE,                          -- NULL si es una sola aplicación
-    indicado_por        TEXT,                          -- veterinario que lo recetó, si se sabe
+    dosis               TEXT NOT NULL,
+    frecuencia_cantidad INT CHECK (frecuencia_cantidad IS NULL OR frecuencia_cantidad > 0),
+    frecuencia_unidad   TEXT CHECK (frecuencia_unidad IS NULL OR frecuencia_unidad IN ('horas', 'dias', 'semanas', 'meses')),
+    fecha_inicio        DATE NOT NULL DEFAULT CURRENT_DATE,
+    fecha_fin           DATE CHECK (fecha_fin IS NULL OR fecha_fin >= fecha_inicio),
+    indicado_por        TEXT,
     notas               TEXT,
-    CHECK (fecha_fin IS NULL OR fecha_fin >= fecha_inicio)
+    fecha               TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Bitácora diaria del ganadero; animal_id NULL = nota general de la finca.
-CREATE TABLE IF NOT EXISTS bitacoras (
-    id          SERIAL PRIMARY KEY,
-    ganadero_id INT  NOT NULL REFERENCES usuarios(id),
-    animal_id   INT  REFERENCES animales(id),
-    fecha       DATE NOT NULL DEFAULT CURRENT_DATE,
-    nota        TEXT NOT NULL,
-    creada      TIMESTAMP NOT NULL DEFAULT now()
+CREATE INDEX IF NOT EXISTS idx_aplicaciones_animal_fecha ON aplicaciones (animal_id, fecha DESC);
+
+CREATE TABLE IF NOT EXISTS recordatorios (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    animal_id       UUID NOT NULL REFERENCES animales(id) ON DELETE CASCADE,
+    aplicacion_id   UUID REFERENCES aplicaciones(id) ON DELETE SET NULL,
+    tipo            TEXT NOT NULL CHECK (tipo IN ('VACUNA', 'DESPARASITANTE', 'REFUERZO', 'OTRO')),
+    descripcion     TEXT,
+    vence           TIMESTAMPTZ NOT NULL,
+    repeticion      TEXT,
+    completado      TIMESTAMPTZ,
+    creado_en       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_recordatorios_pendientes ON recordatorios (animal_id, vence) WHERE completado IS NULL;
+
+-----------------------------------------------------------------
+--6. Visión, Contraste Peso Real, Retroalimentacion Dataset
+----------------------------------------------------------------=
+CREATE TABLE IF NOT EXISTS estimaciones (
+    id                       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    animal_id                UUID NOT NULL REFERENCES animales(id) ON DELETE CASCADE,
+    novedad_contraste_id     UUID REFERENCES novedades(id) ON DELETE SET NULL,
+    tipo                     TEXT NOT NULL CHECK (tipo IN ('PESO', 'SALUD', 'EMOCIONAL')),
+    valor                    NUMERIC(8,2) NOT NULL,
+    margen                   NUMERIC(8,2),
+    peso_real_kg             NUMERIC(8,2) CHECK (peso_real_kg IS NULL OR peso_real_kg > 0),
+    error_kg                 NUMERIC(8,2) GENERATED ALWAYS AS (
+                                 CASE WHEN peso_real_kg IS NOT NULL THEN peso_real_kg - valor ELSE NULL END
+                             ) STORED,
+    requiere_reentrenamiento BOOLEAN NOT NULL DEFAULT FALSE,
+    modelo                   TEXT NOT NULL,
+    creado_en                TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_estimaciones_animal ON estimaciones (animal_id, creado_en DESC);
+CREATE INDEX IF NOT EXISTS idx_estimaciones_reentrenar ON estimaciones (requiere_reentrenamiento) WHERE requiere_reentrenamiento = TRUE;
+
+----------------------------------------------------------------------------
+--7.Archivos Multimedia, Tablas Puente(Evidencia y 4 tomas para inspección)
+-----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS archivos (
+    id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tipo                TEXT NOT NULL CHECK (tipo IN ('FOTO', 'AUDIO')),
+    url_almacenamiento  TEXT NOT NULL,
+    hash_integridad     TEXT NOT NULL,
+    clave_idempotencia  UUID UNIQUE,
+    estado_sync         TEXT NOT NULL DEFAULT 'PENDIENTE'
+                        CHECK (estado_sync IN ('PENDIENTE', 'SINCRONIZADA', 'EN_CONFLICTO')),
+    creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS estimacion_archivos (
+    estimacion_id   UUID NOT NULL REFERENCES estimaciones(id) ON DELETE CASCADE,
+    archivo_id      UUID NOT NULL REFERENCES archivos(id) ON DELETE CASCADE,
+    orden_angulo    INT NOT NULL CHECK (orden_angulo BETWEEN 1 AND 4),
+    PRIMARY KEY (estimacion_id, archivo_id),
+    CONSTRAINT uq_estimacion_angulo UNIQUE (estimacion_id, orden_angulo)
+);
+
+CREATE TABLE IF NOT EXISTS novedad_archivos (
+    novedad_id  UUID NOT NULL REFERENCES novedades(id) ON DELETE CASCADE,
+    archivo_id  UUID NOT NULL REFERENCES archivos(id) ON DELETE CASCADE,
+    PRIMARY KEY (novedad_id, archivo_id)
+);
+
+CREATE TABLE IF NOT EXISTS aplicacion_archivos (
+    aplicacion_id   UUID NOT NULL REFERENCES aplicaciones(id) ON DELETE CASCADE,
+    archivo_id      UUID NOT NULL REFERENCES archivos(id) ON DELETE CASCADE,
+    PRIMARY KEY (aplicacion_id, archivo_id)
 );
