@@ -22,7 +22,8 @@ services:
     build: ./back
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     environment:
-      DATABASE_URL: postgresql://vacapp:vacapp@db:5432/vacapp
+      DATABASE_URL: postgresql://vacapp@db:5432/vacapp
+      PGPASSWORD: vacapp  # la misma clave local de arriba
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
