@@ -66,6 +66,7 @@ umask 077
 cat > /etc/vacapp.env <<FIN
 DATABASE_URL=postgresql://vacapp@$BASE_HOST:5432/vacapp
 PGPASSWORD=$clave
+JWT_SECRET=$(printf 'sesiones:%s' "$clave" | sha256sum | cut -d' ' -f1)
 PGSSLMODE=${PGSSLMODE:-require}
 PGTZ=America/Guayaquil
 FIN

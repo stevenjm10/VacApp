@@ -22,8 +22,8 @@ Proyecto de Arquitectura de Software, Universidad Central del Ecuador.
 
 La usan dueños y cuidadores, cada uno con su cuenta. Dentro de una finca todos ven y hacen lo mismo.
 
-**Hoy** hay una base que arranca: la web comprueba la conexión con la API, y la API y las tablas
-todavía son las de la idea anterior. Se adaptan en el sprint 1.
+**Hoy** la API tiene cuentas por finca, animales, dictados, aplicaciones y bitácora sobre el modelo
+nuevo. La web solo comprueba la conexión con la API.
 
 ## Empezar
 
@@ -47,6 +47,10 @@ La primera vez tarda unos minutos. Cuando termine:
 | PostgreSQL | `localhost:5432`, base, usuario y clave `vacapp` |
 
 Los cambios en `back/app` y `front/src` se ven sin reiniciar.
+
+Casi toda la API pide una sesión: crea tu cuenta con `POST /usuarios` y, en `/docs`, pega el `token` en
+**Authorize**. Quien estrena una finca escribe `finca_nombre`; los demás entran con `codigo_finca`, que es
+el `finca_id` que ve cualquier persona de esa finca al entrar.
 
 | Si pasa esto | Haz esto |
 |---|---|
