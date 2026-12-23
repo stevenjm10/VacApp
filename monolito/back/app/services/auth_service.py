@@ -10,12 +10,15 @@ from uuid import UUID
 import bcrypt
 import jwt
 
+JWT_SECRET = os.environ["JWT_SECRET"]  # sin valor por defecto: si falta, la API no arranca
+
 
 class AuthError(Exception):
     """Error de autenticacion, validacion o aislamiento por finca."""
 
 
 class AuthRepository(Protocol):
+    def get_finca_by_id(self, finca_id: UUID) -> dict[str, Any] | None: ...
     def get_finca_by_nombre_normalizado(self, nombre_normalizado: str) -> dict[str, Any] | None: ...
     def create_finca(
         self,
@@ -81,11 +84,13 @@ def normalizar_telefono(telefono: str | None) -> str | None:
 def _hash_password(password: str) -> str:
     if len(password) < 8:
         raise AuthError("La contrasena debe tener al menos 8 caracteres.")
+    if len(password.encode("utf-8")) > 72:  # limite de bcrypt
+        raise AuthError("La contrasena es demasiado larga.")
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
 def _verify_password(password: str, clave_hash: str) -> bool:
-    if not clave_hash:
+    if not clave_hash or len(password.encode("utf-8")) > 72:
         return False
     return bcrypt.checkpw(password.encode("utf-8"), clave_hash.encode("utf-8"))
 
@@ -96,32 +101,32 @@ class AuthService:
     def __init__(
         self,
         repo: AuthRepository,
-        jwt_secret: str | None = None,
         jwt_ttl_horas: int = 24,
     ) -> None:
         self.repo = repo
-        self.jwt_secret = jwt_secret or os.getenv("JWT_SECRET", "cambia-esto-en-produccion")
         self.jwt_ttl_horas = jwt_ttl_horas
 
     def registrar(
         self,
         *,
-        finca_nombre: str,
         nombre: str,
         password: str,
+        finca_nombre: str | None = None,
+        codigo_finca: UUID | None = None,
         correo: str | None = None,
         telefono: str | None = None,
         ciudad: str | None = None,
         direccion: str | None = None,
     ) -> tuple[str, SesionFinca]:
-        finca_limpia = finca_nombre.strip()
+        """Con finca_nombre crea la finca; con codigo_finca entra a una que ya existe."""
+        finca_limpia = (finca_nombre or "").strip()
         finca_norm = normalizar_finca(finca_limpia)
         nombre_limpio = nombre.strip()
         correo_norm = normalizar_correo(correo)
         telefono_norm = normalizar_telefono(telefono)
 
-        if not finca_norm:
-            raise AuthError("El nombre de la finca es obligatorio.")
+        if bool(finca_norm) == bool(codigo_finca):
+            raise AuthError("Indica el nombre de tu finca nueva o el codigo de una que ya existe.")
         if not nombre_limpio:
             raise AuthError("El nombre es obligatorio.")
         if not correo_norm and not telefono_norm:
@@ -132,9 +137,15 @@ class AuthService:
         if telefono_norm and self.repo.get_usuario_by_telefono(telefono_norm):
             raise AuthError("Ya existe una cuenta con ese telefono.")
 
-        finca = self.repo.get_finca_by_nombre_normalizado(finca_norm)
         finca_creada = False
-        if finca is None:
+        if codigo_finca:
+            finca = self.repo.get_finca_by_id(codigo_finca)
+            if finca is None:
+                raise AuthError("No existe una finca con ese codigo.")
+        elif self.repo.get_finca_by_nombre_normalizado(finca_norm):
+            # El nombre no basta para entrar: cualquiera podria ver los datos de otra finca.
+            raise AuthError("Ya existe una finca con ese nombre. Pide el codigo a alguien de la finca.")
+        else:
             finca = self.repo.create_finca(
                 nombre=finca_limpia,
                 nombre_normalizado=finca_norm,
@@ -201,7 +212,7 @@ class AuthService:
 
     def resolver_sesion(self, token: str) -> SesionFinca:
         try:
-            payload = jwt.decode(token, self.jwt_secret, algorithms=["HS256"])
+            payload = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
             usuario_id = UUID(payload["sub"])
             finca_id_token = UUID(payload["finca_id"])
         except Exception as exc:
@@ -251,4 +262,4 @@ class AuthService:
             "iat": int(ahora.timestamp()),
             "exp": int((ahora + timedelta(hours=self.jwt_ttl_horas)).timestamp()),
         }
-        return jwt.encode(payload, self.jwt_secret, algorithm="HS256")
+        return jwt.encode(payload, JWT_SECRET, algorithm="HS256")

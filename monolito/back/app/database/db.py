@@ -2,9 +2,10 @@ import os
 from contextlib import contextmanager
 
 import psycopg2
-from psycopg2.extras import RealDictCursor
+from psycopg2.extras import RealDictCursor, register_uuid
 
 DATABASE_URL = os.environ["DATABASE_URL"]  # sin valor por defecto: si falta, la API no arranca
+register_uuid()
 
 
 @contextmanager

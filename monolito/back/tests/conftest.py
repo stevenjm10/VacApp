@@ -8,8 +8,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 # La base local de docker compose; hay que definirla antes de importar la app.
-os.environ.setdefault("DATABASE_URL", "postgresql://vacapp@localhost:5432/vacapp")
+os.environ.setdefault("DATABASE_URL", "postgresql://vacapp@127.0.0.1:5432/vacapp")
 os.environ.setdefault("PGPASSWORD", "vacapp")
+os.environ.setdefault("JWT_SECRET", "solo-para-las-pruebas-no-usar-en-aws")
 
 from app.database import db  # noqa: E402
 from app.main import app  # noqa: E402
@@ -37,3 +38,17 @@ def api():
     finally:
         db.DATABASE_URL = servidor
         _ejecutar(servidor, f"DROP DATABASE {nombre}")
+
+
+@pytest.fixture
+def cuenta(api):
+    """Crea una persona y devuelve sus cabeceras y su sesión. Sin codigo_finca, estrena finca."""
+    def crear(**datos):
+        unico = uuid.uuid4().hex
+        if "codigo_finca" not in datos:
+            datos.setdefault("finca_nombre", f"Finca {unico}")
+        cuerpo = {"nombre": "Ana", "correo": f"{unico}@ejemplo.com", "password": "solo-prueba"} | datos
+        r = api.post("/usuarios", json=cuerpo)
+        assert r.status_code == 200, r.text
+        return {"Authorization": f"Bearer {r.json()['token']}"}, r.json()["sesion"]
+    return crear

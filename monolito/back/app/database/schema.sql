@@ -1,13 +1,14 @@
 --  Schema SQL Completo 
 -- Funcionalidades adaptadas al modelo DDD, arquitectura Monolitica.
 
-CREATE EXTENSION IF NOT EXISTS "pgcrypto"
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 --------------------------------------------
 -- 1. Organización (Ganadero usuario único)
 --------------------------------------------
 CREATE TABLE IF NOT EXISTS fincas (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     nombre      TEXT NOT NULL,
+    nombre_normalizado TEXT NOT NULL,
     ciudad      TEXT,
     direccion   TEXT,
     creado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -78,6 +79,7 @@ CREATE INDEX IF NOT EXISTS idx_animales_usuario ON animales (usuario_id);
 CREATE TABLE IF NOT EXISTS dictados (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     animal_id           UUID REFERENCES animales(id) ON DELETE CASCADE,
+    usuario_id          UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
     referencia_audio    TEXT NOT NULL,
     proveedor_stt       TEXT,
     transcripcion_cruda TEXT,

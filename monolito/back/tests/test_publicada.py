@@ -16,7 +16,7 @@ def test_sirve_la_web_y_la_api(tmp_path, monkeypatch):
     assert publicada.get("/api/health").json() == {"estado": "ok"}
 
 
-def test_preparar_la_base_otra_vez_conserva_los_datos(api):
-    api.post("/usuarios", json={"nombre": "Luis", "correo": "luis@ejemplo.com"})
+def test_preparar_la_base_otra_vez_conserva_los_datos(api, cuenta):
+    cabeceras, sesion = cuenta(correo="luis@ejemplo.com")
     preparar()
-    assert "luis@ejemplo.com" in [u["correo"] for u in api.get("/usuarios").json()]
+    assert [u["id"] for u in api.get("/usuarios", headers=cabeceras).json()] == [sesion["usuario_id"]]

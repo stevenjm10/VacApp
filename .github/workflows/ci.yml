@@ -116,9 +116,12 @@ jobs:
         run: |
           docker build -t vacapp-publicada .
           docker run -d --name publicada --network vacapp-monolito_default -p 8080:8000 \
-            -e DATABASE_URL=postgresql://vacapp@db:5432/vacapp -e PGPASSWORD=vacapp vacapp-publicada
+            -e DATABASE_URL=postgresql://vacapp@db:5432/vacapp -e PGPASSWORD=vacapp \
+            -e JWT_SECRET=solo-para-las-pruebas-del-ci-no-usar-en-aws vacapp-publicada
           docker exec publicada python -m app.database.preparar
-          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080/api/usuarios
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080/api/health
+          curl -fsS --json '{"finca_nombre": "Prueba", "nombre": "Ana", "correo": "ana@ejemplo.com", "password": "solo-prueba"}' \
+            http://localhost:8080/api/usuarios
           curl -fsS http://localhost:8080/ | grep -q 'id="root"'
       - name: Trivy, imagen que se publica
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
