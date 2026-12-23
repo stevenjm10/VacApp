@@ -7,46 +7,49 @@ Cada ambiente vive en su propio laboratorio de AWS Academy y sale de los mismos 
 | QA | `<arquitectura>/qa` | 201433 | `qa` |
 | Producción | `<arquitectura>/main` | 201434 | `produccion` |
 
-## Al empezar cada sesión
+## Cómo se publica
 
-1. En AWS Academy, abrir el laboratorio del ambiente y pulsar **Start Lab**.
-2. En **AWS Details → AWS CLI → Show** están tres valores. Copiarlos en GitHub:
-   **Settings → Environments → (qa o produccion) → Environment secrets**.
+Al integrar en `qa` o `main`, GitHub construye la imagen y la marca como aprobada para ese ambiente
+(`ghcr.io/stevenjm10/vacapp:qa` o `:produccion`). Cada instancia busca esa marca cada cuatro minutos, por turnos,
+y se actualiza sola. GitHub no entra a AWS y no guarda credenciales.
 
-   | Secreto | Valor |
-   |---|---|
-   | `AWS_ACCESS_KEY_ID` | `aws_access_key_id` |
-   | `AWS_SECRET_ACCESS_KEY` | `aws_secret_access_key` |
-   | `AWS_SESSION_TOKEN` | `aws_session_token` |
+- Si la versión nueva no responde, la instancia vuelve sola a la anterior y GitHub lo marca en rojo.
+- Si el laboratorio está cerrado, la versión se instala al volver a encenderlo.
+- Para volver a una versión, repetir el trabajo **Publicar en AWS** de su ejecución en **Actions → CI/CD**.
+- Las tablas no se deshacen: los cambios de `schema.sql` deben añadir (`ADD COLUMN IF NOT EXISTS`), no borrar.
 
-   Vencen al cerrar la sesión: hay que copiarlos de nuevo cada vez.
-3. En **Actions → CI/CD → Run workflow**, elegir la rama del ambiente y la acción **encender**.
-   La primera vez tarda unos 15 minutos, casi todo por la base de datos. La dirección sale en el resumen.
+## Encender y apagar
 
-## Las tres acciones
+1. En AWS Academy, abrir el laboratorio del ambiente, pulsar **Start Lab** y luego **AWS** para abrir la consola.
+2. Abrir **CloudShell** (el icono de terminal de la barra superior) y pegar, cambiando `qa` por `produccion` si toca:
 
-| Acción | Qué hace |
-|---|---|
-| encender | Crea lo que falte, arranca todo y publica la rama |
-| publicar | Cambia la versión, una instancia a la vez. También ocurre solo al integrar en `qa` o `main` |
-| apagar | Borra el balanceador y detiene las instancias y la base. Se conservan los datos y la dirección |
+   ```bash
+   git -C VacApp pull -q 2>/dev/null || git clone -q https://github.com/stevenjm10/VacApp
+   bash VacApp/infra/ambiente.sh encender qa
+   ```
 
-Si la versión nueva no responde, vuelve sola la anterior. Las tablas no se deshacen: por eso los cambios
-de `schema.sql` deben añadir (`ADD COLUMN IF NOT EXISTS`), no borrar.
+   La primera vez tarda unos 15 minutos, casi todo por la base de datos. Hay que dejar la pestaña abierta.
+   Si se corta, esperar unos minutos y repetir el comando.
+3. Al terminar de trabajar, lo mismo con `apagar`. Borra el balanceador y detiene las instancias y la base;
+   se conservan los datos y la dirección.
 
 **Apagar siempre al terminar.** El balanceador cobra aunque el laboratorio esté cerrado.
 
 ## Solo la primera vez
 
-- La imagen se guarda en GitHub Packages y nace privada. Para que las instancias puedan descargarla:
-  perfil de GitHub → **Packages → vacapp-monolito → Package settings → Change visibility → Public**.
-- En el entorno `produccion`, activar **Required reviewers** para que nadie publique sin aprobación.
+1. Integrar algo en la rama del ambiente, para que exista su imagen.
+2. La imagen nace privada. Para que las instancias puedan descargarla: perfil de GitHub →
+   **Packages → vacapp → Package settings → Change visibility → Public**.
+3. Encender. Al final sale la dirección, que ya no cambia: guardarla en GitHub, en
+   **Settings → Environments → (qa o produccion) → Environment variables**, con el nombre `URL`.
+   Con ella GitHub comprueba que cada versión quedó publicada.
 
 ## Archivos
 
 - `ambiente.yaml`: lo que se crea en AWS.
-- `ambiente.sh`: las tres acciones. Lo ejecuta `.github/workflows/ci.yml`.
-- `en-instancia.sh`: cambia la versión dentro de cada instancia.
+- `ambiente.sh`: encender y apagar.
+- `en-instancia.sh`: lo que cada instancia ejecuta para actualizarse.
+- `comprobar.sh`: lo que GitHub ejecuta para saber qué versión quedó publicada.
 
 Cada arquitectura nueva necesita un `Dockerfile` en su carpeta que escuche en el puerto 8000, responda en
-`/api/health` y tenga `python -m app.database.preparar`. Lo demás no cambia.
+`/api/health`, tenga `python -m app.database.preparar` y publique `VERSION` en `/version.txt`. Lo demás no cambia.
