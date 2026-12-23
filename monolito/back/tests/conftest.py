@@ -1,0 +1,34 @@
+"""Cada ejecución usa una base nueva y la borra al final: no toca tus datos locales."""
+import uuid
+from pathlib import Path
+
+import psycopg2
+import pytest
+from fastapi.testclient import TestClient
+
+from app.database import db
+from app.main import app
+
+
+def _ejecutar(url, sql):
+    conn = psycopg2.connect(url)
+    conn.autocommit = True  # CREATE y DROP DATABASE no admiten transacción
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql)
+    finally:
+        conn.close()
+
+
+@pytest.fixture(scope="session")
+def api():
+    servidor = db.DATABASE_URL
+    nombre = f"prueba_{uuid.uuid4().hex}"
+    _ejecutar(servidor, f"CREATE DATABASE {nombre}")
+    db.DATABASE_URL = f"{servidor.rsplit('/', 1)[0]}/{nombre}"
+    try:
+        _ejecutar(db.DATABASE_URL, Path(db.__file__).with_name("schema.sql").read_text(encoding="utf-8"))
+        yield TestClient(app)
+    finally:
+        db.DATABASE_URL = servidor
+        _ejecutar(servidor, f"DROP DATABASE {nombre}")

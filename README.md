@@ -99,6 +99,21 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
    ```
 3. Pon la clave en cada commit: `feat(VAC-12): generar el QR del arete`.
 4. Abre el pull request hacia `monolito/dev`, con la clave en el título.
-5. Comprueba que la app arranca e intégralo tú. Pasa la tarea a «En revisión».
+5. Espera a que el CI termine en verde e intégralo tú. Pasa la tarea a «En revisión».
 6. Deja al día la página de Confluence que indica la tarea.
 7. La tarea pasa a «Listo» cuando QA la prueba en `monolito/qa`.
+
+## Si el CI falla
+
+GitHub comprueba cada pull request. Si algo sale en rojo, abre «Details», corrige en la misma rama
+y vuelve a subir: se revisa solo.
+
+| Comprobación | Qué revisa | Cómo repetirla en tu computadora |
+|---|---|---|
+| Clave de Jira y ramas | Rama `feature/VAC-12-tema`, la misma clave en el título, y el camino dev → qa → main | Cambia el título en GitHub o renombra la rama |
+| API | Pruebas de `back/tests` con un PostgreSQL real | Con la app encendida, en `monolito/back`: `pip install -r requirements-dev.txt` y `python -m pytest` |
+| Web | Pruebas `*.test.jsx` y compilación | En `monolito/front`: `npm ci`, `npm test` y `npm run build` |
+| Arranca con Docker | La app levanta completa y la web llega a la API | En `monolito`: `docker compose up --build` |
+
+Las pruebas de la API crean su propia base y la borran al terminar; tus datos no cambian. Si tu tarea
+cambia una ruta o una pantalla, cambia también su prueba.
