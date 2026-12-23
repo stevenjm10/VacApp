@@ -12,16 +12,32 @@ CREATE TABLE IF NOT EXISTS fincas (
     direccion   TEXT,
     creado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE UNIQUE INDEX IF NOT EXISTS uq_fincas_nombre_norm
+    ON fincas (nombre_normalizado);
 
 CREATE TABLE IF NOT EXISTS usuarios (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     finca_id    UUID NOT NULL REFERENCES fincas(id) ON DELETE RESTRICT,
     nombre      TEXT NOT NULL,
-    correo      TEXT NOT NULL UNIQUE,
+    correo      TEXT,
     telefono    TEXT,
     clave_hash  TEXT NOT NULL,
-    creado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    creado_en   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_usuarios_correo_o_telefono CHECK (
+        (correo IS NOT NULL AND BTRIM(correo) <> '')
+        OR (telefono IS NOT NULL AND BTRIM(telefono) <> '')
+    )
 );
+CREATE UNIQUE INDEX IF NOT EXISTS uq_usuarios_correo_lower
+    ON usuarios (LOWER(BTRIM(correo)))
+    WHERE correo IS NOT NULL AND BTRIM(correo) <> '';
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_usuarios_telefono_norm
+    ON usuarios (REGEXP_REPLACE(BTRIM(telefono), '[^0-9+]', '', 'g'))
+    WHERE telefono IS NOT NULL AND BTRIM(telefono) <> '';
+
+CREATE INDEX IF NOT EXISTS idx_usuarios_finca ON usuarios (finca_id);
+
 CREATE TABLE IF NOT EXISTS cambios (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     usuario_id  UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
@@ -40,6 +56,7 @@ CREATE INDEX IF NOT EXISTS idx_cambios_usuario ON cambios (usuario_id, fecha DES
 CREATE TABLE IF NOT EXISTS animales (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     finca_id            UUID NOT NULL REFERENCES fincas(id) ON DELETE RESTRICT,
+    usuario_id          UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
     nombre              TEXT,
     especie             TEXT NOT NULL DEFAULT 'bovino'
                         CHECK (especie IN ('bovino', 'porcino', 'ovino', 'avicola')),
@@ -54,6 +71,7 @@ CREATE TABLE IF NOT EXISTS animales (
 );
 
 CREATE INDEX IF NOT EXISTS idx_animales_finca ON animales (finca_id);
+CREATE INDEX IF NOT EXISTS idx_animales_usuario ON animales (usuario_id);
 ---------------------------------------------
 --3.Dictado por voz (Cola Offline/ApiKey)
 ---------------------------------------------
@@ -74,6 +92,7 @@ CREATE TABLE IF NOT EXISTS dictados (
 );
 
 CREATE INDEX IF NOT EXISTS idx_dictados_animal ON dictados (animal_id, creado_en DESC);
+CREATE INDEX IF NOT EXISTS idx_dictados_usuario ON dictados (usuario_id, creado_en DESC);
 ------------------------------------------------
 --4. Bitácora (Peso Real, Edad, Alimentación)
 ------------------------------------------------
@@ -96,14 +115,15 @@ CREATE TABLE IF NOT EXISTS novedades (
 );
 
 CREATE INDEX IF NOT EXISTS idx_novedades_animal_fecha ON novedades (animal_id, fecha DESC);
+CREATE INDEX IF NOT EXISTS idx_novedades_usuario ON novedades (usuario_id, fecha DESC);
 CREATE INDEX IF NOT EXISTS idx_novedades_estado_sync ON novedades (estado_sync) WHERE estado_sync <> 'SINCRONIZADA';
-
 ------------------------------------------------
 --5. Aplicaciones (Tratamientos/Recordatorios)
 ------------------------------------------------
 CREATE TABLE IF NOT EXISTS aplicaciones (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     animal_id           UUID NOT NULL REFERENCES animales(id) ON DELETE CASCADE,
+    usuario_id          UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
     dictado_id          UUID REFERENCES dictados(id) ON DELETE SET NULL,
     clave_idempotencia  UUID NOT NULL UNIQUE,
     estado_sync         TEXT NOT NULL DEFAULT 'PENDIENTE'
@@ -121,10 +141,12 @@ CREATE TABLE IF NOT EXISTS aplicaciones (
 );
 
 CREATE INDEX IF NOT EXISTS idx_aplicaciones_animal_fecha ON aplicaciones (animal_id, fecha DESC);
+CREATE INDEX IF NOT EXISTS idx_aplicaciones_usuario ON aplicaciones (usuario_id, fecha DESC);
 
 CREATE TABLE IF NOT EXISTS recordatorios (
     id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     animal_id       UUID NOT NULL REFERENCES animales(id) ON DELETE CASCADE,
+    usuario_id      UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
     aplicacion_id   UUID REFERENCES aplicaciones(id) ON DELETE SET NULL,
     tipo            TEXT NOT NULL CHECK (tipo IN ('VACUNA', 'DESPARASITANTE', 'REFUERZO', 'OTRO')),
     descripcion     TEXT,
@@ -135,13 +157,14 @@ CREATE TABLE IF NOT EXISTS recordatorios (
 );
 
 CREATE INDEX IF NOT EXISTS idx_recordatorios_pendientes ON recordatorios (animal_id, vence) WHERE completado IS NULL;
-
+CREATE INDEX IF NOT EXISTS idx_recordatorios_usuario ON recordatorios (usuario_id, vence);
 -----------------------------------------------------------------
 --6. Visión, Contraste Peso Real, Retroalimentacion Dataset
 ----------------------------------------------------------------=
 CREATE TABLE IF NOT EXISTS estimaciones (
     id                       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     animal_id                UUID NOT NULL REFERENCES animales(id) ON DELETE CASCADE,
+    usuario_id               UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
     novedad_contraste_id     UUID REFERENCES novedades(id) ON DELETE SET NULL,
     tipo                     TEXT NOT NULL CHECK (tipo IN ('PESO', 'SALUD', 'EMOCIONAL')),
     valor                    NUMERIC(8,2) NOT NULL,
@@ -156,6 +179,7 @@ CREATE TABLE IF NOT EXISTS estimaciones (
 );
 
 CREATE INDEX IF NOT EXISTS idx_estimaciones_animal ON estimaciones (animal_id, creado_en DESC);
+CREATE INDEX IF NOT EXISTS idx_estimaciones_usuario ON estimaciones (usuario_id, creado_en DESC);
 CREATE INDEX IF NOT EXISTS idx_estimaciones_reentrenar ON estimaciones (requiere_reentrenamiento) WHERE requiere_reentrenamiento = TRUE;
 
 ----------------------------------------------------------------------------
@@ -163,6 +187,7 @@ CREATE INDEX IF NOT EXISTS idx_estimaciones_reentrenar ON estimaciones (requiere
 -----------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS archivos (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    usuario_id          UUID NOT NULL REFERENCES usuarios(id) ON DELETE RESTRICT,
     tipo                TEXT NOT NULL CHECK (tipo IN ('FOTO', 'AUDIO')),
     url_almacenamiento  TEXT NOT NULL,
     hash_integridad     TEXT NOT NULL,
@@ -171,6 +196,7 @@ CREATE TABLE IF NOT EXISTS archivos (
                         CHECK (estado_sync IN ('PENDIENTE', 'SINCRONIZADA', 'EN_CONFLICTO')),
     creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX IF NOT EXISTS idx_archivos_usuario ON archivos (usuario_id, creado_en DESC);
 
 CREATE TABLE IF NOT EXISTS estimacion_archivos (
     estimacion_id   UUID NOT NULL REFERENCES estimaciones(id) ON DELETE CASCADE,
