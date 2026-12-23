@@ -19,7 +19,7 @@ volver() {
   sana && echo "Volvió la versión anterior."
 }
 
-[ "$ACCION" = volver ] && { volver; exit; }
+[[ "$ACCION" = volver ]] && { volver; exit; }
 
 for _ in $(seq 60); do docker info >/dev/null 2>&1 && break; sleep 2; done # recién creada, aún instala Docker
 

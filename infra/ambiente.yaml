@@ -87,7 +87,7 @@ Resources:
       NetworkInterfaces:
         - DeviceIndex: '0'
           SubnetId: !Select [0, !Ref Subredes]
-          AssociatePublicIpAddress: true
+          AssociatePublicIpAddress: true # NOSONAR para descargar la imagen; de entrada solo pasa el balanceador
           GroupSet: [!Ref RedInstancias]
       Tags:
         - { Key: Name, Value: !Sub 'vacapp-${Ambiente}' }
@@ -104,7 +104,7 @@ Resources:
       NetworkInterfaces:
         - DeviceIndex: '0'
           SubnetId: !Select [1, !Ref Subredes]
-          AssociatePublicIpAddress: true
+          AssociatePublicIpAddress: true # NOSONAR para descargar la imagen; de entrada solo pasa el balanceador
           GroupSet: [!Ref RedInstancias]
       Tags:
         - { Key: Name, Value: !Sub 'vacapp-${Ambiente}' }
@@ -115,7 +115,7 @@ Resources:
 
   # ---- Balanceador
   Balanceador:
-    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer # NOSONAR sin registros de acceso: cuestan crédito
     Condition: EstaEncendido
     Properties:
       Scheme: internet-facing
@@ -142,7 +142,7 @@ Resources:
     Condition: EstaEncendido
     Properties:
       LoadBalancerArn: !Ref Balanceador
-      Protocol: HTTP
+      Protocol: HTTP # NOSONAR el HTTPS lo da API Gateway; el laboratorio no tiene dominio para un certificado
       Port: 80
       DefaultActions:
         - { Type: forward, TargetGroupArn: !Ref Destinos }
@@ -154,7 +154,7 @@ Resources:
       Name: !Sub 'vacapp-${Ambiente}'
       ProtocolType: HTTP
   Etapa:
-    Type: AWS::ApiGatewayV2::Stage
+    Type: AWS::ApiGatewayV2::Stage # NOSONAR sin registros de acceso: cuestan crédito
     Properties:
       ApiId: !Ref Puerta
       StageName: $default

@@ -28,7 +28,7 @@ existe() { aws cloudformation describe-stacks --stack-name "$stack" >/dev/null 2
 despertar() {
   # shellcheck disable=SC2046 # son dos identificadores separados por un espacio
   aws ec2 start-instances --instance-ids $(salida Instancias) >/dev/null
-  if [ "$(estado_base)" = stopped ]; then
+  if [[ "$(estado_base)" = stopped ]]; then
     aws rds start-db-instance --db-instance-identifier "$(salida BaseId)" >/dev/null
   fi
   aws rds wait db-instance-available --db-instance-identifier "$(salida BaseId)"
@@ -47,8 +47,8 @@ plantilla() { # $1: si o no
 en_instancia() { # $1: instancia, $2: publicar o volver
   local id estado parametros
   for _ in $(seq 60); do
-    [ "$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$1" --output text \
-      --query 'InstanceInformationList[0].PingStatus')" = Online ] && break
+    [[ "$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$1" --output text \
+      --query 'InstanceInformationList[0].PingStatus')" = Online ]] && break
     sleep 5
   done
   parametros=$({
@@ -65,7 +65,7 @@ en_instancia() { # $1: instancia, $2: publicar o volver
   done
   aws ssm get-command-invocation --command-id "$id" --instance-id "$1" --output text \
     --query '[StandardOutputContent, StandardErrorContent]'
-  [ "$estado" = Success ]
+  [[ "$estado" = Success ]]
 }
 
 publicar() {
@@ -100,7 +100,7 @@ case $accion in
     plantilla no
     # shellcheck disable=SC2046
     aws ec2 stop-instances --instance-ids $(salida Instancias) >/dev/null
-    if [ "$(estado_base)" = available ]; then
+    if [[ "$(estado_base)" = available ]]; then
       aws rds stop-db-instance --db-instance-identifier "$(salida BaseId)" >/dev/null
     fi
     echo "$ambiente apagado. Los datos se conservan." | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
