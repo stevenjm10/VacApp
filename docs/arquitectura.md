@@ -38,7 +38,7 @@ flowchart TB
   subgraph V["VacApp"]
     direction TB
     W["<b>App</b><br/>[React y Vite, PWA]<br/>Pantallas, cámara, micrófono y QR"]
-    X[("<b>Datos en el teléfono</b><br/>[IndexedDB]<br/>Sprint 2")]
+    X[("<b>Datos en el teléfono</b><br/>[IndexedDB]<br/>Sprint 3")]
     A["<b>API</b><br/>[Python, FastAPI]<br/>Reglas, acceso y coordinación"]
     M["<b>Modelos de visión</b><br/>[Python]<br/>Calidad de foto, peso y salud<br/>Sprint 2"]
     B[("<b>Base de datos</b><br/>[PostgreSQL 16]<br/>Fincas, animales y registros")]
