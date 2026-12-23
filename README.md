@@ -81,7 +81,9 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 | Hexagonal | `hexagonal/dev` | `hexagonal/qa` | `hexagonal/main` |
 | Microservicios | `microservicios/dev` | `microservicios/qa` | `microservicios/main` |
 
-- De `dev` se pasa a `qa` para probar y, si todo está bien, a `main`.
+- **A `dev`** integra cada quien su tarea, sin esperar aprobación.
+- **De `dev` a `qa`** se pasa con un pull request que revisa el Tech Lead.
+- **De `qa` a `main`** se pasa al final del sprint: QA prueba y aprueba, y DevOps integra y pone la etiqueta.
 - Para empezar la siguiente arquitectura, se lleva el `main` de la anterior a su `dev`
   (por ejemplo, `monolito/main` → `modular/dev`).
 - `main` y `develop`, sin prefijo, son las ramas del inicio y ya no reciben trabajo nuevo.
@@ -97,5 +99,6 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
    ```
 3. Pon la clave en cada commit: `feat(VAC-12): generar el QR del arete`.
 4. Abre el pull request hacia `monolito/dev`, con la clave en el título.
-5. Pasa la tarea a «En revisión». La revisa otra persona; nadie aprueba lo suyo.
+5. Comprueba que la app arranca e intégralo tú. Pasa la tarea a «En revisión».
 6. Deja al día la página de Confluence que indica la tarea.
+7. La tarea pasa a «Listo» cuando QA la prueba en `monolito/qa`.
