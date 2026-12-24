@@ -35,7 +35,7 @@ Que al llegar un cambio a la rama `qa` se publique solo, sin entrar a AWS.
 - GitHub no entra a AWS ni guarda sus credenciales: solo marca la imagen aprobada.
 - Cada instancia busca esa marca cada cuatro minutos, por turnos, para que no cambien las dos a la vez.
 - Si QA está apagado, la versión se instala al encenderlo.
-- Una regla de Jira debe pasar a «Listo» las tareas «En revisión» incluidas en esa subida. Todavía no se la ha visto actuar.
+- Una regla de Jira pasa a «Listo» las tareas «En revisión» incluidas en esa subida. Funcionó por primera vez el 24/12/2026, con VAC-52.
 
 ## Pendiente
 
