@@ -8,6 +8,7 @@ from app.services import (
     archivos_service,
     bitacoras_service,
     dictados_service,
+    recordatorios_service,
     tratamientos_service,
     usuarios_service,
 )
@@ -21,6 +22,7 @@ app = FastAPI(
 
 for servicio in (
     usuarios_service, animales_service, archivos_service, dictados_service, tratamientos_service, bitacoras_service,
+    recordatorios_service,
 ):
     app.include_router(servicio.router)
 

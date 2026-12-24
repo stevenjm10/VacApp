@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import Borrador from './Borrador.jsx'
-import { pedir } from './api.js'
+import Recordatorio from './Recordatorio.jsx'
+import { hoy, pedir } from './api.js'
 
 export default function Dictado() {
   const grabadora = useRef(null)
@@ -9,6 +10,7 @@ export default function Dictado() {
   const [error, setError] = useState('')
   const [novedades, setNovedades] = useState([])
   const [referencia_audio, setReferenciaAudio] = useState(null)
+  const [recordatorios, setRecordatorios] = useState([])
 
   async function enviar(audio) {
     setFase('enviando')
@@ -40,9 +42,12 @@ export default function Dictado() {
     setError('')
     setFase('interpretando')
     try {
-      const datos = await pedir('/api/dictados/interpretar', JSON.stringify({ texto }))
-      setNovedades(datos.novedades.map((novedad) => ({ ...novedad, clave: crypto.randomUUID() })))
-      if (datos.novedades.length === 0) setError('No se encontró ninguna novedad en el texto.')
+      const datos = await pedir('/api/dictados/interpretar', JSON.stringify({ texto, hoy: hoy() }))
+      const conClave = (propuesta) => ({ ...propuesta, clave: crypto.randomUUID() })
+      const pendientes = datos.recordatorios ?? []
+      setNovedades(datos.novedades.map(conClave))
+      setRecordatorios(pendientes.map(conClave))
+      if (datos.novedades.length + pendientes.length === 0) setError('No se encontró nada que anotar en el texto.')
     } catch (fallo) {
       setError(fallo.message)
     }
@@ -86,6 +91,9 @@ export default function Dictado() {
       </button>
       {novedades.map((novedad) => (
         <Borrador key={novedad.clave} novedad={{ ...novedad, referencia_audio, texto }} />
+      ))}
+      {recordatorios.map((recordatorio) => (
+        <Recordatorio key={recordatorio.clave} propuesta={recordatorio} />
       ))}
     </section>
   )
