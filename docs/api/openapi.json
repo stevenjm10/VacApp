@@ -914,6 +914,7 @@
           "bitacoras y reportes"
         ],
         "summary": "Escribir Bitacora",
+        "description": "Constancia diaria: texto, fecha, autor y fotos; sin foto se pide el motivo y queda pendiente (VAC-16).",
         "operationId": "escribir_bitacora",
         "security": [
           {
@@ -937,6 +938,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Novedad"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -1663,6 +1674,17 @@
             "title": "Fotos",
             "default": []
           },
+          "motivo_sin_foto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Sin Foto"
+          },
           "clave_idempotencia": {
             "type": "string",
             "format": "uuid",
@@ -2229,6 +2251,10 @@
             "type": "string",
             "title": "Nota"
           },
+          "registrada_por": {
+            "type": "string",
+            "title": "Registrada Por"
+          },
           "alimentacion": {
             "anyOf": [
               {
@@ -2261,6 +2287,10 @@
               }
             ],
             "title": "Motivo Sin Foto"
+          },
+          "foto_pendiente": {
+            "type": "boolean",
+            "title": "Foto Pendiente"
           },
           "fotos": {
             "items": {
@@ -2305,9 +2335,11 @@
           "dictado_id",
           "origen",
           "nota",
+          "registrada_por",
           "alimentacion",
           "peso_real_kg",
           "motivo_sin_foto",
+          "foto_pendiente",
           "fotos",
           "fecha",
           "confirmada_en",
@@ -2364,6 +2396,10 @@
             "type": "string",
             "title": "Nota"
           },
+          "registrada_por": {
+            "type": "string",
+            "title": "Registrada Por"
+          },
           "alimentacion": {
             "anyOf": [
               {
@@ -2396,6 +2432,10 @@
               }
             ],
             "title": "Motivo Sin Foto"
+          },
+          "foto_pendiente": {
+            "type": "boolean",
+            "title": "Foto Pendiente"
           },
           "fotos": {
             "items": {
@@ -2430,10 +2470,6 @@
           "estado_sync": {
             "type": "string",
             "title": "Estado Sync"
-          },
-          "registrada_por": {
-            "type": "string",
-            "title": "Registrada Por"
           }
         },
         "type": "object",
@@ -2444,15 +2480,16 @@
           "dictado_id",
           "origen",
           "nota",
+          "registrada_por",
           "alimentacion",
           "peso_real_kg",
           "motivo_sin_foto",
+          "foto_pendiente",
           "fotos",
           "fecha",
           "confirmada_en",
           "clave_idempotencia",
-          "estado_sync",
-          "registrada_por"
+          "estado_sync"
         ],
         "title": "NovedadConAutor"
       },

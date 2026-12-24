@@ -19,6 +19,7 @@ class Bitacora(BaseModel):
     fecha: date | None = None     # vacío = hoy
     nota: str
     fotos: list[UUID] = Field([], max_length=10)  # los id que devuelve POST /archivos
+    motivo_sin_foto: str | None = None  # si no hay foto: por qué falta y queda pendiente (RN-05)
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
 
 
@@ -29,9 +30,11 @@ class Novedad(BaseModel):
     dictado_id: UUID | None
     origen: Literal["MANUAL", "DICTADO_VOZ"]
     nota: str
+    registrada_por: str  # quién lo registró (nombre de la persona de la finca)
     alimentacion: str | None
     peso_real_kg: float | None
     motivo_sin_foto: str | None
+    foto_pendiente: bool  # True si no hay fotos y se guardó el motivo
     fotos: list[UUID]
     fecha: datetime
     confirmada_en: datetime | None
@@ -57,28 +60,42 @@ class Reporte(BaseModel):
     bitacoras: list[NovedadConAutor]
 
 
-@router.post("/bitacoras", responses=errores(401, 404, 409, 422))
+@router.post("/bitacoras", responses=errores(400, 401, 404, 409, 422))
 def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
+    """Constancia diaria: texto, fecha, autor y fotos; sin foto se pide el motivo y queda pendiente (VAC-16)."""
+    nota = b.nota.strip()
+    if not nota:
+        raise HTTPException(400, "Escribe qué pasó con el animal")
+    fotos = list(dict.fromkeys(b.fotos))  # quita repetidos sin perder el orden
+    motivo = (b.motivo_sin_foto or "").strip() or None
+    if fotos and motivo:
+        raise HTTPException(400, "Adjunta fotos o escribe el motivo de su falta, no ambos")
+    if not fotos:
+        # Si el cliente mandó el campo de motivo vacío, se lo pedimos explícitamente.
+        if "motivo_sin_foto" in b.model_fields_set and not motivo:
+            raise HTTPException(400, "Escribe el motivo por el que falta la foto")
+        # Sin fotos y sin campo de motivo: la foto queda pendiente con un motivo por defecto.
+        motivo = motivo or "Foto pendiente"
     with get_conn() as conn, conn.cursor() as cur:
         if b.animal_id:
             exigir_animal(cur, b.animal_id, sesion)
-        exigir_archivos(cur, "FOTO", b.fotos, sesion)
+        exigir_archivos(cur, "FOTO", fotos, sesion)
         cur.execute(
-            """INSERT INTO novedades (usuario_id, animal_id, fecha, nota, clave_idempotencia)
-               VALUES (%s, %s, COALESCE(%s::date, now()), %s, %s)
+            """INSERT INTO novedades (usuario_id, animal_id, fecha, nota, clave_idempotencia, motivo_sin_foto)
+               VALUES (%s, %s, COALESCE(%s::date, now()), %s, %s, %s)
                ON CONFLICT (clave_idempotencia) DO UPDATE SET clave_idempotencia = EXCLUDED.clave_idempotencia
                    WHERE novedades.usuario_id = EXCLUDED.usuario_id
                RETURNING *""",
-            (sesion.usuario_id, b.animal_id, b.fecha, b.nota, b.clave_idempotencia),
+            (sesion.usuario_id, b.animal_id, b.fecha, nota, b.clave_idempotencia, motivo),
         )
         novedad = cur.fetchone()
         if not novedad:
             raise HTTPException(409, "Esa clave de idempotencia ya se usó")
         cur.executemany(
             "INSERT INTO novedad_archivos (novedad_id, archivo_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
-            [(novedad["id"], foto) for foto in b.fotos],
+            [(novedad["id"], foto) for foto in fotos],
         )
-        return novedad | {"fotos": b.fotos}
+        return novedad | {"fotos": fotos, "foto_pendiente": not fotos, "registrada_por": sesion.nombre}
 
 
 @router.get("/bitacoras", responses=errores(401, 422))
@@ -95,7 +112,10 @@ def leer_bitacoras(
             sql += " AND n.animal_id = %s"
             params.append(animal_id)
         cur.execute(sql + " ORDER BY n.fecha", params)
-        return cur.fetchall()
+        return [
+            fila | {"foto_pendiente": bool(fila["motivo_sin_foto"]) and not fila["fotos"]}
+            for fila in cur.fetchall()
+        ]
 
 
 @router.get("/reportes", responses=errores(400, 401, 422))
