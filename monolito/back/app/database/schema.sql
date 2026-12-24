@@ -73,6 +73,10 @@ CREATE TABLE IF NOT EXISTS animales (
 
 CREATE INDEX IF NOT EXISTS idx_animales_finca ON animales (finca_id);
 CREATE INDEX IF NOT EXISTS idx_animales_usuario ON animales (usuario_id);
+-- Arete único por finca (RN-03): no permiten dos animales con el mismo arete en la finca.
+CREATE UNIQUE INDEX IF NOT EXISTS uq_animales_finca_arete
+    ON animales (finca_id, UPPER(BTRIM(arete)))
+    WHERE arete IS NOT NULL AND BTRIM(arete) <> '';
 ---------------------------------------------
 --3.Dictado por voz (Cola Offline/ApiKey)
 ---------------------------------------------
