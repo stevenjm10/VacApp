@@ -10,6 +10,8 @@ export default function Borrador({ novedad }) {
     producto: novedad.producto ?? '',
     dosis: novedad.dosis ?? '',
     nota: novedad.nota,
+    fotos: novedad.fotos ?? '',
+    motivo_sin_foto: novedad.motivo_sin_foto ?? '',
   })
   const [estado, setEstado] = useState('pendiente') // pendiente, guardando, guardado o descartado
   const [error, setError] = useState('')
@@ -22,7 +24,20 @@ export default function Borrador({ novedad }) {
     setEstado('guardando')
     // Con la misma clave, reintentar no duplica el registro
     const comun = { animal_id: datos.animal_id, clave_idempotencia: novedad.clave }
+    const fotos = datos.fotos.split(',').map((s) => s.trim()).filter(Boolean)
+    if (fotos.length) comun.fotos = fotos
+    if (datos.motivo_sin_foto.trim()) comun.motivo_sin_foto = datos.motivo_sin_foto.trim()
     try {
+      // Si la propuesta nació de un dictado de voz, guardamos el dictado y lo vinculamos
+      if (novedad.referencia_audio) {
+        const guardado = await pedir('/api/dictados', JSON.stringify({
+          animal_id: datos.animal_id,
+          referencia_audio: novedad.referencia_audio,
+          texto: novedad.texto ?? datos.nota,
+          clave_idempotencia: novedad.clave,
+        }))
+        comun.dictado_id = guardado.dictado.id
+      }
       if (aplicacion) {
         const hoy = new Date().toLocaleDateString('en-CA') // AAAA-MM-DD en la hora del teléfono
         const { tipo, producto, dosis, nota } = datos
@@ -76,6 +91,12 @@ export default function Borrador({ novedad }) {
       )}
       <label>
         Nota <textarea value={datos.nota} onChange={cambiar('nota')} />
+      </label>
+      <label>
+        Fotos (ids separados por coma) <input value={datos.fotos} onChange={cambiar('fotos')} />
+      </label>
+      <label>
+        Motivo si no hay foto <input value={datos.motivo_sin_foto} onChange={cambiar('motivo_sin_foto')} />
       </label>
       {error && <p role="alert">{error}</p>}
       <button type="button" disabled={incompleto || estado === 'guardando'} onClick={confirmar}>

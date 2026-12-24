@@ -8,12 +8,28 @@ export default function Dictado() {
   const [texto, setTexto] = useState('')
   const [error, setError] = useState('')
   const [novedades, setNovedades] = useState([])
+  const [referencia_audio, setReferenciaAudio] = useState(null)
 
   async function enviar(audio) {
     setFase('enviando')
     try {
       const datos = await pedir('/api/dictados/transcribir', audio, audio.type)
       setTexto(datos.texto)
+      // Guardamos el audio para poder vincular el dictado con la bitácora o la aplicación
+      try {
+        const multipart = new FormData()
+        multipart.append('archivo', audio, 'dictado.webm')
+        multipart.append('clave_idempotencia', crypto.randomUUID())
+        const respuesta = await fetch('/api/archivos', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+          body: multipart,
+        })
+        const archivo = await respuesta.json()
+        if (respuesta.ok && archivo.id) setReferenciaAudio(archivo.id)
+      } catch {
+        // Si no se pudo guardar el audio, el registro manual sigue funcionando
+      }
     } catch (fallo) {
       setError(fallo.message)
     }
@@ -69,7 +85,7 @@ export default function Dictado() {
         {fase === 'interpretando' ? 'Interpretando…' : 'Interpretar'}
       </button>
       {novedades.map((novedad) => (
-        <Borrador key={novedad.clave} novedad={novedad} />
+        <Borrador key={novedad.clave} novedad={{ ...novedad, referencia_audio, texto }} />
       ))}
     </section>
   )

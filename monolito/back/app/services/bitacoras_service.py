@@ -16,6 +16,7 @@ router = APIRouter(tags=["bitacoras y reportes"])
 
 class Bitacora(BaseModel):
     animal_id: UUID | None = None  # vacío = nota general de la finca
+    dictado_id: UUID | None = None  # si la nota nace de un dictado de voz (VAC-16)
     fecha: date | None = None     # vacío = hoy
     nota: str
     fotos: list[UUID] = Field([], max_length=10)  # los id que devuelve POST /archivos
@@ -79,14 +80,24 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
     with get_conn() as conn, conn.cursor() as cur:
         if b.animal_id:
             exigir_animal(cur, b.animal_id, sesion)
+        if b.dictado_id:
+            if not b.animal_id:
+                raise HTTPException(400, "Un dictado necesita el animal al que pertenece")
+            cur.execute(
+                """SELECT 1 FROM dictados d JOIN usuarios u ON u.id = d.usuario_id
+                   WHERE d.id = %s AND d.animal_id = %s AND u.finca_id = %s""",
+                (b.dictado_id, b.animal_id, sesion.finca_id),
+            )
+            if not cur.fetchone():
+                raise HTTPException(404, "Dictado no encontrado")
         exigir_archivos(cur, "FOTO", fotos, sesion)
         cur.execute(
-            """INSERT INTO novedades (usuario_id, animal_id, fecha, nota, clave_idempotencia, motivo_sin_foto)
-               VALUES (%s, %s, COALESCE(%s::date, now()), %s, %s, %s)
+            """INSERT INTO novedades (usuario_id, animal_id, dictado_id, fecha, nota, clave_idempotencia, motivo_sin_foto)
+               VALUES (%s, %s, %s, COALESCE(%s::date, now()), %s, %s, %s)
                ON CONFLICT (clave_idempotencia) DO UPDATE SET clave_idempotencia = EXCLUDED.clave_idempotencia
                    WHERE novedades.usuario_id = EXCLUDED.usuario_id
                RETURNING *""",
-            (sesion.usuario_id, b.animal_id, b.fecha, nota, b.clave_idempotencia, motivo),
+            (sesion.usuario_id, b.animal_id, b.dictado_id, b.fecha, nota, b.clave_idempotencia, motivo),
         )
         novedad = cur.fetchone()
         if not novedad:

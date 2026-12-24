@@ -73,6 +73,35 @@ def test_exige_texto_y_no_duplica_al_reintentar(api, subir, cuenta):
     assert len(api.get("/bitacoras", headers=ana, params=PERIODO).json()) == 1
 
 
+def test_bitacora_puede_nacer_de_un_dictado_de_voz(api, subir, cuenta):
+    ana, _ = cuenta()
+    vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "arete": "EC-16"}).json()["id"]
+    otra_vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "arete": "EC-17"}).json()["id"]
+    audio = subir(ana).json()["id"]
+    dictado = api.post("/dictados", headers=ana, json={
+        "animal_id": vaca, "referencia_audio": audio, "texto": "Come bien",
+    }).json()["dictado"]["id"]
+
+    assert api.post("/bitacoras", headers=ana, json={
+        "nota": "Sin animal", "dictado_id": dictado, "motivo_sin_foto": "Sin cámara",
+    }).status_code == 400
+    assert api.post("/bitacoras", headers=ana, json={
+        "animal_id": otra_vaca, "nota": "Otro animal", "dictado_id": dictado, "motivo_sin_foto": "Sin cámara",
+    }).status_code == 404
+    assert api.post("/bitacoras", headers=ana, json={
+        "animal_id": vaca, "nota": "Inexistente", "dictado_id": str(uuid4()), "motivo_sin_foto": "Sin cámara",
+    }).status_code == 404
+
+    r = api.post("/bitacoras", headers=ana, json={
+        "animal_id": vaca, "dictado_id": dictado, "nota": "Come bien",
+        "motivo_sin_foto": "No se alcanzó a tomar la foto",
+    })
+    assert r.status_code == 200, r.text
+    assert r.json()["dictado_id"] == dictado
+    assert r.json()["foto_pendiente"] is True
+    assert api.get("/bitacoras", headers=ana, params=PERIODO).json()[0]["dictado_id"] == dictado
+
+
 def test_solo_se_ve_la_bitacora_de_la_propia_finca(api, cuenta):
     ana, _ = cuenta()
     vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "arete": "EC-16"}).json()["id"]
