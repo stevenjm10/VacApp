@@ -29,6 +29,7 @@ services:
       - "127.0.0.1:8000:8000"
     volumes:
       - ./back/app:/back/app
+      - ../docs/api:/docs/api  # para guardar el contrato: python -m app.contrato
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 5s

@@ -1,10 +1,13 @@
-from datetime import date
+from datetime import date, datetime
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
+from app.errores import errores
+from app.services.tratamientos_service import TratamientoConAnimal
 from app.services.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(tags=["bitacoras y reportes"])
@@ -17,8 +20,42 @@ class Bitacora(BaseModel):
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
 
 
-@router.post("/bitacoras")
-def escribir_bitacora(b: Bitacora, sesion: Sesion):
+class Novedad(BaseModel):
+    id: UUID
+    animal_id: UUID | None
+    usuario_id: UUID  # quien la escribió
+    dictado_id: UUID | None
+    origen: Literal["MANUAL", "DICTADO_VOZ"]
+    nota: str
+    alimentacion: str | None
+    peso_real_kg: float | None
+    motivo_sin_foto: str | None
+    fecha: datetime
+    confirmada_en: datetime | None
+    clave_idempotencia: UUID
+    estado_sync: str
+
+
+class NovedadConAutor(Novedad):
+    registrada_por: str
+
+
+class Resumen(BaseModel):
+    tratamientos: int
+    animales_tratados: int
+    bitacoras: int
+
+
+class Reporte(BaseModel):
+    desde: date
+    hasta: date
+    resumen: Resumen
+    tratamientos: list[TratamientoConAnimal]
+    bitacoras: list[NovedadConAutor]
+
+
+@router.post("/bitacoras", responses=errores(401, 404, 409, 422))
+def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
     with get_conn() as conn, conn.cursor() as cur:
         if b.animal_id:
             exigir_animal(cur, b.animal_id, sesion)
@@ -36,8 +73,10 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion):
         return novedad
 
 
-@router.get("/bitacoras")
-def leer_bitacoras(sesion: Sesion, desde: date, hasta: date, animal_id: UUID | None = None):
+@router.get("/bitacoras", responses=errores(401, 422))
+def leer_bitacoras(
+    sesion: Sesion, desde: date, hasta: date, animal_id: UUID | None = None
+) -> list[NovedadConAutor]:
     with get_conn() as conn, conn.cursor() as cur:
         sql = """SELECT n.*, u.nombre AS registrada_por FROM novedades n JOIN usuarios u ON u.id = n.usuario_id
                  WHERE u.finca_id = %s AND n.fecha::date BETWEEN %s AND %s"""
@@ -49,8 +88,8 @@ def leer_bitacoras(sesion: Sesion, desde: date, hasta: date, animal_id: UUID | N
         return cur.fetchall()
 
 
-@router.get("/reportes")
-def reporte(sesion: Sesion, desde: date, hasta: date):
+@router.get("/reportes", responses=errores(400, 401, 422))
+def reporte(sesion: Sesion, desde: date, hasta: date) -> Reporte:
     """Auditoría de un periodo: tratamientos aplicados y bitácoras escritas."""
     if hasta < desde:
         raise HTTPException(400, "'hasta' no puede ser anterior a 'desde'")

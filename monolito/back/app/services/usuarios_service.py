@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -8,6 +9,7 @@ from pydantic import BaseModel
 
 from app.database.auth_repository import AuthRepositoryPg
 from app.database.db import get_conn
+from app.errores import errores
 from app.services.auth_service import AuthError, AuthService, SesionFinca
 
 router = APIRouter(tags=["cuentas"])
@@ -29,7 +31,24 @@ class Acceso(BaseModel):
     password: str
 
 
-def sesion_actual(credencial: Annotated[HTTPAuthorizationCredentials, Depends(HTTPBearer())]) -> SesionFinca:
+class SesionAbierta(BaseModel):
+    token: str  # va en la cabecera Authorization: Bearer <token>
+    sesion: SesionFinca
+
+
+class Persona(BaseModel):
+    id: UUID
+    nombre: str
+    correo: str | None
+    telefono: str | None
+    creado_en: datetime
+
+
+def sesion_actual(
+    credencial: Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))],
+) -> SesionFinca:
+    if not credencial:
+        raise HTTPException(401, "Inicia sesión para continuar.")
     with get_conn() as conn, conn.cursor() as cur:
         try:
             return AuthService(AuthRepositoryPg(cur)).resolver_sesion(credencial.credentials)
@@ -47,8 +66,8 @@ def exigir_animal(cur, animal_id: UUID, sesion: SesionFinca):
         raise HTTPException(404, "Animal no encontrado")
 
 
-@router.post("/usuarios")
-def crear_cuenta(c: CuentaNueva):
+@router.post("/usuarios", responses=errores(400, 409, 422))
+def crear_cuenta(c: CuentaNueva) -> SesionAbierta:
     try:
         with get_conn() as conn, conn.cursor() as cur:
             token, sesion = AuthService(AuthRepositoryPg(cur)).registrar(**c.model_dump())
@@ -59,8 +78,8 @@ def crear_cuenta(c: CuentaNueva):
     return {"token": token, "sesion": sesion}
 
 
-@router.post("/sesiones")
-def entrar(a: Acceso):
+@router.post("/sesiones", responses=errores(401, 422))
+def entrar(a: Acceso) -> SesionAbierta:
     with get_conn() as conn, conn.cursor() as cur:
         try:
             token, sesion = AuthService(AuthRepositoryPg(cur)).login(a.identificador, a.password)
@@ -69,8 +88,8 @@ def entrar(a: Acceso):
     return {"token": token, "sesion": sesion}
 
 
-@router.get("/usuarios")
-def personas_de_la_finca(sesion: Sesion):
+@router.get("/usuarios", responses=errores(401))
+def personas_de_la_finca(sesion: Sesion) -> list[Persona]:
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
             "SELECT id, nombre, correo, telefono, creado_en FROM usuarios WHERE finca_id = %s ORDER BY creado_en",

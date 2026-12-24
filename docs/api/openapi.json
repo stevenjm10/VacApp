@@ -1,0 +1,2630 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API de VacApp",
+    "description": "Contrato entre la app y la API. Desde la web, todas las rutas empiezan en `/api`.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/usuarios": {
+      "get": {
+        "tags": [
+          "cuentas"
+        ],
+        "summary": "Personas De La Finca",
+        "operationId": "personas_de_la_finca",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Persona"
+                  },
+                  "type": "array",
+                  "title": "Response Personas De La Finca"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "cuentas"
+        ],
+        "summary": "Crear Cuenta",
+        "operationId": "crear_cuenta",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CuentaNueva"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionAbierta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sesiones": {
+      "post": {
+        "tags": [
+          "cuentas"
+        ],
+        "summary": "Entrar",
+        "operationId": "entrar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Acceso"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionAbierta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/animales": {
+      "post": {
+        "tags": [
+          "animales"
+        ],
+        "summary": "Registrar Animal",
+        "operationId": "registrar_animal",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Animal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnimalRegistrado"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "animales"
+        ],
+        "summary": "Inventario",
+        "operationId": "inventario",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "especie",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "bovino",
+                    "porcino",
+                    "ovino",
+                    "avicola"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Especie"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnimalRegistrado"
+                  },
+                  "title": "Response Inventario"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dictados": {
+      "post": {
+        "tags": [
+          "dictados"
+        ],
+        "summary": "Crear Dictado",
+        "description": "Guarda el dictado y devuelve el borrador del tratamiento para que el ganadero lo revise.\nAl confirmarlo, la app lo envía a POST /tratamientos con el dictado_id.",
+        "operationId": "crear_dictado",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Dictado"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DictadoCreado"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/tratamientos": {
+      "post": {
+        "tags": [
+          "tratamientos"
+        ],
+        "summary": "Registrar Tratamiento",
+        "operationId": "registrar_tratamiento",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Tratamiento"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TratamientoRegistrado"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/tratamientos/ficha/{animal_id}": {
+      "get": {
+        "tags": [
+          "tratamientos"
+        ],
+        "summary": "Ficha",
+        "description": "El carné del animal: sus datos, los de la finca y todo lo que se le ha aplicado.",
+        "operationId": "ficha",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "animal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Animal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ficha"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tratamientos/activos": {
+      "get": {
+        "tags": [
+          "tratamientos"
+        ],
+        "summary": "Tratamientos Activos",
+        "description": "Lo que hay que seguir aplicando hoy.",
+        "operationId": "tratamientos_activos",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TratamientoConAnimal"
+                  },
+                  "type": "array",
+                  "title": "Response Tratamientos Activos"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/bitacoras": {
+      "post": {
+        "tags": [
+          "bitacoras y reportes"
+        ],
+        "summary": "Escribir Bitacora",
+        "operationId": "escribir_bitacora",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Bitacora"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Novedad"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "bitacoras y reportes"
+        ],
+        "summary": "Leer Bitacoras",
+        "operationId": "leer_bitacoras",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Hasta"
+            }
+          },
+          {
+            "name": "animal_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Animal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NovedadConAutor"
+                  },
+                  "title": "Response Leer Bitacoras"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reportes": {
+      "get": {
+        "tags": [
+          "bitacoras y reportes"
+        ],
+        "summary": "Reporte",
+        "description": "Auditoría de un periodo: tratamientos aplicados y bitácoras escritas.",
+        "operationId": "reporte",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reporte"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Acceso": {
+        "properties": {
+          "identificador": {
+            "type": "string",
+            "title": "Identificador"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identificador",
+          "password"
+        ],
+        "title": "Acceso"
+      },
+      "Animal": {
+        "properties": {
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre",
+            "description": "Nombre del animal"
+          },
+          "especie": {
+            "type": "string",
+            "enum": [
+              "bovino",
+              "porcino",
+              "ovino",
+              "avicola"
+            ],
+            "title": "Especie"
+          },
+          "arete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arete",
+            "description": "Único en la finca; en un lote va vacío"
+          },
+          "lote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote",
+            "description": "Nombre del lote, si no hay arete"
+          },
+          "raza": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raza"
+          },
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo",
+            "description": "macho o hembra"
+          },
+          "nacimiento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nacimiento",
+            "description": "Fecha de nacimiento"
+          },
+          "qr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr",
+            "description": "Código del QR; si no se envía, se genera"
+          }
+        },
+        "type": "object",
+        "required": [
+          "especie"
+        ],
+        "title": "Animal"
+      },
+      "AnimalDeFicha": {
+        "properties": {
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre",
+            "description": "Nombre del animal"
+          },
+          "especie": {
+            "type": "string",
+            "enum": [
+              "bovino",
+              "porcino",
+              "ovino",
+              "avicola"
+            ],
+            "title": "Especie"
+          },
+          "arete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arete",
+            "description": "Único en la finca; en un lote va vacío"
+          },
+          "lote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote",
+            "description": "Nombre del lote, si no hay arete"
+          },
+          "raza": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raza"
+          },
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo",
+            "description": "macho o hembra"
+          },
+          "nacimiento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nacimiento",
+            "description": "Fecha de nacimiento"
+          },
+          "qr": {
+            "type": "string",
+            "title": "Qr"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "finca_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Finca Id"
+          },
+          "usuario_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Usuario Id"
+          },
+          "ultimo_peso_real_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Peso Real Kg"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          },
+          "finca": {
+            "type": "string",
+            "title": "Finca"
+          },
+          "direccion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direccion"
+          },
+          "ciudad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciudad"
+          },
+          "registrado_por": {
+            "type": "string",
+            "title": "Registrado Por"
+          }
+        },
+        "type": "object",
+        "required": [
+          "especie",
+          "qr",
+          "id",
+          "finca_id",
+          "usuario_id",
+          "ultimo_peso_real_kg",
+          "creado_en",
+          "finca",
+          "direccion",
+          "ciudad",
+          "registrado_por"
+        ],
+        "title": "AnimalDeFicha"
+      },
+      "AnimalRegistrado": {
+        "properties": {
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre",
+            "description": "Nombre del animal"
+          },
+          "especie": {
+            "type": "string",
+            "enum": [
+              "bovino",
+              "porcino",
+              "ovino",
+              "avicola"
+            ],
+            "title": "Especie"
+          },
+          "arete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arete",
+            "description": "Único en la finca; en un lote va vacío"
+          },
+          "lote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote",
+            "description": "Nombre del lote, si no hay arete"
+          },
+          "raza": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raza"
+          },
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo",
+            "description": "macho o hembra"
+          },
+          "nacimiento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nacimiento",
+            "description": "Fecha de nacimiento"
+          },
+          "qr": {
+            "type": "string",
+            "title": "Qr"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "finca_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Finca Id"
+          },
+          "usuario_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Usuario Id"
+          },
+          "ultimo_peso_real_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Peso Real Kg"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "especie",
+          "qr",
+          "id",
+          "finca_id",
+          "usuario_id",
+          "ultimo_peso_real_kg",
+          "creado_en"
+        ],
+        "title": "AnimalRegistrado"
+      },
+      "Bitacora": {
+        "properties": {
+          "animal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animal Id"
+          },
+          "fecha": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha"
+          },
+          "nota": {
+            "type": "string",
+            "title": "Nota"
+          },
+          "clave_idempotencia": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clave Idempotencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nota"
+        ],
+        "title": "Bitacora"
+      },
+      "Borrador": {
+        "properties": {
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          },
+          "dictado_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dictado Id"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vacuna",
+                  "medicamento",
+                  "desparasitante",
+                  "vitamina"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "producto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producto"
+          },
+          "dosis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dosis"
+          },
+          "frecuencia_cantidad": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Cantidad"
+          },
+          "frecuencia_unidad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "horas",
+                  "dias",
+                  "semanas",
+                  "meses"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Unidad"
+          },
+          "fecha_inicio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Inicio"
+          },
+          "fecha_fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Fin"
+          },
+          "indicado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indicado Por"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "animal_id",
+          "dictado_id",
+          "tipo",
+          "producto",
+          "dosis",
+          "frecuencia_cantidad",
+          "frecuencia_unidad",
+          "fecha_inicio",
+          "fecha_fin",
+          "indicado_por",
+          "notas"
+        ],
+        "title": "Borrador",
+        "description": "Los datos de POST /tratamientos; vacío lo que no se entendió."
+      },
+      "CuentaNueva": {
+        "properties": {
+          "finca_nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finca Nombre"
+          },
+          "codigo_finca": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Codigo Finca"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "correo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correo"
+          },
+          "telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefono"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          },
+          "ciudad": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ciudad"
+          },
+          "direccion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direccion"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre",
+          "password"
+        ],
+        "title": "CuentaNueva"
+      },
+      "Dictado": {
+        "properties": {
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          },
+          "referencia_audio": {
+            "type": "string",
+            "title": "Referencia Audio"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "clave_idempotencia": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clave Idempotencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "animal_id",
+          "referencia_audio",
+          "texto"
+        ],
+        "title": "Dictado"
+      },
+      "DictadoCreado": {
+        "properties": {
+          "dictado": {
+            "$ref": "#/components/schemas/DictadoGuardado"
+          },
+          "borrador": {
+            "$ref": "#/components/schemas/Borrador"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dictado",
+          "borrador"
+        ],
+        "title": "DictadoCreado"
+      },
+      "DictadoGuardado": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          },
+          "usuario_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Usuario Id"
+          },
+          "referencia_audio": {
+            "type": "string",
+            "title": "Referencia Audio"
+          },
+          "proveedor_stt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proveedor Stt"
+          },
+          "transcripcion_cruda": {
+            "type": "string",
+            "title": "Transcripcion Cruda"
+          },
+          "campos_extraidos": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campos Extraidos"
+          },
+          "confianza_ia": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confianza Ia"
+          },
+          "clave_idempotencia": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clave Idempotencia"
+          },
+          "estado_sync": {
+            "type": "string",
+            "title": "Estado Sync"
+          },
+          "estado": {
+            "type": "string",
+            "title": "Estado"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "animal_id",
+          "usuario_id",
+          "referencia_audio",
+          "proveedor_stt",
+          "transcripcion_cruda",
+          "campos_extraidos",
+          "confianza_ia",
+          "clave_idempotencia",
+          "estado_sync",
+          "estado",
+          "creado_en"
+        ],
+        "title": "DictadoGuardado"
+      },
+      "Error": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "campo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje"
+        ],
+        "title": "Error"
+      },
+      "Ficha": {
+        "properties": {
+          "animal": {
+            "$ref": "#/components/schemas/AnimalDeFicha"
+          },
+          "tratamientos": {
+            "items": {
+              "$ref": "#/components/schemas/TratamientoRegistrado"
+            },
+            "type": "array",
+            "title": "Tratamientos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "animal",
+          "tratamientos"
+        ],
+        "title": "Ficha"
+      },
+      "Novedad": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "animal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animal Id"
+          },
+          "usuario_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Usuario Id"
+          },
+          "dictado_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dictado Id"
+          },
+          "origen": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "DICTADO_VOZ"
+            ],
+            "title": "Origen"
+          },
+          "nota": {
+            "type": "string",
+            "title": "Nota"
+          },
+          "alimentacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alimentacion"
+          },
+          "peso_real_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peso Real Kg"
+          },
+          "motivo_sin_foto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Sin Foto"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fecha"
+          },
+          "confirmada_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmada En"
+          },
+          "clave_idempotencia": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clave Idempotencia"
+          },
+          "estado_sync": {
+            "type": "string",
+            "title": "Estado Sync"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "animal_id",
+          "usuario_id",
+          "dictado_id",
+          "origen",
+          "nota",
+          "alimentacion",
+          "peso_real_kg",
+          "motivo_sin_foto",
+          "fecha",
+          "confirmada_en",
+          "clave_idempotencia",
+          "estado_sync"
+        ],
+        "title": "Novedad"
+      },
+      "NovedadConAutor": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "animal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animal Id"
+          },
+          "usuario_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Usuario Id"
+          },
+          "dictado_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dictado Id"
+          },
+          "origen": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "DICTADO_VOZ"
+            ],
+            "title": "Origen"
+          },
+          "nota": {
+            "type": "string",
+            "title": "Nota"
+          },
+          "alimentacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alimentacion"
+          },
+          "peso_real_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peso Real Kg"
+          },
+          "motivo_sin_foto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Sin Foto"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fecha"
+          },
+          "confirmada_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmada En"
+          },
+          "clave_idempotencia": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clave Idempotencia"
+          },
+          "estado_sync": {
+            "type": "string",
+            "title": "Estado Sync"
+          },
+          "registrada_por": {
+            "type": "string",
+            "title": "Registrada Por"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "animal_id",
+          "usuario_id",
+          "dictado_id",
+          "origen",
+          "nota",
+          "alimentacion",
+          "peso_real_kg",
+          "motivo_sin_foto",
+          "fecha",
+          "confirmada_en",
+          "clave_idempotencia",
+          "estado_sync",
+          "registrada_por"
+        ],
+        "title": "NovedadConAutor"
+      },
+      "Persona": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "correo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correo"
+          },
+          "telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefono"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "correo",
+          "telefono",
+          "creado_en"
+        ],
+        "title": "Persona"
+      },
+      "Reporte": {
+        "properties": {
+          "desde": {
+            "type": "string",
+            "format": "date",
+            "title": "Desde"
+          },
+          "hasta": {
+            "type": "string",
+            "format": "date",
+            "title": "Hasta"
+          },
+          "resumen": {
+            "$ref": "#/components/schemas/Resumen"
+          },
+          "tratamientos": {
+            "items": {
+              "$ref": "#/components/schemas/TratamientoConAnimal"
+            },
+            "type": "array",
+            "title": "Tratamientos"
+          },
+          "bitacoras": {
+            "items": {
+              "$ref": "#/components/schemas/NovedadConAutor"
+            },
+            "type": "array",
+            "title": "Bitacoras"
+          }
+        },
+        "type": "object",
+        "required": [
+          "desde",
+          "hasta",
+          "resumen",
+          "tratamientos",
+          "bitacoras"
+        ],
+        "title": "Reporte"
+      },
+      "Resumen": {
+        "properties": {
+          "tratamientos": {
+            "type": "integer",
+            "title": "Tratamientos"
+          },
+          "animales_tratados": {
+            "type": "integer",
+            "title": "Animales Tratados"
+          },
+          "bitacoras": {
+            "type": "integer",
+            "title": "Bitacoras"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tratamientos",
+          "animales_tratados",
+          "bitacoras"
+        ],
+        "title": "Resumen"
+      },
+      "SesionAbierta": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "sesion": {
+            "$ref": "#/components/schemas/SesionFinca"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "sesion"
+        ],
+        "title": "SesionAbierta"
+      },
+      "SesionFinca": {
+        "properties": {
+          "usuario_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Usuario Id"
+          },
+          "finca_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Finca Id"
+          },
+          "nombre": {
+            "type": "string",
+            "title": "Nombre"
+          },
+          "finca_nombre": {
+            "type": "string",
+            "title": "Finca Nombre"
+          },
+          "correo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correo"
+          },
+          "telefono": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefono"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usuario_id",
+          "finca_id",
+          "nombre",
+          "finca_nombre",
+          "correo",
+          "telefono"
+        ],
+        "title": "SesionFinca",
+        "description": "Sesion autenticada sin roles: todos ven y hacen todo dentro de finca_id."
+      },
+      "Tratamiento": {
+        "properties": {
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          },
+          "dictado_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dictado Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "vacuna",
+              "medicamento",
+              "desparasitante",
+              "vitamina"
+            ],
+            "title": "Tipo"
+          },
+          "producto": {
+            "type": "string",
+            "title": "Producto"
+          },
+          "dosis": {
+            "type": "string",
+            "title": "Dosis"
+          },
+          "frecuencia_cantidad": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Cantidad"
+          },
+          "frecuencia_unidad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "horas",
+                  "dias",
+                  "semanas",
+                  "meses"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Unidad"
+          },
+          "fecha_inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Inicio"
+          },
+          "fecha_fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Fin"
+          },
+          "indicado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indicado Por"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          },
+          "clave_idempotencia": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clave Idempotencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "animal_id",
+          "tipo",
+          "producto",
+          "dosis",
+          "fecha_inicio"
+        ],
+        "title": "Tratamiento"
+      },
+      "TratamientoConAnimal": {
+        "properties": {
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          },
+          "dictado_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dictado Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "vacuna",
+              "medicamento",
+              "desparasitante",
+              "vitamina"
+            ],
+            "title": "Tipo"
+          },
+          "producto": {
+            "type": "string",
+            "title": "Producto"
+          },
+          "dosis": {
+            "type": "string",
+            "title": "Dosis"
+          },
+          "frecuencia_cantidad": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Cantidad"
+          },
+          "frecuencia_unidad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "horas",
+                  "dias",
+                  "semanas",
+                  "meses"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Unidad"
+          },
+          "fecha_inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Inicio"
+          },
+          "fecha_fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Fin"
+          },
+          "indicado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indicado Por"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          },
+          "clave_idempotencia": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clave Idempotencia"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "usuario_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Usuario Id"
+          },
+          "estado_sync": {
+            "type": "string",
+            "title": "Estado Sync"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fecha"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "especie": {
+            "type": "string",
+            "enum": [
+              "bovino",
+              "porcino",
+              "ovino",
+              "avicola"
+            ],
+            "title": "Especie"
+          },
+          "arete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arete"
+          },
+          "lote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "animal_id",
+          "tipo",
+          "producto",
+          "dosis",
+          "fecha_inicio",
+          "id",
+          "usuario_id",
+          "estado_sync",
+          "fecha",
+          "nombre",
+          "especie",
+          "arete",
+          "lote"
+        ],
+        "title": "TratamientoConAnimal"
+      },
+      "TratamientoRegistrado": {
+        "properties": {
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          },
+          "dictado_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dictado Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "vacuna",
+              "medicamento",
+              "desparasitante",
+              "vitamina"
+            ],
+            "title": "Tipo"
+          },
+          "producto": {
+            "type": "string",
+            "title": "Producto"
+          },
+          "dosis": {
+            "type": "string",
+            "title": "Dosis"
+          },
+          "frecuencia_cantidad": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Cantidad"
+          },
+          "frecuencia_unidad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "horas",
+                  "dias",
+                  "semanas",
+                  "meses"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Unidad"
+          },
+          "fecha_inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Inicio"
+          },
+          "fecha_fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Fin"
+          },
+          "indicado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indicado Por"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          },
+          "clave_idempotencia": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clave Idempotencia"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "usuario_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Usuario Id"
+          },
+          "estado_sync": {
+            "type": "string",
+            "title": "Estado Sync"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fecha"
+          }
+        },
+        "type": "object",
+        "required": [
+          "animal_id",
+          "tipo",
+          "producto",
+          "dosis",
+          "fecha_inicio",
+          "id",
+          "usuario_id",
+          "estado_sync",
+          "fecha"
+        ],
+        "title": "TratamientoRegistrado"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

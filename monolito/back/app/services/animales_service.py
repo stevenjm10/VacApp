@@ -1,40 +1,49 @@
-from datetime import date
-from uuid import uuid4
+from datetime import date, datetime
+from typing import Literal
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
+from app.errores import errores
 from app.services.usuarios_service import Sesion
 
 router = APIRouter(prefix="/animales", tags=["animales"])
 
+Especie = Literal["bovino", "porcino", "ovino", "avicola"]
+
 
 class Animal(BaseModel):
-    nombre: str | None = Field(None, description="Nombre del animal")  # OPCIONAL
-    especie: str = Field(..., description="Especie: bovino, porcino, ovino o avicola")  # REQUERIDO
-    arete: str | None = Field(None, description="Arete identificador (único en la finca, opcional para lotes)")
-    lote: str | None = Field(None, description="Lote si no hay arete")
-    raza: str | None = None  # OPCIONAL
-    sexo: str | None = Field(None, description="Sexo: macho o hembra")  # OPCIONAL
-    nacimiento: date | None = Field(None, description="Fecha de nacimiento")  # OPCIONAL
-    qr: str | None = Field(None, description="Código QR único del animal (si no se provee, se genera automáticamente)")
+    nombre: str | None = Field(None, description="Nombre del animal")
+    especie: Especie
+    arete: str | None = Field(None, description="Único en la finca; en un lote va vacío")
+    lote: str | None = Field(None, description="Nombre del lote, si no hay arete")
+    raza: str | None = None
+    sexo: str | None = Field(None, description="macho o hembra")
+    nacimiento: date | None = Field(None, description="Fecha de nacimiento")
+    qr: str | None = Field(None, description="Código del QR; si no se envía, se genera")
 
 
-@router.post("")
-def registrar_animal(a: Animal, sesion: Sesion):
-    # Validación manual: si vienen datos, deben tener los campos mínimos
-    # Pydantic ya asegura que 'especie' venga (es campo requerido)
-    # Este bloque valida la lógica de negocio: arete XOR lote
+class AnimalRegistrado(Animal):
+    id: UUID
+    finca_id: UUID
+    usuario_id: UUID  # quien lo registró
+    qr: str
+    ultimo_peso_real_kg: float | None
+    creado_en: datetime
+
+
+@router.post("", responses=errores(400, 401, 409, 422))
+def registrar_animal(a: Animal, sesion: Sesion) -> AnimalRegistrado:
     if not a.arete and not a.lote:
-        # No vino ni arete ni lote → error 400 de nuestro dominio
         raise HTTPException(400, "Indica el arete del animal o el lote")
     if a.arete and a.lote:
         raise HTTPException(400, "Indica solo arete O lote, no los dos juntos")
-    
+
     # QR siempre obligatorio: si no viene, generar UUID
     qr_val = a.qr or str(uuid4())
-    
+
     with get_conn() as conn, conn.cursor() as cur:
         # Validar que no exista otro animal con el mismo arete en la finca
         if a.arete:
@@ -50,16 +59,11 @@ def registrar_animal(a: Animal, sesion: Sesion):
             (sesion.finca_id, sesion.usuario_id, qr_val, a.nombre, a.especie, a.arete, a.lote,
              a.raza, a.sexo, a.nacimiento),
         )
-        # db.py usa RealDictCursor: cur.fetchone() ya devuelve un dict por nombre de columna.
-        # Convertimos UUIDs y fechas a str para que FastAPI serialice a JSON sin problemas.
-        result = cur.fetchone()
-        if not result:
-            return None
-        return {clave: str(valor) if valor is not None else None for clave, valor in result.items()}
+        return cur.fetchone()
 
 
-@router.get("")
-def inventario(sesion: Sesion, especie: str | None = None):
+@router.get("", responses=errores(401, 422))
+def inventario(sesion: Sesion, especie: Especie | None = None) -> list[AnimalRegistrado]:
     with get_conn() as conn, conn.cursor() as cur:
         sql = "SELECT * FROM animales WHERE finca_id = %s"
         params = [sesion.finca_id]
