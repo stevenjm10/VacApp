@@ -9,3 +9,6 @@ export async function pedir(ruta, cuerpo, tipo = 'application/json') {
   if (!respuesta.ok) throw new Error(datos.mensaje)
   return datos
 }
+
+// AAAA-MM-DD en la hora del teléfono
+export const hoy = () => new Date().toLocaleDateString('en-CA')
