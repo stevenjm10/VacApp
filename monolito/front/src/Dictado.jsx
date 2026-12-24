@@ -39,9 +39,9 @@ export default function Dictado() {
     const trozos = []
     const nueva = new MediaRecorder(microfono)
     nueva.ondataavailable = (evento) => trozos.push(evento.data)
-    nueva.onstop = () => {
+    nueva.onstop = async () => {
       microfono.getTracks().forEach((pista) => pista.stop())
-      enviar(new Blob(trozos, { type: nueva.mimeType }))
+      await enviar(new Blob(trozos, { type: nueva.mimeType }))
     }
     nueva.start()
     grabadora.current = nueva
