@@ -3,6 +3,7 @@
 Fuentes de los diagramas y listas de comprobación. GitHub dibuja los diagramas al abrir cada archivo.
 
 - [arquitectura.md](arquitectura.md): diagramas C4 de contexto, contenedores y componentes.
+- [api/openapi.json](api/openapi.json): contrato entre la API y la app. Se genera desde el código.
 - [infraestructura.md](infraestructura.md): QA y producción en AWS.
 
 Las decisiones y el resto de la documentación están en

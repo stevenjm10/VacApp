@@ -51,7 +51,7 @@ flowchart TB
   W -.->|"guarda sin conexión"| X
   W -->|"JSON por HTTPS"| A
   A -->|"SQL"| B
-  A -.->|"guarda y lee"| F
+  A -->|"guarda y lee"| F
   A -.->|"pide el análisis"| M
   A -.->|"audio"| T
   A -.->|"texto"| I
@@ -61,8 +61,8 @@ flowchart TB
   classDef futuro fill:#fff,stroke:#1F845A,color:#172B4D,stroke-dasharray:5 4
   classDef externo fill:#F1F2F4,stroke:#626F86,color:#172B4D
   class P persona
-  class W,A,B parte
-  class X,M,F futuro
+  class W,A,B,F parte
+  class X,M futuro
   class T,I,N externo
 ```
 
@@ -87,17 +87,17 @@ flowchart TB
   F[("<b>Archivos</b>")]
   E["<b>Voz e IA</b><br/>[Sistemas externos]"]
   W --> R
-  R --> U & AN & BI & TR & DI
-  R -.-> RE & AR
-  U & AN & BI & TR & DI --> DB
-  RE & AR -.-> DB
+  R --> U & AN & BI & TR & DI & AR
+  R -.-> RE
+  U & AN & BI & TR & DI & AR --> DB
+  RE -.-> DB
   DI -.-> E
-  AR -.-> F
+  AR --> F
   DB --> B
   classDef parte fill:#E3FCEF,stroke:#1F845A,color:#172B4D
   classDef futuro fill:#fff,stroke:#1F845A,color:#172B4D,stroke-dasharray:5 4
   classDef externo fill:#F1F2F4,stroke:#626F86,color:#172B4D
-  class R,U,AN,BI,TR,DI,DB,B parte
-  class RE,AR,F futuro
+  class R,U,AN,BI,TR,DI,AR,DB,B,F parte
+  class RE futuro
   class W,E externo
 ```

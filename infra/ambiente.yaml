@@ -76,6 +76,18 @@ Resources:
       PubliclyAccessible: false
       BackupRetentionPeriod: 7
 
+  # ---- Fotos y audios. Privado: solo se ven a través de la API. Se conserva aunque se borre el ambiente.
+  Archivos:
+    Type: AWS::S3::Bucket # NOSONAR sin versiones ni registros: cuestan crédito y la app nunca sobrescribe
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
   # ---- Dos instancias. Sin grupo de autoescalado: al cerrar el laboratorio se apagan,
   # y el grupo las tomaría por caídas y crearía otras.
   Instancia1:
@@ -199,3 +211,4 @@ Outputs:
   BaseId: { Value: !Ref Base }
   BaseHost: { Value: !GetAtt Base.Endpoint.Address }
   Clave: { Value: !Ref ClaveBase }
+  Archivos: { Value: !Ref Archivos }
