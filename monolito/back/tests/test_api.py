@@ -28,6 +28,15 @@ def test_registrar_un_animal_y_verlo_en_el_inventario(api, ana, vaca):
 
 def test_un_animal_necesita_arete_o_lote(api, ana):
     assert api.post("/animales", headers=ana, json={"especie": "bovino"}).status_code == 400
+    los_dos = {"especie": "bovino", "arete": "EC-002", "lote": "L1"}
+    assert api.post("/animales", headers=ana, json=los_dos).status_code == 400
+
+
+def test_el_arete_no_se_repite_en_la_finca(api, cuenta, ana, vaca):
+    repetido = {"especie": "bovino", "arete": " ec-001 "}
+    assert api.post("/animales", headers=ana, json=repetido).status_code == 409
+    otra, _ = cuenta()
+    assert api.post("/animales", headers=otra, json=repetido).status_code == 200
 
 
 def test_del_dictado_a_la_ficha_y_al_reporte(api, subir, ana, vaca):
