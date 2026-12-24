@@ -52,7 +52,10 @@ def registrar_animal(a: Animal, sesion: Sesion):
             (sesion.finca_id, sesion.usuario_id, qr_val, a.nombre, a.especie, a.arete, a.lote,
              a.raza, a.sexo, a.nacimiento),
         )
-        return cur.fetchone()
+        # Convertir tupla a diccionario para compatibilidad con .json()["id"] en tests
+        columns = [desc[0] for desc in cur.description]
+        row = cur.fetchone()
+        return dict(zip(columns, row)) if row else None
 
 
 @router.get("")
