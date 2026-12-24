@@ -39,3 +39,42 @@ test('guarda el dictado y lo vincula a la bitácora con motivo', async () => {
     animal_id: 'a1', dictado_id: 'd1', motivo_sin_foto: 'Sin cámara', nota: 'Come bien',
   })
 })
+
+test('guarda Foto pendiente sin preguntar cuando no se adjunta foto', async () => {
+  const fetchMock = vi.fn().mockResolvedValue(respuesta({}))
+  vi.stubGlobal('fetch', fetchMock)
+
+  render(<Borrador novedad={{
+    clave: 'c3', mencion: 'Lola', animal_id: 'a1', candidatos: [],
+    tipo: null, nota: 'Come bien',
+  }} />)
+  fireEvent.click(screen.getByText('Confirmar y guardar'))
+  expect(await screen.findByText(/Guardado/)).toBeTruthy()
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ motivo_sin_foto: 'Foto pendiente' })
+})
+
+test('sube la foto a /api/archivos y usa el id devuelto', async () => {
+  vi.stubGlobal('crypto', { randomUUID: () => 'k1' })
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(respuesta({ id: 'foto-1' }))
+    .mockResolvedValueOnce(respuesta({}))
+  vi.stubGlobal('fetch', fetchMock)
+
+  render(<Borrador novedad={{
+    clave: 'c4', mencion: 'Lola', animal_id: 'a1', candidatos: [],
+    tipo: null, nota: 'Come bien',
+  }} />)
+  const archivo = new File(['foto'], 'foto.jpg', { type: 'image/jpeg' })
+  fireEvent.change(screen.getByLabelText(/Foto del animal/), { target: { files: [archivo] } })
+  expect(await screen.findByText(/Foto adjuntada/)).toBeTruthy()
+  fireEvent.click(screen.getByText('Confirmar y guardar'))
+  expect(await screen.findByText(/Guardado/)).toBeTruthy()
+
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/archivos')
+  expect(fetchMock.mock.calls[0][1].body).toBeInstanceOf(FormData)
+  expect(fetchMock.mock.calls[1][0]).toBe('/api/bitacoras')
+  const cuerpo = JSON.parse(fetchMock.mock.calls[1][1].body)
+  expect(cuerpo.fotos).toEqual(['foto-1'])
+  expect(cuerpo.motivo_sin_foto).toBeUndefined()
+})
+

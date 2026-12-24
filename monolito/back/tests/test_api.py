@@ -47,8 +47,10 @@ def test_del_dictado_a_la_ficha_y_al_reporte(api, subir, ana, vaca):
     aplicacion = {"animal_id": vaca, "dictado_id": borrador["dictado_id"], "tipo": "vacuna", "producto": "Aftosa",
                   "dosis": "5 ml", "fecha_inicio": HOY, "fecha_fin": "2100-01-01"}
     assert api.post("/tratamientos", headers=ana, json=aplicacion).status_code == 200
-    assert api.post("/bitacoras", headers=ana, json={"animal_id": vaca, "nota": "Come bien"}).status_code == 200
-    assert api.post("/bitacoras", headers=ana, json={"nota": "Llovió", "fecha": "2026-01-02"}).status_code == 200
+    assert api.post("/bitacoras", headers=ana, json={"animal_id": vaca, "nota": "Come bien",
+                                                    "motivo_sin_foto": "Sin cámara"}).status_code == 200
+    assert api.post("/bitacoras", headers=ana, json={"nota": "Llovió", "fecha": "2026-01-02",
+                                                    "motivo_sin_foto": "Sin cámara"}).status_code == 200
 
     ficha = api.get(f"/tratamientos/ficha/{vaca}", headers=ana).json()
     assert ficha["animal"]["registrado_por"] == "Ana"
@@ -71,7 +73,7 @@ def test_reintentar_no_duplica_ni_muestra_lo_de_otra_persona(api, subir, cuenta,
     suya = api.post("/animales", headers=otra, json={"especie": "bovino", "lote": "L1"}).json()["id"]
     clave = {"clave_idempotencia": str(uuid4())}
     casos = {
-        "/bitacoras": {"nota": "Una vez"},
+        "/bitacoras": {"nota": "Una vez", "motivo_sin_foto": "Sin cámara"},
         "/dictados": {"referencia_audio": subir(ana).json()["id"], "texto": "x"},
         "/tratamientos": {"tipo": "vacuna", "producto": "X", "dosis": "1", "fecha_inicio": HOY},
     }
@@ -90,7 +92,7 @@ def test_otra_finca_no_ve_ni_escribe_en_mis_animales(api, cuenta, vaca):
     assert api.get("/bitacoras", headers=otra, params=PERIODO).json() == []
     assert api.get("/tratamientos/activos", headers=otra).json() == []
     for ruta, datos in {
-        "/bitacoras": {"nota": "x"},
+        "/bitacoras": {"nota": "x", "motivo_sin_foto": "Sin cámara"},
         "/dictados": {"referencia_audio": str(uuid4()), "texto": "x"},
         "/tratamientos": {"tipo": "vacuna", "producto": "X", "dosis": "1", "fecha_inicio": HOY},
     }.items():

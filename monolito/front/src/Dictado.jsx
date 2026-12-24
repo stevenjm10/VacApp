@@ -56,6 +56,7 @@ export default function Dictado() {
 
   async function grabar() {
     setError('')
+    setReferenciaAudio(null) // cada grabación estrena audio: no reutilizar el id anterior
     let microfono
     try {
       microfono = await navigator.mediaDevices.getUserMedia({ audio: true })
