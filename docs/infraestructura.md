@@ -47,6 +47,7 @@ flowchart TB
   class QG,QL,Q1,Q2,QD,QS parte
   class D,PG,PL,P1,P2,PD,PS futuro
   class U,G externo
+  linkStyle 1,2,3,4,5,6,7,8,9,18 stroke-dasharray:3
 ```
 
 ## Del cambio a la publicación
