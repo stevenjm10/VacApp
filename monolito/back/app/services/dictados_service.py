@@ -7,8 +7,9 @@ from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
 from app.errores import errores
-from app.services import interprete_service, voz_service
+from app.services import fechas, interprete_service, voz_service
 from app.services.archivos_service import exigir_archivos
+from app.services.recordatorios_service import TipoRecordatorio, UnidadRepeticion
 from app.services.tratamientos_service import Tipo, Unidad
 from app.services.usuarios_service import Sesion, exigir_animal
 
@@ -43,6 +44,7 @@ class Transcripcion(BaseModel):
 
 class TextoDictado(BaseModel):
     texto: str = Field(min_length=1, max_length=4000)
+    hoy: date | None = Field(None, description="Fecha del teléfono, para calcular «el lunes»")
 
 
 class Candidato(BaseModel):
@@ -62,8 +64,20 @@ class NovedadPropuesta(BaseModel):
     nota: str
 
 
+class RecordatorioPropuesto(BaseModel):
+    mencion: str
+    animal_id: UUID | None
+    candidatos: list[Candidato]
+    tipo: TipoRecordatorio
+    descripcion: str
+    vence: date | None  # vacío = la persona elige la fecha
+    repetir_cantidad: int | None
+    repetir_unidad: UnidadRepeticion | None
+
+
 class Interpretacion(BaseModel):
     novedades: list[NovedadPropuesta]
+    recordatorios: list[RecordatorioPropuesto]
 
 
 class Borrador(BaseModel):
@@ -115,19 +129,29 @@ async def transcribir(request: Request, sesion: Sesion) -> Transcripcion:
 
 @router.post("/interpretar", responses=errores(401, 422, 502, 503))
 def interpretar(d: TextoDictado, sesion: Sesion) -> Interpretacion:
-    """Propone las novedades de un dictado. No guarda nada."""
-    propuestas = interprete_service.extraer(d.texto)
+    """Propone las novedades y recordatorios de un dictado. No guarda nada."""
+    hoy = d.hoy or date.today()
+    propuestas, pendientes = interprete_service.extraer(d.texto, hoy)
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute("SELECT id, nombre, arete, lote FROM animales WHERE finca_id = %s ORDER BY creado_en", (sesion.finca_id,))
         animales = cur.fetchall()
-    novedades = []
-    for p in propuestas:
+
+    def con_animal(p: dict) -> dict:
         animal_id, posibles = interprete_service.candidatos(p["animal"], animales)
-        novedades.append(p | {
-            "mencion": p["animal"], "animal_id": animal_id, "candidatos": posibles,
-            "tipo": None if p["tipo"] == "novedad" else p["tipo"],
+        return p | {"mencion": p["animal"], "animal_id": animal_id, "candidatos": posibles}
+
+    recordatorios = []
+    for p in pendientes:
+        repite = bool(p.get("cada_cantidad") and p.get("cada_unidad") and p["cada_cantidad"] > 0)
+        recordatorios.append(con_animal(p) | {
+            "vence": fechas.vencimiento(p, hoy),
+            "repetir_cantidad": p["cada_cantidad"] if repite else None,
+            "repetir_unidad": p["cada_unidad"] if repite else None,
         })
-    return {"novedades": novedades}
+    return {
+        "novedades": [con_animal(p) | {"tipo": None if p["tipo"] == "novedad" else p["tipo"]} for p in propuestas],
+        "recordatorios": recordatorios,
+    }
 
 
 @router.post("", responses=errores(401, 404, 409, 422))
