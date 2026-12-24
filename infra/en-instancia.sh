@@ -1,6 +1,6 @@
 #!/bin/bash
-# Vive dentro de cada instancia. ambiente.sh lo envía una vez, con IMAGEN, TURNO, BASE_HOST, CLAVE y
-# AWS_DEFAULT_REGION al principio, y sin argumentos se instala. Desde ahí un reloj lo ejecuta con
+# Vive dentro de cada instancia. ambiente.sh lo envía una vez, con IMAGEN, TURNO, BASE_HOST, CLAVE,
+# ARCHIVOS y AWS_DEFAULT_REGION al principio, y sin argumentos se instala. Desde ahí un reloj lo ejecuta con
 # "actualizar" cada cuatro minutos: si la imagen aprobada cambió, la publica; si no responde, vuelve a la anterior.
 set -euo pipefail
 
@@ -69,6 +69,8 @@ PGPASSWORD=$clave
 JWT_SECRET=$(printf 'sesiones:%s' "$clave" | sha256sum | cut -d' ' -f1)
 PGSSLMODE=${PGSSLMODE:-require}
 PGTZ=America/Guayaquil
+ARCHIVOS_S3=$ARCHIVOS
+AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
 FIN
 docker run --rm --env-file /etc/vacapp.env "$nueva" python -m app.database.preparar
 

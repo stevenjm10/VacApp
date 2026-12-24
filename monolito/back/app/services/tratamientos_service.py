@@ -1,38 +1,74 @@
-from datetime import date
+from datetime import date, datetime
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
+from app.errores import errores
+from app.services.animales_service import AnimalRegistrado, Especie
+from app.services.archivos_service import exigir_archivos
 from app.services.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(prefix="/tratamientos", tags=["tratamientos"])
+
+Tipo = Literal["vacuna", "medicamento", "desparasitante", "vitamina"]
+FOTOS = "ARRAY(SELECT archivo_id FROM aplicacion_archivos WHERE aplicacion_id = t.id) AS fotos"
+Unidad = Literal["horas", "dias", "semanas", "meses"]
 
 
 class Tratamiento(BaseModel):
     animal_id: UUID
     dictado_id: UUID | None = None
-    tipo: str  # vacuna | medicamento | desparasitante | vitamina
+    tipo: Tipo
     producto: str
     dosis: str
-    frecuencia_cantidad: int | None = None  # "cada 8 horas" -> 8, "horas"
-    frecuencia_unidad: str | None = None
+    frecuencia_cantidad: int | None = Field(None, gt=0)  # "cada 8 horas" -> 8, "horas"
+    frecuencia_unidad: Unidad | None = None
     fecha_inicio: date
     fecha_fin: date | None = None
     indicado_por: str | None = None
     notas: str | None = None
+    fotos: list[UUID] = Field([], max_length=10)  # los id que devuelve POST /archivos
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
 
 
-@router.post("")
-def registrar_tratamiento(t: Tratamiento, sesion: Sesion):
+class TratamientoRegistrado(Tratamiento):
+    id: UUID
+    usuario_id: UUID  # quien lo registró
+    estado_sync: str
+    fecha: datetime  # cuándo se registró
+
+
+class TratamientoConAnimal(TratamientoRegistrado):
+    nombre: str | None
+    especie: Especie
+    arete: str | None
+    lote: str | None
+
+
+class AnimalDeFicha(AnimalRegistrado):
+    finca: str
+    direccion: str | None
+    ciudad: str | None
+    registrado_por: str
+
+
+class Ficha(BaseModel):
+    animal: AnimalDeFicha
+    tratamientos: list[TratamientoRegistrado]
+
+
+@router.post("", responses=errores(400, 401, 404, 409, 422))
+def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistrado:
     if (t.frecuencia_cantidad is None) != (t.frecuencia_unidad is None):
         raise HTTPException(400, "La frecuencia necesita cantidad y unidad (ej. 8 horas)")
     if t.fecha_fin and t.fecha_fin < t.fecha_inicio:
         raise HTTPException(400, "La fecha de fin no puede ser anterior a la de inicio")
     with get_conn() as conn, conn.cursor() as cur:
         exigir_animal(cur, t.animal_id, sesion)
+        exigir_archivos(cur, "FOTO", t.fotos, sesion)
         if t.dictado_id:
             cur.execute("SELECT 1 FROM dictados WHERE id = %s AND animal_id = %s", (t.dictado_id, t.animal_id))
             if not cur.fetchone():
@@ -50,11 +86,15 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion):
         aplicacion = cur.fetchone()
         if not aplicacion:
             raise HTTPException(409, "Esa clave de idempotencia ya se usó")
-        return aplicacion
+        cur.executemany(
+            "INSERT INTO aplicacion_archivos (aplicacion_id, archivo_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
+            [(aplicacion["id"], foto) for foto in t.fotos],
+        )
+        return aplicacion | {"fotos": t.fotos}
 
 
-@router.get("/ficha/{animal_id}")
-def ficha(animal_id: UUID, sesion: Sesion):
+@router.get("/ficha/{animal_id}", responses=errores(401, 404, 422))
+def ficha(animal_id: UUID, sesion: Sesion) -> Ficha:
     """El carné del animal: sus datos, los de la finca y todo lo que se le ha aplicado."""
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
@@ -67,18 +107,18 @@ def ficha(animal_id: UUID, sesion: Sesion):
         if not animal:
             raise HTTPException(404, "Animal no encontrado")
         cur.execute(
-            "SELECT * FROM aplicaciones WHERE animal_id = %s ORDER BY fecha_inicio DESC, fecha DESC",
+            f"SELECT t.*, {FOTOS} FROM aplicaciones t WHERE animal_id = %s ORDER BY fecha_inicio DESC, fecha DESC",
             (animal_id,),
         )
         return {"animal": animal, "tratamientos": cur.fetchall()}
 
 
-@router.get("/activos")
-def tratamientos_activos(sesion: Sesion):
+@router.get("/activos", responses=errores(401))
+def tratamientos_activos(sesion: Sesion) -> list[TratamientoConAnimal]:
     """Lo que hay que seguir aplicando hoy."""
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            """SELECT t.*, a.nombre, a.especie, a.arete, a.lote FROM aplicaciones t
+            f"""SELECT t.*, {FOTOS}, a.nombre, a.especie, a.arete, a.lote FROM aplicaciones t
                JOIN animales a ON a.id = t.animal_id
                WHERE a.finca_id = %s AND t.fecha_inicio <= CURRENT_DATE
                  AND t.fecha_fin >= CURRENT_DATE

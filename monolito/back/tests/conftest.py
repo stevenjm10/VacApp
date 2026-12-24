@@ -1,5 +1,6 @@
 """Cada ejecución usa una base nueva y la borra al final: no toca tus datos locales."""
 import os
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 os.environ.setdefault("DATABASE_URL", "postgresql://vacapp@127.0.0.1:5432/vacapp")
 os.environ.setdefault("PGPASSWORD", "vacapp")
 os.environ.setdefault("JWT_SECRET", "solo-para-las-pruebas-no-usar-en-aws")
+os.environ["ARCHIVOS_DIR"] = tempfile.mkdtemp()
 
 from app.database import db  # noqa: E402
 from app.main import app  # noqa: E402
@@ -52,3 +54,12 @@ def cuenta(api):
         assert r.status_code == 200, r.text
         return {"Authorization": f"Bearer {r.json()['token']}"}, r.json()["sesion"]
     return crear
+
+
+@pytest.fixture
+def subir(api):
+    """Sube un archivo y devuelve la respuesta. Por defecto, un audio pequeño."""
+    def enviar(persona, datos=b"OggS de prueba", clave=None):
+        return api.post("/archivos", headers=persona, files={"archivo": ("a", datos)},
+                        data={"clave_idempotencia": clave or str(uuid.uuid4())})
+    return enviar

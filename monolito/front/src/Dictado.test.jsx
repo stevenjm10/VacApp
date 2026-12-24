@@ -46,7 +46,7 @@ test('pide iniciar sesión', async () => {
 })
 
 test('muestra el error del servidor', async () => {
-  await dictar({ ok: false, status: 502, json: async () => ({ detail: 'No se pudo convertir el audio.' }) })
+  await dictar({ ok: false, status: 502, json: async () => ({ mensaje: 'No se pudo convertir el audio.' }) })
   expect(await screen.findByText('No se pudo convertir el audio.')).toBeTruthy()
 })
 

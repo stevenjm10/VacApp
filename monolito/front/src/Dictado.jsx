@@ -19,7 +19,7 @@ export default function Dictado() {
       })
       if (respuesta.status === 401) throw new Error('Inicia sesión para dictar.')
       const datos = await respuesta.json()
-      if (!respuesta.ok) throw new Error(datos.detail)
+      if (!respuesta.ok) throw new Error(datos.mensaje)
       setTexto(datos.texto)
     } catch (fallo) {
       setError(fallo.message)
