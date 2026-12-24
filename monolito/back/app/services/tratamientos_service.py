@@ -31,6 +31,7 @@ class Tratamiento(BaseModel):
     indicado_por: str | None = None
     notas: str | None = None
     fotos: list[UUID] = Field([], max_length=10)  # los id que devuelve POST /archivos
+    motivo_sin_foto: str | None = None  # si no hay foto del envase: por qué falta y queda pendiente (RN-05)
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
 
 
@@ -38,6 +39,7 @@ class TratamientoRegistrado(Tratamiento):
     id: UUID
     usuario_id: UUID  # quien lo registró
     estado_sync: str
+    foto_pendiente: bool  # True si no hay fotos y se guardó el motivo
     fecha: datetime  # cuándo se registró
 
 
@@ -62,35 +64,44 @@ class Ficha(BaseModel):
 
 @router.post("", responses=errores(400, 401, 404, 409, 422))
 def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistrado:
+    """Aplicación manual o por dictado, con foto del envase o motivo y foto pendiente (VAC-17)."""
     if (t.frecuencia_cantidad is None) != (t.frecuencia_unidad is None):
         raise HTTPException(400, "La frecuencia necesita cantidad y unidad (ej. 8 horas)")
     if t.fecha_fin and t.fecha_fin < t.fecha_inicio:
         raise HTTPException(400, "La fecha de fin no puede ser anterior a la de inicio")
+    fotos = list(dict.fromkeys(t.fotos))
+    motivo = (t.motivo_sin_foto or "").strip() or None
+    if fotos and motivo:
+        raise HTTPException(400, "Adjunta fotos o escribe el motivo de su falta, no ambos")
+    if not fotos:
+        if "motivo_sin_foto" in t.model_fields_set and not motivo:
+            raise HTTPException(400, "Escribe el motivo por el que falta la foto")
+        motivo = motivo or "Foto pendiente"
     with get_conn() as conn, conn.cursor() as cur:
         exigir_animal(cur, t.animal_id, sesion)
-        exigir_archivos(cur, "FOTO", t.fotos, sesion)
+        exigir_archivos(cur, "FOTO", fotos, sesion)
         if t.dictado_id:
             cur.execute("SELECT 1 FROM dictados WHERE id = %s AND animal_id = %s", (t.dictado_id, t.animal_id))
             if not cur.fetchone():
                 raise HTTPException(404, "Dictado no encontrado")
         cur.execute(
             """INSERT INTO aplicaciones (animal_id, usuario_id, clave_idempotencia, dictado_id, tipo, producto, dosis,
-                   frecuencia_cantidad, frecuencia_unidad, fecha_inicio, fecha_fin, indicado_por, notas)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                   frecuencia_cantidad, frecuencia_unidad, fecha_inicio, fecha_fin, indicado_por, notas, motivo_sin_foto)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                ON CONFLICT (clave_idempotencia) DO UPDATE SET clave_idempotencia = EXCLUDED.clave_idempotencia
                    WHERE aplicaciones.usuario_id = EXCLUDED.usuario_id
                RETURNING *""",
             (t.animal_id, sesion.usuario_id, t.clave_idempotencia, t.dictado_id, t.tipo, t.producto, t.dosis, t.frecuencia_cantidad,
-             t.frecuencia_unidad, t.fecha_inicio, t.fecha_fin, t.indicado_por, t.notas),
+             t.frecuencia_unidad, t.fecha_inicio, t.fecha_fin, t.indicado_por, t.notas, motivo),
         )
         aplicacion = cur.fetchone()
         if not aplicacion:
             raise HTTPException(409, "Esa clave de idempotencia ya se usó")
         cur.executemany(
             "INSERT INTO aplicacion_archivos (aplicacion_id, archivo_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
-            [(aplicacion["id"], foto) for foto in t.fotos],
+            [(aplicacion["id"], foto) for foto in fotos],
         )
-        return aplicacion | {"fotos": t.fotos}
+        return aplicacion | {"fotos": fotos, "foto_pendiente": not fotos}
 
 
 @router.get("/ficha/{animal_id}", responses=errores(401, 404, 422))
@@ -110,7 +121,11 @@ def ficha(animal_id: UUID, sesion: Sesion) -> Ficha:
             f"SELECT t.*, {FOTOS} FROM aplicaciones t WHERE animal_id = %s ORDER BY fecha_inicio DESC, fecha DESC",
             (animal_id,),
         )
-        return {"animal": animal, "tratamientos": cur.fetchall()}
+        tratamientos = [
+            fila | {"foto_pendiente": bool(fila["motivo_sin_foto"]) and not fila["fotos"]}
+            for fila in cur.fetchall()
+        ]
+        return {"animal": animal, "tratamientos": tratamientos}
 
 
 @router.get("/activos", responses=errores(401))
@@ -125,4 +140,7 @@ def tratamientos_activos(sesion: Sesion) -> list[TratamientoConAnimal]:
                ORDER BY t.fecha_fin""",
             (sesion.finca_id,),
         )
-        return cur.fetchall()
+        return [
+            fila | {"foto_pendiente": bool(fila["motivo_sin_foto"]) and not fila["fotos"]}
+            for fila in cur.fetchall()
+        ]

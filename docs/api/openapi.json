@@ -718,6 +718,7 @@
           "tratamientos"
         ],
         "summary": "Registrar Tratamiento",
+        "description": "Aplicación manual o por dictado, con foto del envase o motivo y foto pendiente (VAC-17).",
         "operationId": "registrar_tratamiento",
         "requestBody": {
           "content": {
@@ -2913,6 +2914,17 @@
             "title": "Fotos",
             "default": []
           },
+          "motivo_sin_foto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Sin Foto"
+          },
           "clave_idempotencia": {
             "type": "string",
             "format": "uuid",
@@ -3044,6 +3056,17 @@
             "title": "Fotos",
             "default": []
           },
+          "motivo_sin_foto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Sin Foto"
+          },
           "clave_idempotencia": {
             "type": "string",
             "format": "uuid",
@@ -3062,6 +3085,10 @@
           "estado_sync": {
             "type": "string",
             "title": "Estado Sync"
+          },
+          "foto_pendiente": {
+            "type": "boolean",
+            "title": "Foto Pendiente"
           },
           "fecha": {
             "type": "string",
@@ -3122,6 +3149,7 @@
           "id",
           "usuario_id",
           "estado_sync",
+          "foto_pendiente",
           "fecha",
           "nombre",
           "especie",
@@ -3245,6 +3273,17 @@
             "title": "Fotos",
             "default": []
           },
+          "motivo_sin_foto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivo Sin Foto"
+          },
           "clave_idempotencia": {
             "type": "string",
             "format": "uuid",
@@ -3264,6 +3303,10 @@
             "type": "string",
             "title": "Estado Sync"
           },
+          "foto_pendiente": {
+            "type": "boolean",
+            "title": "Foto Pendiente"
+          },
           "fecha": {
             "type": "string",
             "format": "date-time",
@@ -3280,6 +3323,7 @@
           "id",
           "usuario_id",
           "estado_sync",
+          "foto_pendiente",
           "fecha"
         ],
         "title": "TratamientoRegistrado"

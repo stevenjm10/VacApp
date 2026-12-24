@@ -39,3 +39,25 @@ test('guarda el dictado y lo vincula a la bitácora con motivo', async () => {
     animal_id: 'a1', dictado_id: 'd1', motivo_sin_foto: 'Sin cámara', nota: 'Come bien',
   })
 })
+
+test('vincula el dictado a la aplicación con fotos', async () => {
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(respuesta({ dictado: { id: 'd2' }, borrador: {} }))
+    .mockResolvedValueOnce(respuesta({}))
+  vi.stubGlobal('fetch', fetchMock)
+
+  render(<Borrador novedad={{
+    clave: 'c2', mencion: 'Lola', animal_id: 'a1', candidatos: [],
+    tipo: 'vacuna', producto: 'Aftosa', dosis: '5 ml', nota: 'vacuné a Lola',
+    referencia_audio: 'audio2', texto: 'vacuné a Lola',
+  }} />)
+  escribir(/Fotos/, 'foto1, foto2')
+  fireEvent.click(screen.getByText('Confirmar y guardar'))
+  expect(await screen.findByText(/Guardado/)).toBeTruthy()
+
+  expect(fetchMock.mock.calls[0][0]).toBe('/api/dictados')
+  expect(fetchMock.mock.calls[1][0]).toBe('/api/tratamientos')
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toMatchObject({
+    animal_id: 'a1', dictado_id: 'd2', fotos: ['foto1', 'foto2'],
+  })
+})

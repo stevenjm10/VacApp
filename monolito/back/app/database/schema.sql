@@ -143,8 +143,11 @@ CREATE TABLE IF NOT EXISTS aplicaciones (
     fecha_fin           DATE CHECK (fecha_fin IS NULL OR fecha_fin >= fecha_inicio),
     indicado_por        TEXT,
     notas               TEXT,
+    motivo_sin_foto     TEXT,
     fecha               TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+-- VAC-17: en bases que ya tenían la tabla, agrega la columna sin borrar datos.
+ALTER TABLE aplicaciones ADD COLUMN IF NOT EXISTS motivo_sin_foto TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_aplicaciones_animal_fecha ON aplicaciones (animal_id, fecha DESC);
 CREATE INDEX IF NOT EXISTS idx_aplicaciones_usuario ON aplicaciones (usuario_id, fecha DESC);

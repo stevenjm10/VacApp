@@ -143,7 +143,10 @@ def reporte(sesion: Sesion, desde: date, hasta: date) -> Reporte:
                ORDER BY t.fecha_inicio""",
             (sesion.finca_id, hasta, desde),
         )
-        tratamientos = cur.fetchall()
+        tratamientos = [
+            fila | {"foto_pendiente": bool(fila["motivo_sin_foto"]) and not fila["fotos"]}
+            for fila in cur.fetchall()
+        ]
         bitacoras = leer_bitacoras(sesion, desde, hasta)
     return {
         "desde": desde,
