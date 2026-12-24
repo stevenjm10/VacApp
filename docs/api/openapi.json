@@ -460,6 +460,104 @@
         }
       }
     },
+    "/dictados/transcribir": {
+      "post": {
+        "tags": [
+          "dictados"
+        ],
+        "summary": "Transcribir",
+        "description": "Recibe el audio en el cuerpo y devuelve el texto para que la persona lo corrija.",
+        "operationId": "transcribir",
+        "requestBody": {
+          "content": {
+            "audio/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcripcion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`ARCHIVO_MUY_GRANDE`: El archivo pasa del tamaño máximo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`FORMATO_NO_ACEPTADO`: No es una foto o un audio de los que se aceptan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`SERVICIO_EXTERNO`: Falló un servicio del que depende la API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SIN_CONFIGURAR`: Ese servicio no está configurado en el servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/dictados": {
       "post": {
         "tags": [
@@ -2398,6 +2496,19 @@
         ],
         "title": "SesionFinca",
         "description": "Sesion autenticada sin roles: todos ven y hacen todo dentro de finca_id."
+      },
+      "Transcripcion": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texto"
+        ],
+        "title": "Transcripcion"
       },
       "Tratamiento": {
         "properties": {

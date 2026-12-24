@@ -1,11 +1,13 @@
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
 from app.errores import errores
+from app.services import voz_service
 from app.services.archivos_service import exigir_archivos
 from app.services.tratamientos_service import Tipo, Unidad
 from app.services.usuarios_service import Sesion, exigir_animal
@@ -33,6 +35,10 @@ class DictadoGuardado(BaseModel):
     estado_sync: str
     estado: str
     creado_en: datetime
+
+
+class Transcripcion(BaseModel):
+    texto: str
 
 
 class Borrador(BaseModel):
@@ -69,6 +75,17 @@ def extraer_tratamiento(texto: str) -> dict:
         "indicado_por": None,
         "notas": texto,
     }
+
+
+AUDIO = {"requestBody": {"required": True, "content": {"audio/*": {"schema": {"type": "string", "format": "binary"}}}}}
+
+
+@router.post("/transcribir", responses=errores(400, 401, 413, 415, 502, 503), openapi_extra=AUDIO)
+async def transcribir(request: Request, sesion: Sesion) -> Transcripcion:
+    """Recibe el audio en el cuerpo y devuelve el texto para que la persona lo corrija."""
+    audio = await request.body()
+    tipo = request.headers.get("content-type", "")
+    return {"texto": await run_in_threadpool(voz_service.transcribir, audio, tipo)}
 
 
 @router.post("", responses=errores(401, 404, 409, 422))
