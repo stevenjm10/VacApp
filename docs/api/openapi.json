@@ -558,6 +558,83 @@
         ]
       }
     },
+    "/dictados/interpretar": {
+      "post": {
+        "tags": [
+          "dictados"
+        ],
+        "summary": "Interpretar",
+        "description": "Propone las novedades de un dictado. No guarda nada.",
+        "operationId": "interpretar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextoDictado"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Interpretacion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`SERVICIO_EXTERNO`: Falló un servicio del que depende la API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SIN_CONFIGURAR`: Ese servicio no está configurado en el servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/dictados": {
       "post": {
         "tags": [
@@ -1762,6 +1839,56 @@
         "title": "Borrador",
         "description": "Los datos de POST /tratamientos; vacío lo que no se entendió."
       },
+      "Candidato": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "arete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arete"
+          },
+          "lote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "arete",
+          "lote"
+        ],
+        "title": "Candidato"
+      },
       "CuentaNueva": {
         "properties": {
           "finca_nombre": {
@@ -2038,6 +2165,22 @@
         ],
         "title": "Ficha"
       },
+      "Interpretacion": {
+        "properties": {
+          "novedades": {
+            "items": {
+              "$ref": "#/components/schemas/NovedadPropuesta"
+            },
+            "type": "array",
+            "title": "Novedades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "novedades"
+        ],
+        "title": "Interpretacion"
+      },
       "Novedad": {
         "properties": {
           "id": {
@@ -2313,6 +2456,87 @@
         ],
         "title": "NovedadConAutor"
       },
+      "NovedadPropuesta": {
+        "properties": {
+          "mencion": {
+            "type": "string",
+            "title": "Mencion"
+          },
+          "animal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animal Id"
+          },
+          "candidatos": {
+            "items": {
+              "$ref": "#/components/schemas/Candidato"
+            },
+            "type": "array",
+            "title": "Candidatos"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vacuna",
+                  "medicamento",
+                  "desparasitante",
+                  "vitamina"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "producto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producto"
+          },
+          "dosis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dosis"
+          },
+          "nota": {
+            "type": "string",
+            "title": "Nota"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mencion",
+          "animal_id",
+          "candidatos",
+          "tipo",
+          "producto",
+          "dosis",
+          "nota"
+        ],
+        "title": "NovedadPropuesta"
+      },
       "Persona": {
         "properties": {
           "id": {
@@ -2496,6 +2720,21 @@
         ],
         "title": "SesionFinca",
         "description": "Sesion autenticada sin roles: todos ven y hacen todo dentro de finca_id."
+      },
+      "TextoDictado": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texto"
+        ],
+        "title": "TextoDictado"
       },
       "Transcripcion": {
         "properties": {
