@@ -1,6 +1,8 @@
 # Documentación por tarea
 
 Cada tarea de Jira tiene su ficha: para qué es, cómo se comprobó, cómo está hecha y qué falta.
+
+Va una ficha por tarea, en su propio archivo y en su propia página: no se juntan varias. Que sea corta, de unas 50 líneas.
 La misma ficha está en Confluence, en
 [13 · Documentación por tarea](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/2162707).
 
