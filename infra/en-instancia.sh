@@ -28,6 +28,7 @@ FIN
   systemctl daemon-reload
   systemctl enable vacapp.timer
   systemctl restart vacapp.timer
+  rm -f /etc/vacapp.env # al encender se vuelven a leer las claves, aunque la versión sea la misma
   desde=$(date +%s)
   resultado=0
   systemctl start vacapp.service || resultado=1
@@ -58,10 +59,12 @@ for _ in $(seq 60); do docker info >/dev/null 2>&1 && break; sleep 2; done # rec
 docker pull -q "$IMAGEN" >/dev/null
 nueva=$(docker image inspect -f '{{.Id}}' "$IMAGEN")
 actual=$(docker container inspect -f '{{.Image}}' vacapp 2>/dev/null || true)
-[[ "$nueva" = "$actual" ]] && exit 0
+[[ "$nueva" = "$actual" && -f /etc/vacapp.env ]] && exit 0
 [[ "$nueva" = "$(cat "$fallida" 2>/dev/null || true)" ]] && exit 0
 
 clave=$(aws secretsmanager get-secret-value --secret-id "$CLAVE" --query SecretString --output text)
+voz=$(aws ssm get-parameter --name /vacapp/voz --with-decryption --query Parameter.Value --output text) ||
+  { voz=""; echo "Sin clave de voz: el dictado no funcionará (infra/README.md)."; }
 umask 077
 cat > /etc/vacapp.env <<FIN
 DATABASE_URL=postgresql://vacapp@$BASE_HOST:5432/vacapp
@@ -70,6 +73,7 @@ JWT_SECRET=$(printf 'sesiones:%s' "$clave" | sha256sum | cut -d' ' -f1)
 PGSSLMODE=${PGSSLMODE:-require}
 PGTZ=America/Guayaquil
 ARCHIVOS_S3=$ARCHIVOS
+GROQ_API_KEY=$voz
 AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
 FIN
 docker run --rm --env-file /etc/vacapp.env "$nueva" python -m app.database.preparar

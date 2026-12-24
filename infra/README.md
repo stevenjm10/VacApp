@@ -40,7 +40,15 @@ y se actualiza sola. GitHub no entra a AWS y no guarda credenciales.
 1. Integrar algo en la rama del ambiente, para que exista su imagen.
 2. La imagen nace privada. Para que las instancias puedan descargarla: perfil de GitHub →
    **Packages → vacapp → Package settings → Change visibility → Public**.
-3. Encender. Al final sale la dirección, que ya no cambia: guardarla en GitHub, en
+3. Guardar la clave de Groq, para que funcione el dictado. En CloudShell, pegar esto, escribir la clave (no se ve) y
+   pulsar Enter. Queda cifrada en ese laboratorio; nunca va al repositorio.
+
+   ```bash
+   read -rs CLAVE && aws ssm put-parameter --region us-east-1 --name /vacapp/voz --type SecureString --overwrite --value "$CLAVE"; unset CLAVE
+   ```
+
+   Si la clave cambia, repetir esto y volver a encender. Sin ella todo funciona menos el dictado.
+4. Encender. Al final sale la dirección, que ya no cambia: guardarla en GitHub, en
    **Settings → Environments → (qa o produccion) → Environment variables**, con el nombre `URL`.
    Con ella GitHub comprueba que cada versión quedó publicada.
 
