@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
 from app.errores import errores
-from app.services import voz_service
+from app.services import interprete_service, voz_service
 from app.services.archivos_service import exigir_archivos
 from app.services.tratamientos_service import Tipo, Unidad
 from app.services.usuarios_service import Sesion, exigir_animal
@@ -39,6 +39,31 @@ class DictadoGuardado(BaseModel):
 
 class Transcripcion(BaseModel):
     texto: str
+
+
+class TextoDictado(BaseModel):
+    texto: str = Field(min_length=1, max_length=4000)
+
+
+class Candidato(BaseModel):
+    id: UUID
+    nombre: str | None
+    arete: str | None
+    lote: str | None
+
+
+class NovedadPropuesta(BaseModel):
+    mencion: str  # cómo se nombró al animal
+    animal_id: UUID | None  # vacío = la persona elige entre los candidatos
+    candidatos: list[Candidato]
+    tipo: Tipo | None  # vacío = nota de bitácora
+    producto: str | None
+    dosis: str | None
+    nota: str
+
+
+class Interpretacion(BaseModel):
+    novedades: list[NovedadPropuesta]
 
 
 class Borrador(BaseModel):
@@ -86,6 +111,23 @@ async def transcribir(request: Request, sesion: Sesion) -> Transcripcion:
     audio = await request.body()
     tipo = request.headers.get("content-type", "")
     return {"texto": await run_in_threadpool(voz_service.transcribir, audio, tipo)}
+
+
+@router.post("/interpretar", responses=errores(401, 422, 502, 503))
+def interpretar(d: TextoDictado, sesion: Sesion) -> Interpretacion:
+    """Propone las novedades de un dictado. No guarda nada."""
+    propuestas = interprete_service.extraer(d.texto)
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT id, nombre, arete, lote FROM animales WHERE finca_id = %s ORDER BY creado_en", (sesion.finca_id,))
+        animales = cur.fetchall()
+    novedades = []
+    for p in propuestas:
+        animal_id, posibles = interprete_service.candidatos(p["animal"], animales)
+        novedades.append(p | {
+            "mencion": p["animal"], "animal_id": animal_id, "candidatos": posibles,
+            "tipo": None if p["tipo"] == "novedad" else p["tipo"],
+        })
+    return {"novedades": novedades}
 
 
 @router.post("", responses=errores(401, 404, 409, 422))

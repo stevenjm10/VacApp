@@ -3,7 +3,7 @@ from urllib.error import URLError
 
 import pytest
 
-from app.services import voz_service
+from app.services import groq_cliente, voz_service
 
 AUDIO = {"Content-Type": "audio/webm;codecs=opus"}
 
@@ -24,7 +24,7 @@ def test_devuelve_el_texto_en_espanol(api, cuenta, clave, monkeypatch):
         peticiones.append(peticion)
         return io.BytesIO('{"text": " vacuné a la Lola "}'.encode())
 
-    monkeypatch.setattr(voz_service, "urlopen", groq)
+    monkeypatch.setattr(groq_cliente, "urlopen", groq)
     assert enviar(api, cuenta()[0]).json() == {"texto": "vacuné a la Lola"}
     assert b'name="language"\r\n\r\nes' in peticiones[0].data
 
@@ -50,5 +50,5 @@ def test_si_groq_falla_avisa(api, cuenta, clave, monkeypatch):
     def caido(peticion, timeout):
         raise URLError("sin red")
 
-    monkeypatch.setattr(voz_service, "urlopen", caido)
+    monkeypatch.setattr(groq_cliente, "urlopen", caido)
     assert enviar(api, cuenta()[0]).status_code == 502

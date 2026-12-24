@@ -1,26 +1,32 @@
 import { useRef, useState } from 'react'
+import Borrador from './Borrador.jsx'
+import { pedir } from './api.js'
 
 export default function Dictado() {
   const grabadora = useRef(null)
   const [fase, setFase] = useState('listo') // listo, grabando o enviando
   const [texto, setTexto] = useState('')
   const [error, setError] = useState('')
+  const [novedades, setNovedades] = useState([])
 
   async function enviar(audio) {
     setFase('enviando')
     try {
-      const respuesta = await fetch('/api/dictados/transcribir', {
-        method: 'POST',
-        headers: {
-          'Content-Type': audio.type,
-          Authorization: `Bearer ${localStorage.getItem('token')}`,
-        },
-        body: audio,
-      })
-      if (respuesta.status === 401) throw new Error('Inicia sesión para dictar.')
-      const datos = await respuesta.json()
-      if (!respuesta.ok) throw new Error(datos.mensaje)
+      const datos = await pedir('/api/dictados/transcribir', audio, audio.type)
       setTexto(datos.texto)
+    } catch (fallo) {
+      setError(fallo.message)
+    }
+    setFase('listo')
+  }
+
+  async function interpretar() {
+    setError('')
+    setFase('interpretando')
+    try {
+      const datos = await pedir('/api/dictados/interpretar', JSON.stringify({ texto }))
+      setNovedades(datos.novedades.map((novedad) => ({ ...novedad, clave: crypto.randomUUID() })))
+      if (datos.novedades.length === 0) setError('No se encontró ninguna novedad en el texto.')
     } catch (fallo) {
       setError(fallo.message)
     }
@@ -50,7 +56,7 @@ export default function Dictado() {
 
   return (
     <section>
-      <button type="button" disabled={fase === 'enviando'} onClick={fase === 'grabando' ? () => grabadora.current.stop() : grabar}>
+      <button type="button" disabled={fase === 'enviando' || fase === 'interpretando'} onClick={fase === 'grabando' ? () => grabadora.current.stop() : grabar}>
         {fase === 'grabando' ? 'Detener' : fase === 'enviando' ? 'Convirtiendo…' : 'Grabar'}
       </button>
       {error && <p role="alert">{error}</p>}
@@ -59,6 +65,12 @@ export default function Dictado() {
         <br />
         <textarea id="dictado" rows="5" cols="40" value={texto} onChange={(evento) => setTexto(evento.target.value)} />
       </p>
+      <button type="button" disabled={fase !== 'listo' || !texto.trim()} onClick={interpretar}>
+        {fase === 'interpretando' ? 'Interpretando…' : 'Interpretar'}
+      </button>
+      {novedades.map((novedad) => (
+        <Borrador key={novedad.clave} novedad={novedad} />
+      ))}
     </section>
   )
 }
