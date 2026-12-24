@@ -209,6 +209,16 @@
               }
             }
           },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
             "content": {
@@ -863,7 +873,8 @@
                 "type": "null"
               }
             ],
-            "title": "Nombre"
+            "title": "Nombre",
+            "description": "Nombre del animal"
           },
           "especie": {
             "type": "string",
@@ -884,7 +895,8 @@
                 "type": "null"
               }
             ],
-            "title": "Arete"
+            "title": "Arete",
+            "description": "Único en la finca; en un lote va vacío"
           },
           "lote": {
             "anyOf": [
@@ -895,7 +907,8 @@
                 "type": "null"
               }
             ],
-            "title": "Lote"
+            "title": "Lote",
+            "description": "Nombre del lote, si no hay arete"
           },
           "raza": {
             "anyOf": [
@@ -917,7 +930,8 @@
                 "type": "null"
               }
             ],
-            "title": "Sexo"
+            "title": "Sexo",
+            "description": "macho o hembra"
           },
           "nacimiento": {
             "anyOf": [
@@ -929,7 +943,20 @@
                 "type": "null"
               }
             ],
-            "title": "Nacimiento"
+            "title": "Nacimiento",
+            "description": "Fecha de nacimiento"
+          },
+          "qr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr",
+            "description": "Código del QR; si no se envía, se genera"
           }
         },
         "type": "object",
@@ -949,7 +976,8 @@
                 "type": "null"
               }
             ],
-            "title": "Nombre"
+            "title": "Nombre",
+            "description": "Nombre del animal"
           },
           "especie": {
             "type": "string",
@@ -970,7 +998,8 @@
                 "type": "null"
               }
             ],
-            "title": "Arete"
+            "title": "Arete",
+            "description": "Único en la finca; en un lote va vacío"
           },
           "lote": {
             "anyOf": [
@@ -981,7 +1010,8 @@
                 "type": "null"
               }
             ],
-            "title": "Lote"
+            "title": "Lote",
+            "description": "Nombre del lote, si no hay arete"
           },
           "raza": {
             "anyOf": [
@@ -1003,7 +1033,8 @@
                 "type": "null"
               }
             ],
-            "title": "Sexo"
+            "title": "Sexo",
+            "description": "macho o hembra"
           },
           "nacimiento": {
             "anyOf": [
@@ -1015,7 +1046,12 @@
                 "type": "null"
               }
             ],
-            "title": "Nacimiento"
+            "title": "Nacimiento",
+            "description": "Fecha de nacimiento"
+          },
+          "qr": {
+            "type": "string",
+            "title": "Qr"
           },
           "id": {
             "type": "string",
@@ -1031,10 +1067,6 @@
             "type": "string",
             "format": "uuid",
             "title": "Usuario Id"
-          },
-          "qr": {
-            "type": "string",
-            "title": "Qr"
           },
           "ultimo_peso_real_kg": {
             "anyOf": [
@@ -1086,10 +1118,10 @@
         "type": "object",
         "required": [
           "especie",
+          "qr",
           "id",
           "finca_id",
           "usuario_id",
-          "qr",
           "ultimo_peso_real_kg",
           "creado_en",
           "finca",
@@ -1110,7 +1142,8 @@
                 "type": "null"
               }
             ],
-            "title": "Nombre"
+            "title": "Nombre",
+            "description": "Nombre del animal"
           },
           "especie": {
             "type": "string",
@@ -1131,7 +1164,8 @@
                 "type": "null"
               }
             ],
-            "title": "Arete"
+            "title": "Arete",
+            "description": "Único en la finca; en un lote va vacío"
           },
           "lote": {
             "anyOf": [
@@ -1142,7 +1176,8 @@
                 "type": "null"
               }
             ],
-            "title": "Lote"
+            "title": "Lote",
+            "description": "Nombre del lote, si no hay arete"
           },
           "raza": {
             "anyOf": [
@@ -1164,7 +1199,8 @@
                 "type": "null"
               }
             ],
-            "title": "Sexo"
+            "title": "Sexo",
+            "description": "macho o hembra"
           },
           "nacimiento": {
             "anyOf": [
@@ -1176,7 +1212,12 @@
                 "type": "null"
               }
             ],
-            "title": "Nacimiento"
+            "title": "Nacimiento",
+            "description": "Fecha de nacimiento"
+          },
+          "qr": {
+            "type": "string",
+            "title": "Qr"
           },
           "id": {
             "type": "string",
@@ -1192,10 +1233,6 @@
             "type": "string",
             "format": "uuid",
             "title": "Usuario Id"
-          },
-          "qr": {
-            "type": "string",
-            "title": "Qr"
           },
           "ultimo_peso_real_kg": {
             "anyOf": [
@@ -1217,10 +1254,10 @@
         "type": "object",
         "required": [
           "especie",
+          "qr",
           "id",
           "finca_id",
           "usuario_id",
-          "qr",
           "ultimo_peso_real_kg",
           "creado_en"
         ],
