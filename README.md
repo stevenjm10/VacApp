@@ -1,48 +1,78 @@
 # VacApp
 
-App web (PWA) para que el ganadero lleve el carné sanitario de cada animal (bovino, porcino,
-ovino y avícola). El ganadero graba lo que dice el veterinario ("a la Mora se le aplicó
-oxitetraciclina 10 ml cada 24 horas por 5 días"), la IA lo convierte en un registro de
-tratamiento con dosis, frecuencia y fechas de inicio y fin, y el ganadero lo revisa y guarda.
-También escribe bitácoras diarias y saca reportes por periodo para tener una auditoría.
+App para que las haciendas sigan a cada animal desde que nace. La persona escanea el QR del
+arete, cuenta en voz alta lo que pasó, toma una foto y revisa lo que entendió la IA antes de
+guardar. Funciona en el celular y en la computadora.
 
 Proyecto de Arquitectura de Software, Universidad Central del Ecuador.
 
-## Documentación
+## Enlaces
 
-Toda la documentación vive en Confluence: [espacio CampoVet](https://altamirano-arq-soft.atlassian.net/wiki/spaces/CAMPOVET)
+- **Documentación:** [Confluence](https://vacapp-uce.atlassian.net/wiki/spaces/V/overview)
+- **Tareas:** [Jira](https://vacapp-uce.atlassian.net/jira/software/projects/VAC/boards/1)
+- **Diseño:** [Figma](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp)
 
-## Estructura (monolito)
+## Qué hará
 
-Un solo back en Python (FastAPI) y una sola base de datos PostgreSQL. El único usuario es el ganadero.
+- **Animales:** registro, QR del arete, ficha e inventario de bovinos, ovinos, porcinos y aves.
+- **Bitácora:** novedades y medicamentos, con foto.
+- **Voz:** un dictado se convierte en registros y recordatorios que la persona confirma.
+- **Fotos:** estimación de peso y señales de salud, empezando por bovinos.
+- **Sin conexión:** se registra en el campo y se sincroniza al volver la señal.
+
+La usan dueños y cuidadores, cada uno con su cuenta. Dentro de una finca todos ven y hacen lo mismo.
+
+**Hoy** la API tiene cuentas por finca, animales, dictados, aplicaciones y bitácora sobre el modelo
+nuevo. La web solo comprueba la conexión con la API.
+
+## Empezar
+
+Necesitas [Git](https://git-scm.com/) y [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto.
+
+```
+git clone https://github.com/stevenjm10/VacApp.git
+cd VacApp
+git switch monolito/dev
+cd monolito
+docker compose up --build
+```
+
+La primera vez tarda unos minutos. Cuando termine:
+
+| Qué | Dónde |
+|---|---|
+| App web | http://localhost:5173 |
+| API | http://localhost:8000 |
+| Documentación de la API | http://localhost:8000/docs |
+| PostgreSQL | `localhost:5432`, base, usuario y clave `vacapp` |
+
+Los cambios en `back/app` y `front/src` se ven sin reiniciar.
+
+Casi toda la API pide una sesión: crea tu cuenta con `POST /usuarios` y, en `/docs`, pega el `token` en
+**Authorize**. Quien estrena una finca escribe `finca_nombre`; los demás entran con `codigo_finca`, que es
+el `finca_id` que ve cualquier persona de esa finca al entrar.
+
+| Si pasa esto | Haz esto |
+|---|---|
+| Cambió `schema.sql` | `docker compose down -v` y vuelve a arrancar. **Borra los datos de tu base local.** |
+| Cambió `requirements.txt` o `package.json` | `docker compose up --build` |
+| Un puerto está ocupado | Cierra el programa que lo usa, por ejemplo otro PostgreSQL |
+| Quieres apagar todo | `docker compose down`. Los datos se conservan. |
+
+## Estructura
 
 ```
 monolito/
-├── back/
-│   ├── app/
-│   │   ├── database/      → db.py (conexión) y schema.sql (todas las tablas)
-│   │   ├── services/      → un archivo por funcionalidad (ver reparto)
-│   │   └── main.py        → junta todos los services en una sola API
-│   └── requirements.txt
-├── front/                 → PWA en React
-└── docker-compose.yml     → PostgreSQL + back
+├── back/                  → API en Python (FastAPI)
+│   └── app/
+│       ├── database/      → conexión y schema.sql con todas las tablas
+│       ├── services/      → un archivo por funcionalidad
+│       └── main.py        → junta los services en una sola API
+├── front/                 → app web en React (Vite)
+└── docker-compose.yml     → PostgreSQL, API y web
 ```
 
-## Reparto del grupo
-
-| Integrante | Service del back | Endpoints | Pantallas |
-|---|---|---|---|
-| 1 | `animales_service.py` | registrar animal o lote, inventario | Registro e inventario |
-| 2 | `dictados_service.py` | guardar el audio transcrito y sacar el borrador con la IA | Grabar audio y revisar borrador |
-| 3 | `tratamientos_service.py` | registrar vacuna o medicamento, carné del animal, tratamientos activos | Carné del animal y pendientes de hoy |
-| 4 | `bitacoras_service.py` | bitácora diaria, reporte por periodo | Bitácora y reportes |
-| 5 | `usuarios_service.py` + `docker-compose.yml` | registrar y listar ganaderos | Registro, inicio de sesión y menú |
-
-Flujo del audio: `POST /dictados` devuelve un borrador → el ganadero lo corrige →
-`POST /tratamientos` con el `dictado_id`.
-
-Cada uno trabaja en su rama `feature/<service>` y abre pull request hacia `monolito/dev`.
-Las tablas nuevas o cambios de columnas se hacen en `schema.sql` y se avisan al grupo.
+La app web llama a la API con rutas que empiezan en `/api`; por ejemplo, `/api/animales`.
 
 ## Ramas
 
@@ -55,18 +85,55 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 | Hexagonal | `hexagonal/dev` | `hexagonal/qa` | `hexagonal/main` |
 | Microservicios | `microservicios/dev` | `microservicios/qa` | `microservicios/main` |
 
-- Cada tarea sale de la rama `dev` de su arquitectura: `feature/VAC-<n>-<tema>`, y vuelve ahí con un pull request revisado.
-- De `dev` pasa a `qa` para probar y, si todo está bien, a `main`.
-- Para empezar la siguiente arquitectura, se lleva el `main` de la anterior a su `dev` (por ejemplo, `monolito/main` → `modular/dev`).
+- **A `dev`** integra cada quien su tarea, sin esperar aprobación.
+- **De `dev` a `qa`** se pasa con un pull request que revisa el Tech Lead.
+- **De `qa` a `main`** se pasa al final del sprint: QA prueba y aprueba, y DevOps integra y pone la etiqueta.
+- Para empezar la siguiente arquitectura, se lleva el `main` de la anterior a su `dev`
+  (por ejemplo, `monolito/main` → `modular/dev`).
 - `main` y `develop`, sin prefijo, son las ramas del inicio y ya no reciben trabajo nuevo.
 
-## Cómo arrancar el proyecto
+## Trabajar una tarea
 
-Requisitos: Docker Desktop y Git (Python 3.11 y Node.js LTS si quieres correrlo sin Docker).
+1. En Jira, pasa la tarea a «En curso».
+2. Crea tu rama desde la `dev` del sprint:
+   ```
+   git switch monolito/dev
+   git pull
+   git switch -c feature/VAC-12-qr-arete
+   ```
+3. Pon la clave en cada commit: `feat(VAC-12): generar el QR del arete`.
+4. Abre el pull request hacia `monolito/dev`, con la clave en el título.
+5. Espera a que el CI termine en verde e intégralo tú. Pasa la tarea a «En revisión».
+6. Deja al día la página de Confluence que indica la tarea.
+7. La tarea pasa a «Listo» cuando QA la prueba en `monolito/qa`.
+
+## Si el CI falla
+
+GitHub comprueba cada pull request. Si algo sale en rojo, abre «Details», corrige en la misma rama
+y vuelve a subir: se revisa solo.
+
+| Comprobación | Qué revisa | Cómo repetirla en tu computadora |
+|---|---|---|
+| Clave de Jira y ramas | Rama `feature/VAC-12-tema`, la misma clave en el título, y el camino dev → qa → main | Cambia el título en GitHub o renombra la rama |
+| API | Pruebas de `back/tests` con un PostgreSQL real | Con la app encendida, en `monolito/back`: `pip install -r requirements-dev.txt` y `python -m pytest` |
+| Web | Pruebas `*.test.jsx` y compilación | En `monolito/front`: `npm ci`, `npm test` y `npm run build` |
+| Arranca con Docker | La app levanta completa y la web llega a la API | En `monolito`: `docker compose up --build` |
+| Dependencias | `npm audit` se detiene si hay algo crítico; `pip-audit` solo avisa | En `monolito/front`: `npm audit` |
+| Trivy (dentro de «Arranca con Docker») | Fallos críticos con solución en las imágenes | Actualiza la imagen base o la dependencia que indique |
+| SonarCloud | Errores, seguridad y cobertura del código nuevo; por ahora solo informa | Se ve en el pull request |
+
+Las pruebas de la API crean su propia base y la borran al terminar; tus datos no cambian. Si tu tarea
+cambia una ruta o una pantalla, cambia también su prueba.
+
+### Añadir o cambiar una dependencia de Python
+
+Se edita `requirements.in` (o `requirements-dev.in` si es solo para pruebas). Los `.txt` no se tocan a
+mano: guardan todas las versiones con su huella. Para generarlos, en `monolito/back`:
 
 ```
-cd monolito
-docker compose up -d
+pip install uv
+uv pip compile --universal --python-version 3.11 --generate-hashes requirements.in -o requirements.txt
+uv pip compile --universal --python-version 3.11 --generate-hashes requirements-dev.in -o requirements-dev.txt
 ```
 
-La API queda en http://localhost:8000 y su documentación interactiva en http://localhost:8000/docs.
+Se suben los cuatro archivos.

@@ -1,0 +1,252 @@
+# Un solo flujo: comprueba cada cambio y, en las ramas qa y main, lo publica en AWS.
+# Si falla una comprobación: README, «Si el CI falla». Encender y apagar AWS: infra/README.md.
+name: CI/CD
+
+on:
+  pull_request:
+    branches: ['*/dev', '*/qa', '*/main']
+    types: [opened, synchronize, reopened, edited] # edited: vuelve a revisar si se corrige el título
+  push:
+    branches: ['*/dev', '*/qa', '*/main']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }} # nunca cortar una publicación a medias
+
+jobs:
+  clave:
+    name: Clave de Jira y ramas
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash .github/scripts/revisar-pr.sh --probar
+      - run: bash .github/scripts/revisar-pr.sh "$ORIGEN" "$DESTINO" "$TITULO"
+        env: # por variables: el título lo escribe cualquiera y no debe ejecutarse
+          ORIGEN: ${{ github.head_ref }}
+          DESTINO: ${{ github.base_ref }}
+          TITULO: ${{ github.event.pull_request.title }}
+
+  back:
+    name: API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: monolito/back
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vacapp
+          POSTGRES_PASSWORD: vacapp
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U vacapp" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: monolito/back/requirements*.txt
+      - run: 'pip install -r requirements-dev.txt --require-hashes --only-binary=:all:'
+      - run: python -m pytest --cov=app --cov-report=term --cov-report=xml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cobertura-api
+          path: monolito/back/coverage.xml
+
+  front:
+    name: Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: monolito/front
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: monolito/front/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm test -- --coverage
+      - uses: actions/upload-artifact@v7
+        with:
+          name: cobertura-web
+          path: monolito/front/coverage/lcov.info
+      - run: npm run build
+
+  arranque:
+    name: Arranca con Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: monolito
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up -d --build --wait
+      - name: La web llega a la API
+        run: curl --fail --silent --show-error --retry 10 --retry-all-errors --retry-delay 2 http://localhost:5173/api/health
+      - if: failure()
+        run: docker compose logs
+      # Trivy se fija por commit, no por etiqueta: una etiqueta se puede cambiar.
+      - name: Trivy, imagen de la API
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vacapp-monolito-back
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Trivy, imagen de la web
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vacapp-monolito-front
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true
+      - name: La imagen que se publica sirve la web y la API
+        run: |
+          docker build -t vacapp-publicada .
+          docker run -d --name publicada --network vacapp-monolito_default -p 8080:8000 \
+            -e DATABASE_URL=postgresql://vacapp@db:5432/vacapp -e PGPASSWORD=vacapp \
+            -e JWT_SECRET=solo-para-las-pruebas-del-ci-no-usar-en-aws vacapp-publicada
+          docker exec publicada python -m app.database.preparar
+          curl -fsS --retry 10 --retry-all-errors --retry-delay 1 http://localhost:8080/api/health
+          curl -fsS --json '{"finca_nombre": "Prueba", "nombre": "Ana", "correo": "ana@ejemplo.com", "password": "solo-prueba"}' \
+            http://localhost:8080/api/usuarios
+          curl -fsS http://localhost:8080/ | grep -q 'id="root"'
+      - name: Trivy, imagen que se publica
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: vacapp-publicada
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true
+
+  infra:
+    name: Archivos de AWS
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: pipx run cfn-lint==1.64.0 infra/ambiente.yaml
+      - run: shellcheck -S warning infra/*.sh
+
+  dependencias:
+    name: Dependencias
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: npm audit (se detiene si hay algo crítico)
+        working-directory: monolito/front
+        run: npm audit --audit-level=critical
+      # pip-audit no distingue gravedad: aquí solo avisa. Lo crítico de Python lo detiene Trivy.
+      - name: pip-audit (solo avisa)
+        working-directory: monolito/back
+        run: pipx run pip-audit==2.10.1 -r requirements.txt || echo "::warning::pip-audit encontró dependencias de Python por actualizar o no pudo revisarlas."
+
+  sonar:
+    name: SonarCloud
+    needs: [back, front]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - if: env.SONAR_TOKEN == ''
+        run: echo "::warning::Falta el secreto SONAR_TOKEN, así que no se analizó."
+      - if: env.SONAR_TOKEN != ''
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # con el historial, SonarCloud distingue el código nuevo
+      - if: env.SONAR_TOKEN != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: cobertura-api
+          path: monolito/back
+      - if: env.SONAR_TOKEN != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: cobertura-web
+          path: monolito/front/coverage
+      - if: env.SONAR_TOKEN != ''
+        run: sed -i 's|^SF:src|SF:monolito/front/src|' monolito/front/coverage/lcov.info
+      - if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+
+  imagen:
+    name: Imagen
+    needs: [back, front, arranque, infra, dependencias]
+    if: github.event_name == 'push' && (endsWith(github.ref_name, '/qa') || endsWith(github.ref_name, '/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.imagen.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construir una sola vez
+        id: imagen
+        env:
+          RAMA: ${{ github.ref_name }}
+          DUENO: ${{ github.repository_owner }}
+          TOKEN: ${{ github.token }}
+        run: |
+          carpeta=${RAMA%%/*}
+          # La versión sale del contenido de la carpeta: el mismo código da la misma imagen en QA y producción.
+          version="$carpeta-$(git rev-parse "HEAD:$carpeta")"
+          imagen="ghcr.io/${DUENO,,}/vacapp:$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "$TOKEN" | docker login ghcr.io -u "$DUENO" --password-stdin
+          if docker manifest inspect "$imagen" >/dev/null 2>&1; then
+            echo "Ya existe: $imagen"
+          elif [[ $RAMA == */main ]]; then
+            echo "::error::Este código no pasó por QA: no existe $imagen"
+            exit 1
+          else
+            docker build --build-arg "VERSION=$version" -t "$imagen" "$carpeta"
+            docker push "$imagen"
+          fi
+
+  # GitHub no entra a AWS: marca la versión aprobada y las instancias la buscan solas (infra/en-instancia.sh).
+  ambiente:
+    name: Publicar en AWS
+    needs: imagen
+    concurrency: aws-${{ endsWith(github.ref_name, '/main') && 'produccion' || 'qa' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ endsWith(github.ref_name, '/main') && 'produccion' || 'qa' }}
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.imagen.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Marcar la versión aprobada
+        env:
+          AMBIENTE: ${{ endsWith(github.ref_name, '/main') && 'produccion' || 'qa' }}
+          DUENO: ${{ github.repository_owner }}
+          TOKEN: ${{ github.token }}
+        run: |
+          imagen="ghcr.io/${DUENO,,}/vacapp"
+          echo "$TOKEN" | docker login ghcr.io -u "$DUENO" --password-stdin
+          docker pull -q "$imagen:$VERSION"
+          docker tag "$imagen:$VERSION" "$imagen:$AMBIENTE"
+          docker push "$imagen:$AMBIENTE"
+      - name: Comprobar que las instancias la publicaron
+        run: bash infra/comprobar.sh "$URL" "$VERSION"
+        env:
+          URL: ${{ vars.URL }}

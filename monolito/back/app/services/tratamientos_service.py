@@ -1,16 +1,18 @@
 from datetime import date
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
+from app.services.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(prefix="/tratamientos", tags=["tratamientos"])
 
 
 class Tratamiento(BaseModel):
-    animal_id: int
-    dictado_id: int | None = None
+    animal_id: UUID
+    dictado_id: UUID | None = None
     tipo: str  # vacuna | medicamento | desparasitante | vitamina
     producto: str
     dosis: str
@@ -20,54 +22,67 @@ class Tratamiento(BaseModel):
     fecha_fin: date | None = None
     indicado_por: str | None = None
     notas: str | None = None
+    clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
 
 
 @router.post("")
-def registrar_tratamiento(t: Tratamiento):
+def registrar_tratamiento(t: Tratamiento, sesion: Sesion):
     if (t.frecuencia_cantidad is None) != (t.frecuencia_unidad is None):
         raise HTTPException(400, "La frecuencia necesita cantidad y unidad (ej. 8 horas)")
     if t.fecha_fin and t.fecha_fin < t.fecha_inicio:
         raise HTTPException(400, "La fecha de fin no puede ser anterior a la de inicio")
     with get_conn() as conn, conn.cursor() as cur:
+        exigir_animal(cur, t.animal_id, sesion)
+        if t.dictado_id:
+            cur.execute("SELECT 1 FROM dictados WHERE id = %s AND animal_id = %s", (t.dictado_id, t.animal_id))
+            if not cur.fetchone():
+                raise HTTPException(404, "Dictado no encontrado")
         cur.execute(
-            """INSERT INTO tratamientos (animal_id, dictado_id, tipo, producto, dosis,
+            """INSERT INTO aplicaciones (animal_id, usuario_id, clave_idempotencia, dictado_id, tipo, producto, dosis,
                    frecuencia_cantidad, frecuencia_unidad, fecha_inicio, fecha_fin, indicado_por, notas)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *""",
-            (t.animal_id, t.dictado_id, t.tipo, t.producto, t.dosis, t.frecuencia_cantidad,
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+               ON CONFLICT (clave_idempotencia) DO UPDATE SET clave_idempotencia = EXCLUDED.clave_idempotencia
+                   WHERE aplicaciones.usuario_id = EXCLUDED.usuario_id
+               RETURNING *""",
+            (t.animal_id, sesion.usuario_id, t.clave_idempotencia, t.dictado_id, t.tipo, t.producto, t.dosis, t.frecuencia_cantidad,
              t.frecuencia_unidad, t.fecha_inicio, t.fecha_fin, t.indicado_por, t.notas),
         )
-        return cur.fetchone()
+        aplicacion = cur.fetchone()
+        if not aplicacion:
+            raise HTTPException(409, "Esa clave de idempotencia ya se usó")
+        return aplicacion
 
 
 @router.get("/ficha/{animal_id}")
-def ficha(animal_id: int):
-    """El carné del animal: sus datos, los del ganadero y todo lo que se le ha aplicado."""
+def ficha(animal_id: UUID, sesion: Sesion):
+    """El carné del animal: sus datos, los de la finca y todo lo que se le ha aplicado."""
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            """SELECT a.*, u.nombre AS propietario, u.telefono, u.direccion, u.ciudad
-               FROM animales a JOIN usuarios u ON u.id = a.ganadero_id WHERE a.id = %s""",
-            (animal_id,),
+            """SELECT a.*, f.nombre AS finca, f.direccion, f.ciudad, u.nombre AS registrado_por
+               FROM animales a JOIN fincas f ON f.id = a.finca_id JOIN usuarios u ON u.id = a.usuario_id
+               WHERE a.id = %s AND a.finca_id = %s""",
+            (animal_id, sesion.finca_id),
         )
         animal = cur.fetchone()
         if not animal:
             raise HTTPException(404, "Animal no encontrado")
         cur.execute(
-            "SELECT * FROM tratamientos WHERE animal_id = %s ORDER BY fecha_inicio DESC, id DESC",
+            "SELECT * FROM aplicaciones WHERE animal_id = %s ORDER BY fecha_inicio DESC, fecha DESC",
             (animal_id,),
         )
         return {"animal": animal, "tratamientos": cur.fetchall()}
 
 
 @router.get("/activos")
-def tratamientos_activos(ganadero_id: int):
+def tratamientos_activos(sesion: Sesion):
     """Lo que hay que seguir aplicando hoy."""
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            """SELECT t.*, a.nombre, a.especie, a.arete, a.lote FROM tratamientos t
+            """SELECT t.*, a.nombre, a.especie, a.arete, a.lote FROM aplicaciones t
                JOIN animales a ON a.id = t.animal_id
-               WHERE a.ganadero_id = %s AND t.fecha_inicio <= CURRENT_DATE
+               WHERE a.finca_id = %s AND t.fecha_inicio <= CURRENT_DATE
                  AND t.fecha_fin >= CURRENT_DATE
                ORDER BY t.fecha_fin""",
-            (ganadero_id,),
+            (sesion.finca_id,),
         )
         return cur.fetchall()
