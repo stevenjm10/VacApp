@@ -73,10 +73,8 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistra
     motivo = (t.motivo_sin_foto or "").strip() or None
     if fotos and motivo:
         raise HTTPException(400, "Adjunta fotos o escribe el motivo de su falta, no ambos")
-    if not fotos:
-        if "motivo_sin_foto" in t.model_fields_set and not motivo:
-            raise HTTPException(400, "Escribe el motivo por el que falta la foto")
-        motivo = motivo or "Foto pendiente"
+    if not fotos and not motivo:
+        raise HTTPException(400, "Adjunta al menos una foto o escribe el motivo por el que falta")
     with get_conn() as conn, conn.cursor() as cur:
         exigir_animal(cur, t.animal_id, sesion)
         exigir_archivos(cur, "FOTO", fotos, sesion)

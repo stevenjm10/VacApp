@@ -71,12 +71,8 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
     motivo = (b.motivo_sin_foto or "").strip() or None
     if fotos and motivo:
         raise HTTPException(400, "Adjunta fotos o escribe el motivo de su falta, no ambos")
-    if not fotos:
-        # Si el cliente mandó el campo de motivo vacío, se lo pedimos explícitamente.
-        if "motivo_sin_foto" in b.model_fields_set and not motivo:
-            raise HTTPException(400, "Escribe el motivo por el que falta la foto")
-        # Sin fotos y sin campo de motivo: la foto queda pendiente con un motivo por defecto.
-        motivo = motivo or "Foto pendiente"
+    if not fotos and not motivo:
+        raise HTTPException(400, "Adjunta al menos una foto o escribe el motivo por el que falta")
     with get_conn() as conn, conn.cursor() as cur:
         if b.animal_id:
             exigir_animal(cur, b.animal_id, sesion)
@@ -91,13 +87,14 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
             if not cur.fetchone():
                 raise HTTPException(404, "Dictado no encontrado")
         exigir_archivos(cur, "FOTO", fotos, sesion)
+        origen = "DICTADO_VOZ" if b.dictado_id else "MANUAL"
         cur.execute(
-            """INSERT INTO novedades (usuario_id, animal_id, dictado_id, fecha, nota, clave_idempotencia, motivo_sin_foto)
-               VALUES (%s, %s, %s, COALESCE(%s::date, now()), %s, %s, %s)
+            """INSERT INTO novedades (usuario_id, animal_id, dictado_id, origen, fecha, nota, clave_idempotencia, motivo_sin_foto)
+               VALUES (%s, %s, %s, %s, COALESCE(%s::date, now()), %s, %s, %s)
                ON CONFLICT (clave_idempotencia) DO UPDATE SET clave_idempotencia = EXCLUDED.clave_idempotencia
                    WHERE novedades.usuario_id = EXCLUDED.usuario_id
                RETURNING *""",
-            (sesion.usuario_id, b.animal_id, b.dictado_id, b.fecha, nota, b.clave_idempotencia, motivo),
+            (sesion.usuario_id, b.animal_id, b.dictado_id, origen, b.fecha, nota, b.clave_idempotencia, motivo),
         )
         novedad = cur.fetchone()
         if not novedad:

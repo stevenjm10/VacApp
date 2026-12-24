@@ -20,6 +20,7 @@ def test_guarda_texto_fecha_autor_y_fotos(api, subir, cuenta):
     assert novedad["fotos"] == [foto]
     assert novedad["motivo_sin_foto"] is None
     assert novedad["foto_pendiente"] is False
+    assert novedad["origen"] == "MANUAL"
 
     listado = api.get("/bitacoras", headers=ana, params=PERIODO).json()
     assert len(listado) == 1
@@ -33,7 +34,9 @@ def test_sin_foto_pide_motivo_y_deja_la_foto_pendiente(api, subir, cuenta):
     vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "arete": "EC-16"}).json()["id"]
     foto = subir(ana, FOTO).json()["id"]
 
-    # Pide el motivo si no hay foto y el campo viene vacío, o si se envían foto y motivo a la vez.
+    # Pide foto o motivo si faltan los dos, si el motivo viene vacío, o si se envían ambos.
+    assert api.post("/bitacoras", headers=ana,
+                    json={"animal_id": vaca, "nota": "Sin foto"}).status_code == 400
     assert api.post("/bitacoras", headers=ana,
                     json={"animal_id": vaca, "nota": "Sin foto", "motivo_sin_foto": "  "}).status_code == 400
     assert api.post("/bitacoras", headers=ana, json={
@@ -98,6 +101,7 @@ def test_bitacora_puede_nacer_de_un_dictado_de_voz(api, subir, cuenta):
     })
     assert r.status_code == 200, r.text
     assert r.json()["dictado_id"] == dictado
+    assert r.json()["origen"] == "DICTADO_VOZ"
     assert r.json()["foto_pendiente"] is True
     assert api.get("/bitacoras", headers=ana, params=PERIODO).json()[0]["dictado_id"] == dictado
 

@@ -33,6 +33,7 @@ def test_aplicacion_sin_foto_pide_motivo_y_queda_pendiente(api, subir, cuenta):
     vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "arete": "EC-17"}).json()["id"]
     envase = subir(ana, FOTO).json()["id"]
 
+    assert api.post("/tratamientos", headers=ana, json=base(vaca)).status_code == 400
     assert api.post("/tratamientos", headers=ana,
                     json=base(vaca) | {"motivo_sin_foto": "  "}).status_code == 400
     assert api.post("/tratamientos", headers=ana,
