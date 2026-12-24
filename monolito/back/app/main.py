@@ -5,6 +5,7 @@ from starlette.exceptions import HTTPException
 from app.errores import error_de_validacion, error_http
 from app.services import (
     animales_service,
+    archivos_service,
     bitacoras_service,
     dictados_service,
     tratamientos_service,
@@ -18,7 +19,9 @@ app = FastAPI(
     exception_handlers={HTTPException: error_http, RequestValidationError: error_de_validacion},
 )
 
-for servicio in (usuarios_service, animales_service, dictados_service, tratamientos_service, bitacoras_service):
+for servicio in (
+    usuarios_service, animales_service, archivos_service, dictados_service, tratamientos_service, bitacoras_service,
+):
     app.include_router(servicio.router)
 
 

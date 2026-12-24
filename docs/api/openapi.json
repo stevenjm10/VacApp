@@ -304,6 +304,162 @@
         }
       }
     },
+    "/archivos": {
+      "post": {
+        "tags": [
+          "fotos y audios"
+        ],
+        "summary": "Subir Archivo",
+        "description": "Primero se sube la foto o el audio; luego se envía su id con el registro al que pertenece.",
+        "operationId": "subir_archivo",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_subir_archivo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Archivo"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`ARCHIVO_MUY_GRANDE`: El archivo pasa del tamaño máximo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`FORMATO_NO_ACEPTADO`: No es una foto o un audio de los que se aceptan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/archivos/{archivo_id}": {
+      "get": {
+        "tags": [
+          "fotos y audios"
+        ],
+        "summary": "Ver Archivo",
+        "operationId": "ver_archivo",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "archivo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Archivo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/dictados": {
       "post": {
         "tags": [
@@ -1263,6 +1419,35 @@
         ],
         "title": "AnimalRegistrado"
       },
+      "Archivo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "FOTO",
+              "AUDIO"
+            ],
+            "title": "Tipo"
+          },
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "creado_en"
+        ],
+        "title": "Archivo"
+      },
       "Bitacora": {
         "properties": {
           "animal_id": {
@@ -1293,6 +1478,16 @@
             "type": "string",
             "title": "Nota"
           },
+          "fotos": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Fotos",
+            "default": []
+          },
           "clave_idempotencia": {
             "type": "string",
             "format": "uuid",
@@ -1304,6 +1499,27 @@
           "nota"
         ],
         "title": "Bitacora"
+      },
+      "Body_subir_archivo": {
+        "properties": {
+          "archivo": {
+            "type": "string",
+            "format": "binary",
+            "contentMediaType": "application/octet-stream",
+            "title": "Archivo"
+          },
+          "clave_idempotencia": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clave Idempotencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "archivo",
+          "clave_idempotencia"
+        ],
+        "title": "Body_subir_archivo"
       },
       "Borrador": {
         "properties": {
@@ -1542,6 +1758,7 @@
           },
           "referencia_audio": {
             "type": "string",
+            "format": "uuid",
             "title": "Referencia Audio"
           },
           "texto": {
@@ -1597,6 +1814,7 @@
           },
           "referencia_audio": {
             "type": "string",
+            "format": "uuid",
             "title": "Referencia Audio"
           },
           "proveedor_stt": {
@@ -1803,6 +2021,14 @@
             ],
             "title": "Motivo Sin Foto"
           },
+          "fotos": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Fotos"
+          },
           "fecha": {
             "type": "string",
             "format": "date-time",
@@ -1841,6 +2067,7 @@
           "alimentacion",
           "peso_real_kg",
           "motivo_sin_foto",
+          "fotos",
           "fecha",
           "confirmada_en",
           "clave_idempotencia",
@@ -1929,6 +2156,14 @@
             ],
             "title": "Motivo Sin Foto"
           },
+          "fotos": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Fotos"
+          },
           "fecha": {
             "type": "string",
             "format": "date-time",
@@ -1971,6 +2206,7 @@
           "alimentacion",
           "peso_real_kg",
           "motivo_sin_foto",
+          "fotos",
           "fecha",
           "confirmada_en",
           "clave_idempotencia",
@@ -2268,6 +2504,16 @@
             ],
             "title": "Notas"
           },
+          "fotos": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Fotos",
+            "default": []
+          },
           "clave_idempotencia": {
             "type": "string",
             "format": "uuid",
@@ -2388,6 +2634,16 @@
               }
             ],
             "title": "Notas"
+          },
+          "fotos": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Fotos",
+            "default": []
           },
           "clave_idempotencia": {
             "type": "string",
@@ -2579,6 +2835,16 @@
               }
             ],
             "title": "Notas"
+          },
+          "fotos": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Fotos",
+            "default": []
           },
           "clave_idempotencia": {
             "type": "string",

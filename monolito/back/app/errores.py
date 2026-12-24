@@ -10,6 +10,8 @@ CODIGOS = {
     401: ("NO_AUTORIZADO", "Falta iniciar sesión, la sesión venció o la clave es incorrecta"),
     404: ("NO_ENCONTRADO", "No existe o es de otra finca"),
     409: ("CONFLICTO", "Choca con algo que ya existe"),
+    413: ("ARCHIVO_MUY_GRANDE", "El archivo pasa del tamaño máximo"),
+    415: ("FORMATO_NO_ACEPTADO", "No es una foto o un audio de los que se aceptan"),
     422: ("DATOS_INVALIDOS", "Falta un campo o no tiene el formato correcto"),
 }
 

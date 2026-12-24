@@ -12,7 +12,7 @@ def test_el_contrato_esta_al_dia():
 def test_cada_ruta_dice_que_devuelve():
     for ruta, metodos in app.openapi()["paths"].items():
         for metodo, operacion in metodos.items():
-            assert operacion["responses"]["200"]["content"]["application/json"]["schema"], f"{metodo} {ruta}"
+            assert all(c.get("schema") for c in operacion["responses"]["200"]["content"].values()), f"{metodo} {ruta}"
 
 
 def test_todos_los_errores_tienen_el_mismo_formato(api, cuenta):

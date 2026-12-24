@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
 from app.errores import errores
+from app.services.archivos_service import exigir_archivos
 from app.services.tratamientos_service import Tipo, Unidad
 from app.services.usuarios_service import Sesion, exigir_animal
 
@@ -14,7 +15,7 @@ router = APIRouter(prefix="/dictados", tags=["dictados"])
 
 class Dictado(BaseModel):
     animal_id: UUID
-    referencia_audio: str  # dónde quedó guardado el audio
+    referencia_audio: UUID  # el id que devuelve POST /archivos
     texto: str  # transcripción del audio: lo que dijo el veterinario sobre el animal
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
 
@@ -23,7 +24,7 @@ class DictadoGuardado(BaseModel):
     id: UUID
     animal_id: UUID
     usuario_id: UUID  # quien lo dictó
-    referencia_audio: str
+    referencia_audio: UUID
     proveedor_stt: str | None
     transcripcion_cruda: str
     campos_extraidos: dict | None
@@ -76,13 +77,14 @@ def crear_dictado(d: Dictado, sesion: Sesion) -> DictadoCreado:
     Al confirmarlo, la app lo envía a POST /tratamientos con el dictado_id."""
     with get_conn() as conn, conn.cursor() as cur:
         exigir_animal(cur, d.animal_id, sesion)
+        exigir_archivos(cur, "AUDIO", [d.referencia_audio], sesion)
         cur.execute(
             """INSERT INTO dictados (animal_id, usuario_id, referencia_audio, transcripcion_cruda, estado, clave_idempotencia)
                VALUES (%s, %s, %s, %s, 'TRANSCRITO', %s)
                ON CONFLICT (clave_idempotencia) DO UPDATE SET clave_idempotencia = EXCLUDED.clave_idempotencia
                    WHERE dictados.usuario_id = EXCLUDED.usuario_id
                RETURNING *""",
-            (d.animal_id, sesion.usuario_id, d.referencia_audio, d.texto, d.clave_idempotencia),
+            (d.animal_id, sesion.usuario_id, str(d.referencia_audio), d.texto, d.clave_idempotencia),
         )
         dictado = cur.fetchone()
         if not dictado:

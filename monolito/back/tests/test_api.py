@@ -39,8 +39,9 @@ def test_el_arete_no_se_repite_en_la_finca(api, cuenta, ana, vaca):
     assert api.post("/animales", headers=otra, json=repetido).status_code == 200
 
 
-def test_del_dictado_a_la_ficha_y_al_reporte(api, ana, vaca):
-    r = api.post("/dictados", headers=ana, json={"animal_id": vaca, "referencia_audio": "a.ogg", "texto": "5 ml"})
+def test_del_dictado_a_la_ficha_y_al_reporte(api, subir, ana, vaca):
+    audio = subir(ana).json()["id"]
+    r = api.post("/dictados", headers=ana, json={"animal_id": vaca, "referencia_audio": audio, "texto": "5 ml"})
     borrador = r.json()["borrador"]
     assert borrador["notas"] == "5 ml"
     aplicacion = {"animal_id": vaca, "dictado_id": borrador["dictado_id"], "tipo": "vacuna", "producto": "Aftosa",
@@ -65,20 +66,21 @@ def test_tratamiento_con_datos_que_no_cuadran(api, ana, vaca, cambio):
     assert api.post("/tratamientos", headers=ana, json=datos).status_code == 400
 
 
-def test_reintentar_no_duplica_ni_muestra_lo_de_otra_persona(api, cuenta, ana, vaca):
+def test_reintentar_no_duplica_ni_muestra_lo_de_otra_persona(api, subir, cuenta, ana, vaca):
     otra, _ = cuenta()
     suya = api.post("/animales", headers=otra, json={"especie": "bovino", "lote": "L1"}).json()["id"]
     clave = {"clave_idempotencia": str(uuid4())}
     casos = {
         "/bitacoras": {"nota": "Una vez"},
-        "/dictados": {"referencia_audio": "a.ogg", "texto": "x"},
+        "/dictados": {"referencia_audio": subir(ana).json()["id"], "texto": "x"},
         "/tratamientos": {"tipo": "vacuna", "producto": "X", "dosis": "1", "fecha_inicio": HOY},
     }
+    audio_de_otra = {"referencia_audio": subir(otra).json()["id"]}
     for ruta, datos in casos.items():
         primera, segunda = (api.post(ruta, headers=ana, json=datos | clave | {"animal_id": vaca}) for _ in range(2))
         assert primera.status_code == 200
         assert primera.json() == segunda.json()
-        assert api.post(ruta, headers=otra, json=datos | clave | {"animal_id": suya}).status_code == 409
+        assert api.post(ruta, headers=otra, json=datos | audio_de_otra | clave | {"animal_id": suya}).status_code == 409
 
 
 def test_otra_finca_no_ve_ni_escribe_en_mis_animales(api, cuenta, vaca):
@@ -89,7 +91,7 @@ def test_otra_finca_no_ve_ni_escribe_en_mis_animales(api, cuenta, vaca):
     assert api.get("/tratamientos/activos", headers=otra).json() == []
     for ruta, datos in {
         "/bitacoras": {"nota": "x"},
-        "/dictados": {"referencia_audio": "a.ogg", "texto": "x"},
+        "/dictados": {"referencia_audio": str(uuid4()), "texto": "x"},
         "/tratamientos": {"tipo": "vacuna", "producto": "X", "dosis": "1", "fecha_inicio": HOY},
     }.items():
         assert api.post(ruta, headers=otra, json=datos | {"animal_id": vaca}).status_code == 404
