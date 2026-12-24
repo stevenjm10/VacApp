@@ -35,8 +35,19 @@ case $(aws cloudformation describe-stacks --stack-name "$stack" --query 'Stacks[
     ;;
 esac
 
-despertar() {
+deteniendo() {
   # shellcheck disable=SC2046 # son dos identificadores separados por un espacio
+  aws ec2 describe-instances --instance-ids $(salida Instancias) --filters Name=instance-state-name,Values=stopping \
+    --query 'Reservations[].Instances[].InstanceId' --output text
+}
+
+despertar() {
+  # Lo que todavía se está deteniendo no se puede encender: sin esta espera, encender tras apagar falla.
+  while [[ -n "$(deteniendo)" || "$(estado_base)" = stopping ]]; do
+    echo "Terminando de apagarse..."
+    sleep 20
+  done
+  # shellcheck disable=SC2046
   aws ec2 start-instances --instance-ids $(salida Instancias) >/dev/null
   if [[ "$(estado_base)" = stopped ]]; then
     aws rds start-db-instance --db-instance-identifier "$(salida BaseId)" >/dev/null
