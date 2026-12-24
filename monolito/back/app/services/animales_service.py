@@ -11,13 +11,13 @@ router = APIRouter(prefix="/animales", tags=["animales"])
 
 
 class Animal(BaseModel):
-    nombre: str | None = Field(None, description="Nombre del animal")
+    nombre: str | None = Field(None, description="Nombre del animal")  # OPCIONAL
     especie: str = Field(..., description="Especie: bovino, porcino, ovino o avicola")  # REQUERIDO
     arete: str | None = Field(None, description="Arete identificador (único en la finca, opcional para lotes)")
     lote: str | None = Field(None, description="Lote si no hay arete")
-    raza: str | None = None
-    sexo: str | None = Field(None, description="Sexo: macho o hembra")  # OPCIONAL (como original)
-    nacimiento: date | None = Field(None, description="Fecha de nacimiento")  # OPCIONAL (como original)
+    raza: str | None = None  # OPCIONAL
+    sexo: str | None = Field(None, description="Sexo: macho o hembra")  # OPCIONAL
+    nacimiento: date | None = Field(None, description="Fecha de nacimiento")  # OPCIONAL
     qr: str | None = Field(None, description="Código QR único del animal (si no se provee, se genera automáticamente)")
 
 
