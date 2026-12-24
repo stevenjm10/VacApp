@@ -1,9 +1,11 @@
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
+from app.services import voz_service
 from app.services.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(prefix="/dictados", tags=["dictados"])
@@ -30,6 +32,14 @@ def extraer_tratamiento(texto: str) -> dict:
         "indicado_por": None,
         "notas": texto,
     }
+
+
+@router.post("/transcribir")
+async def transcribir(request: Request, sesion: Sesion):
+    """Recibe el audio en el cuerpo y devuelve el texto para que la persona lo corrija."""
+    audio = await request.body()
+    tipo = request.headers.get("content-type", "")
+    return {"texto": await run_in_threadpool(voz_service.transcribir, audio, tipo)}
 
 
 @router.post("")

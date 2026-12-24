@@ -25,6 +25,7 @@ services:
       DATABASE_URL: postgresql://vacapp@db:5432/vacapp
       PGPASSWORD: vacapp  # la misma clave local de arriba
       JWT_SECRET: solo-para-la-computadora-no-usar-en-aws
+      GROQ_API_KEY: ${GROQ_API_KEY:-}  # va en monolito/.env, que Git ignora
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
