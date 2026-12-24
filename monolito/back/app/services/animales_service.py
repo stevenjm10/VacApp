@@ -53,9 +53,25 @@ def registrar_animal(a: Animal, sesion: Sesion):
              a.raza, a.sexo, a.nacimiento),
         )
         # Convertir tupla a diccionario para compatibilidad con .json()["id"] en tests
-        columns = [desc[0] for desc in cur.description]
-        row = cur.fetchone()
-        return dict(zip(columns, row)) if row else None
+        # IMPORTANTE: convertir UUIDs y fechas a str, ya que FastAPI TestClient
+        # no serializa automáticamente objetos uuid.UUID ni datetime a JSON
+        result = cur.fetchone()
+        if not result:
+            return None
+        return {
+            "id": str(result[0]),
+            "finca_id": str(result[1]),
+            "usuario_id": str(result[2]),
+            "qr": str(result[3]) if result[3] is not None else None,
+            "nombre": str(result[4]) if result[4] is not None else None,
+            "especie": str(result[5]) if result[5] is not None else None,
+            "arete": str(result[6]) if result[6] is not None else None,
+            "lote": str(result[7]) if result[7] is not None else None,
+            "raza": str(result[8]) if result[8] is not None else None,
+            "sexo": str(result[9]) if result[9] is not None else None,
+            "nacimiento": str(result[10]) if result[10] is not None else None,
+            "creado_en": str(result[11]) if result[11] is not None else None,
+        }
 
 
 @router.get("")
