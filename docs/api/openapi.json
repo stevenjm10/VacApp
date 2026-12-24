@@ -460,6 +460,181 @@
         }
       }
     },
+    "/dictados/transcribir": {
+      "post": {
+        "tags": [
+          "dictados"
+        ],
+        "summary": "Transcribir",
+        "description": "Recibe el audio en el cuerpo y devuelve el texto para que la persona lo corrija.",
+        "operationId": "transcribir",
+        "requestBody": {
+          "content": {
+            "audio/*": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transcripcion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "`ARCHIVO_MUY_GRANDE`: El archivo pasa del tamaño máximo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`FORMATO_NO_ACEPTADO`: No es una foto o un audio de los que se aceptan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`SERVICIO_EXTERNO`: Falló un servicio del que depende la API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SIN_CONFIGURAR`: Ese servicio no está configurado en el servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/dictados/interpretar": {
+      "post": {
+        "tags": [
+          "dictados"
+        ],
+        "summary": "Interpretar",
+        "description": "Propone las novedades y recordatorios de un dictado. No guarda nada.",
+        "operationId": "interpretar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TextoDictado"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Interpretacion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`SERVICIO_EXTERNO`: Falló un servicio del que depende la API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SIN_CONFIGURAR`: Ese servicio no está configurado en el servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/dictados": {
       "post": {
         "tags": [
@@ -973,6 +1148,92 @@
             }
           }
         }
+      }
+    },
+    "/recordatorios": {
+      "post": {
+        "tags": [
+          "recordatorios"
+        ],
+        "summary": "Crear Recordatorio",
+        "operationId": "crear_recordatorio",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Recordatorio"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recordatorio"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/health": {
@@ -1664,6 +1925,56 @@
         "title": "Borrador",
         "description": "Los datos de POST /tratamientos; vacío lo que no se entendió."
       },
+      "Candidato": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
+          },
+          "arete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arete"
+          },
+          "lote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nombre",
+          "arete",
+          "lote"
+        ],
+        "title": "Candidato"
+      },
       "CuentaNueva": {
         "properties": {
           "finca_nombre": {
@@ -1940,6 +2251,30 @@
         ],
         "title": "Ficha"
       },
+      "Interpretacion": {
+        "properties": {
+          "novedades": {
+            "items": {
+              "$ref": "#/components/schemas/NovedadPropuesta"
+            },
+            "type": "array",
+            "title": "Novedades"
+          },
+          "recordatorios": {
+            "items": {
+              "$ref": "#/components/schemas/RecordatorioPropuesto"
+            },
+            "type": "array",
+            "title": "Recordatorios"
+          }
+        },
+        "type": "object",
+        "required": [
+          "novedades",
+          "recordatorios"
+        ],
+        "title": "Interpretacion"
+      },
       "Novedad": {
         "properties": {
           "id": {
@@ -2215,6 +2550,87 @@
         ],
         "title": "NovedadConAutor"
       },
+      "NovedadPropuesta": {
+        "properties": {
+          "mencion": {
+            "type": "string",
+            "title": "Mencion"
+          },
+          "animal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animal Id"
+          },
+          "candidatos": {
+            "items": {
+              "$ref": "#/components/schemas/Candidato"
+            },
+            "type": "array",
+            "title": "Candidatos"
+          },
+          "tipo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "vacuna",
+                  "medicamento",
+                  "desparasitante",
+                  "vitamina"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tipo"
+          },
+          "producto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Producto"
+          },
+          "dosis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dosis"
+          },
+          "nota": {
+            "type": "string",
+            "title": "Nota"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mencion",
+          "animal_id",
+          "candidatos",
+          "tipo",
+          "producto",
+          "dosis",
+          "nota"
+        ],
+        "title": "NovedadPropuesta"
+      },
       "Persona": {
         "properties": {
           "id": {
@@ -2263,6 +2679,170 @@
           "creado_en"
         ],
         "title": "Persona"
+      },
+      "Recordatorio": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "VACUNA",
+              "DESPARASITANTE",
+              "REFUERZO",
+              "OTRO"
+            ],
+            "title": "Tipo"
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Descripcion"
+          },
+          "vence": {
+            "type": "string",
+            "format": "date",
+            "title": "Vence"
+          },
+          "repetir_cantidad": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repetir Cantidad"
+          },
+          "repetir_unidad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dias",
+                  "semanas",
+                  "meses"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repetir Unidad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "animal_id",
+          "tipo",
+          "descripcion",
+          "vence"
+        ],
+        "title": "Recordatorio"
+      },
+      "RecordatorioPropuesto": {
+        "properties": {
+          "mencion": {
+            "type": "string",
+            "title": "Mencion"
+          },
+          "animal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animal Id"
+          },
+          "candidatos": {
+            "items": {
+              "$ref": "#/components/schemas/Candidato"
+            },
+            "type": "array",
+            "title": "Candidatos"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "VACUNA",
+              "DESPARASITANTE",
+              "REFUERZO",
+              "OTRO"
+            ],
+            "title": "Tipo"
+          },
+          "descripcion": {
+            "type": "string",
+            "title": "Descripcion"
+          },
+          "vence": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence"
+          },
+          "repetir_cantidad": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repetir Cantidad"
+          },
+          "repetir_unidad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dias",
+                  "semanas",
+                  "meses"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repetir Unidad"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mencion",
+          "animal_id",
+          "candidatos",
+          "tipo",
+          "descripcion",
+          "vence",
+          "repetir_cantidad",
+          "repetir_unidad"
+        ],
+        "title": "RecordatorioPropuesto"
       },
       "Reporte": {
         "properties": {
@@ -2398,6 +2978,47 @@
         ],
         "title": "SesionFinca",
         "description": "Sesion autenticada sin roles: todos ven y hacen todo dentro de finca_id."
+      },
+      "TextoDictado": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Texto"
+          },
+          "hoy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hoy",
+            "description": "Fecha del teléfono, para calcular «el lunes»"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texto"
+        ],
+        "title": "TextoDictado"
+      },
+      "Transcripcion": {
+        "properties": {
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          }
+        },
+        "type": "object",
+        "required": [
+          "texto"
+        ],
+        "title": "Transcripcion"
       },
       "Tratamiento": {
         "properties": {

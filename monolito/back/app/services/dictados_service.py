@@ -1,12 +1,15 @@
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
 from app.errores import errores
+from app.services import fechas, interprete_service, voz_service
 from app.services.archivos_service import exigir_archivos
+from app.services.recordatorios_service import TipoRecordatorio, UnidadRepeticion
 from app.services.tratamientos_service import Tipo, Unidad
 from app.services.usuarios_service import Sesion, exigir_animal
 
@@ -33,6 +36,48 @@ class DictadoGuardado(BaseModel):
     estado_sync: str
     estado: str
     creado_en: datetime
+
+
+class Transcripcion(BaseModel):
+    texto: str
+
+
+class TextoDictado(BaseModel):
+    texto: str = Field(min_length=1, max_length=4000)
+    hoy: date | None = Field(None, description="Fecha del teléfono, para calcular «el lunes»")
+
+
+class Candidato(BaseModel):
+    id: UUID
+    nombre: str | None
+    arete: str | None
+    lote: str | None
+
+
+class NovedadPropuesta(BaseModel):
+    mencion: str  # cómo se nombró al animal
+    animal_id: UUID | None  # vacío = la persona elige entre los candidatos
+    candidatos: list[Candidato]
+    tipo: Tipo | None  # vacío = nota de bitácora
+    producto: str | None
+    dosis: str | None
+    nota: str
+
+
+class RecordatorioPropuesto(BaseModel):
+    mencion: str
+    animal_id: UUID | None
+    candidatos: list[Candidato]
+    tipo: TipoRecordatorio
+    descripcion: str
+    vence: date | None  # vacío = la persona elige la fecha
+    repetir_cantidad: int | None
+    repetir_unidad: UnidadRepeticion | None
+
+
+class Interpretacion(BaseModel):
+    novedades: list[NovedadPropuesta]
+    recordatorios: list[RecordatorioPropuesto]
 
 
 class Borrador(BaseModel):
@@ -68,6 +113,44 @@ def extraer_tratamiento(texto: str) -> dict:
         "fecha_fin": None,
         "indicado_por": None,
         "notas": texto,
+    }
+
+
+AUDIO = {"requestBody": {"required": True, "content": {"audio/*": {"schema": {"type": "string", "format": "binary"}}}}}
+
+
+@router.post("/transcribir", responses=errores(400, 401, 413, 415, 502, 503), openapi_extra=AUDIO)
+async def transcribir(request: Request, sesion: Sesion) -> Transcripcion:
+    """Recibe el audio en el cuerpo y devuelve el texto para que la persona lo corrija."""
+    audio = await request.body()
+    tipo = request.headers.get("content-type", "")
+    return {"texto": await run_in_threadpool(voz_service.transcribir, audio, tipo)}
+
+
+@router.post("/interpretar", responses=errores(401, 422, 502, 503))
+def interpretar(d: TextoDictado, sesion: Sesion) -> Interpretacion:
+    """Propone las novedades y recordatorios de un dictado. No guarda nada."""
+    hoy = d.hoy or date.today()
+    propuestas, pendientes = interprete_service.extraer(d.texto, hoy)
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT id, nombre, arete, lote FROM animales WHERE finca_id = %s ORDER BY creado_en", (sesion.finca_id,))
+        animales = cur.fetchall()
+
+    def con_animal(p: dict) -> dict:
+        animal_id, posibles = interprete_service.candidatos(p["animal"], animales)
+        return p | {"mencion": p["animal"], "animal_id": animal_id, "candidatos": posibles}
+
+    recordatorios = []
+    for p in pendientes:
+        repite = bool(p.get("cada_cantidad") and p.get("cada_unidad") and p["cada_cantidad"] > 0)
+        recordatorios.append(con_animal(p) | {
+            "vence": fechas.vencimiento(p, hoy),
+            "repetir_cantidad": p["cada_cantidad"] if repite else None,
+            "repetir_unidad": p["cada_unidad"] if repite else None,
+        })
+    return {
+        "novedades": [con_animal(p) | {"tipo": None if p["tipo"] == "novedad" else p["tipo"]} for p in propuestas],
+        "recordatorios": recordatorios,
     }
 
 
