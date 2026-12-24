@@ -1,0 +1,34 @@
+# Documentación por tarea
+
+Cada tarea de Jira tiene su ficha: para qué es, cómo se comprobó, cómo está hecha y qué falta.
+La misma ficha está en Confluence, en
+[13 · Documentación por tarea](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/2162707).
+
+## Cómo se hace
+
+1. Al empezar la tarea, copia [_plantilla.md](_plantilla.md) a `VAC-n-tema-corto.md` y escribe el para qué y los criterios.
+2. Sube la ficha en el mismo pull request que el código.
+3. Al terminar, anota cómo se comprobó cada criterio y lo que falta. No marques «Cumple» si no se probó.
+4. Copia la ficha a Confluence y añádela a la tabla de abajo.
+
+Si el archivo y la página no coinciden, vale el archivo del repositorio.
+
+## Fichas
+
+| Tarea | Ficha | Estado |
+|---|---|---|
+| VAC-2 | [Preparar repositorio, ramas y Docker](VAC-2-repositorio-y-docker.md) | Listo |
+| VAC-4 | [Actualizar el README con la idea nueva de VacApp](VAC-4-readme.md) | Listo |
+| VAC-18 | [Guardar fotos y audios](VAC-18-fotos-y-audios.md) | Listo |
+| VAC-45 | [Diagramas de sistema y arquitectura (C4)](VAC-45-diagramas-c4.md) | Listo |
+| VAC-46 | [Diagrama de infraestructura en AWS](VAC-46-diagrama-aws.md) | Listo |
+| VAC-49 | [Análisis de calidad y seguridad](VAC-49-calidad-y-seguridad.md) | Listo |
+| VAC-51 | [CI en cada pull request](VAC-51-ci-en-cada-pull-request.md) | Listo |
+| VAC-52 | [Crear el entorno de QA en AWS](VAC-52-entorno-qa.md) | En revisión |
+| VAC-53 | [Desplegar automáticamente en QA](VAC-53-despliegue-automatico.md) | En curso |
+| VAC-55 | [Crear producción y publicar desde main](VAC-55-produccion.md) | Por hacer. Vence el 27/12/2026 |
+| VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En curso |
+| VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
+
+Las del sprint 1 se escribieron al final, a partir del código y de las pruebas hechas. Las demás tareas las
+documenta su responsable.

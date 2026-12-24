@@ -1,0 +1,43 @@
+# VAC-53 · Desplegar automáticamente en QA
+
+| Campo | Valor |
+|---|---|
+| Estado | En curso |
+| Responsable | Steven Morales |
+| Revisa | David Chalán |
+| Jira | [VAC-53](https://vacapp-uce.atlassian.net/browse/VAC-53) |
+| Requisitos | RNF-03 |
+| Pull requests | [PR 10](https://github.com/stevenjm10/VacApp/pull/10), [PR 12](https://github.com/stevenjm10/VacApp/pull/12) |
+| Página del expediente | [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616) |
+
+## Para qué
+
+Que al llegar un cambio a la rama `qa` se publique solo, sin entrar a AWS.
+
+## Criterios y comprobación
+
+| N.º | Criterio | Cómo se comprobó | Resultado |
+|---|---|---|---|
+| 1 | Construye la imagen Docker una vez y publica esa misma | Trabajo «Imagen»: la versión sale del contenido de la carpeta | Cumple |
+| 2 | Comprueba `/health` al terminar | La instancia lo revisa antes de dejar la versión nueva | Probado en local; falta verlo en AWS |
+| 3 | Si falla, vuelve a la versión anterior | [en-instancia.sh](../../infra/en-instancia.sh) conserva el contenedor anterior | Probado en local; falta verlo en AWS |
+
+## Qué ve el resto del sistema
+
+| Pieza | Qué ofrece |
+|---|---|
+| `ghcr.io/stevenjm10/vacapp:qa` | La versión aprobada para QA |
+| `/version.txt` | La versión que está publicada |
+| Trabajo «Publicar en AWS» | Verde si se publicó, aviso si QA está apagado y rojo si sigue la versión anterior |
+
+## Cómo está hecho
+
+- GitHub no entra a AWS ni guarda sus credenciales: solo marca la imagen aprobada.
+- Cada instancia busca esa marca cada cuatro minutos, por turnos, para que no cambien las dos a la vez.
+- Si QA está apagado, la versión se instala al encenderlo.
+- Una regla de Jira debe pasar a «Listo» las tareas «En revisión» incluidas en esa subida. Todavía no se la ha visto actuar.
+
+## Pendiente
+
+- Con QA encendido, integrar un cambio y ver que se actualiza solo.
+- Con QA encendido, publicar una versión que falle y ver que vuelve la anterior.

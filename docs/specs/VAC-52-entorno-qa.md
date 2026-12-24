@@ -1,0 +1,49 @@
+# VAC-52 · Crear el entorno de QA en AWS
+
+| Campo | Valor |
+|---|---|
+| Estado | En revisión |
+| Responsable | Steven Morales |
+| Revisa | David Chalán |
+| Jira | [VAC-52](https://vacapp-uce.atlassian.net/browse/VAC-52) |
+| Requisitos | RNF-01, RNF-03 |
+| Pull requests | [PR 8](https://github.com/stevenjm10/VacApp/pull/8), [PR 20](https://github.com/stevenjm10/VacApp/pull/20), [PR 22](https://github.com/stevenjm10/VacApp/pull/22), [PR 27](https://github.com/stevenjm10/VacApp/pull/27) |
+| Página del expediente | [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616) |
+
+## Para qué
+
+Tener dónde probar la app como si fuera real, sin gastar crédito cuando nadie la usa.
+
+## Criterios y comprobación
+
+| N.º | Criterio | Cómo se comprobó | Resultado |
+|---|---|---|---|
+| 1 | Se crea desde archivos del repositorio, no a mano | Creado con [ambiente.sh](../../infra/ambiente.sh) desde CloudShell, 23/12/2026 | Cumple |
+| 2 | Usa su propia base y sus propias claves | Base RDS propia; la clave la genera Secrets Manager | Cumple |
+| 3 | Se puede apagar para no gastar crédito | Apagado en unos 2 minutos; se quitó el balanceador | Cumple |
+| 4 | Al volver a encender se conservan los datos y la dirección | Apagar y encender seguido, 23/12/2026 | Cumple |
+
+## Qué ve el resto del sistema
+
+| Pieza | Qué ofrece |
+|---|---|
+| Dirección de QA | https://0jc4t0ez57.execute-api.us-east-1.amazonaws.com. Solo responde con QA encendido |
+| `ambiente.sh encender qa` | Crea o enciende todo. La primera vez tarda unos 15 minutos |
+| `ambiente.sh apagar qa` | Borra el balanceador y detiene las instancias y la base |
+
+## Cómo está hecho
+
+- [ambiente.yaml](../../infra/ambiente.yaml) describe API Gateway, balanceador, dos instancias, PostgreSQL en RDS y S3.
+- A las instancias solo les llega tráfico del balanceador.
+- Con QA encendido pasaron 13 pruebas de punta a punta: crear cuenta, entrar, registrar un animal y guardar y recuperar una foto, entre otras.
+- Si QA se está apagando, el script espera antes de encenderlo ([PR 22](https://github.com/stevenjm10/VacApp/pull/22)).
+
+## Pendiente
+
+- La clave de voz: la escribe una persona en CloudShell, según [infra/README.md](../../infra/README.md). Sin ella el dictado no funciona en QA.
+- Revisar la base hacia el 31/12/2026: AWS la vuelve a encender sola a los siete días.
+
+## Fuera de esta tarea
+
+- Actualizarse sola (VAC-53).
+- Producción (VAC-55).
