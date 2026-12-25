@@ -4,6 +4,22 @@
   justify-items: stretch;
 }
 
+.qr-acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.qr-aviso {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+}
+
+.qr-aviso .icono {
+  flex: none;
+}
+
 .qr-etiqueta {
   justify-self: center;
   margin: 0;

@@ -44,6 +44,7 @@ De dónde sale cada dato. No cambia la API:
 ## Cómo está hecho
 
 - El animal se busca siempre por su id, nunca por su nombre.
+- «Ver QR» abre el código dentro de la ficha, como en Figma ([celular](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=629-12282), [computadora](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=629-12536)). El código no se guarda en el teléfono: sin conexión se avisa y se puede intentar otra vez.
 - Si falla la ficha o la bitácora se muestra el error, no un historial a medias. Si fallan los recordatorios, solo se avisa de eso.
 - Un animal de otra finca y uno que no existe dan el mismo aviso.
 - La bitácora guarda la fecha escrita a mano como medianoche UTC. En Ecuador sería el día anterior, así que se lee solo la fecha.
@@ -52,7 +53,6 @@ De dónde sale cada dato. No cambia la API:
 ## Diferencias con Figma
 
 - Se añaden Vitaminas, Peso y Alimentación, que Figma no tiene y el criterio 1 pide.
-- El código QR se abre dentro de la ficha. Figma no tiene esa pantalla: se usan piezas del sistema de diseño hasta que el equipo decida.
 - El filtro del historial usa la lista del teléfono en vez de una hoja.
 - No están «Editar» ni «Fotos de Mora»: la API aún no permite editar un animal y el historial visual es del análisis de fotos.
 
