@@ -9,10 +9,10 @@ export default function FiltroEspecies({ elegida, alElegir }) {
     <div className="filtro-especies" role="group" aria-label="Filtrar por especie">
       {opciones.map(({ id, varios }) => (
         <button
-          key={id} type="button" aria-pressed={elegida === id}
-          aria-label={mayuscula(varios)} title={mayuscula(varios)} onClick={() => alElegir(id)}
+          key={id} type="button" aria-pressed={elegida === id} onClick={() => alElegir(id)}
         >
-          {id ? <Especie id={id} /> : 'Todos'}
+          {id && <Especie id={id} tamano={32} />}
+          {mayuscula(varios)}
           {elegida === id && <span className="filtro-marca"><Icono nombre="confirmar" tamano={14} /></span>}
         </button>
       ))}

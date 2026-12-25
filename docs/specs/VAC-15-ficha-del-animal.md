@@ -49,16 +49,20 @@ De dónde sale cada dato. No cambia la API:
 - Un animal de otra finca y uno que no existe dan el mismo aviso.
 - La bitácora guarda la fecha escrita a mano como medianoche UTC. En Ecuador sería el día anterior, así que se lee solo la fecha.
 - Volver conserva los filtros del inventario.
+- Vacunas, vitaminas, tratamientos, peso, alimentación y último registro van en una sola tarjeta. Lo que falta dice «Sin registrar». Si el animal aún no tiene registros, el botón de dictar va antes que el resumen.
 
 ## Diferencias con Figma
 
-- Se añaden Vitaminas, Peso y Alimentación, que Figma no tiene y el criterio 1 pide.
 - El filtro del historial usa la lista del teléfono en vez de una hoja.
-- No están «Editar» ni «Fotos de Mora»: la API aún no permite editar un animal y el historial visual es del análisis de fotos.
+- No está «Editar»: la API aún no permite editar un animal. Queda como función futura.
+- No está «Fotos de Mora»: el historial visual es del análisis de fotos.
 
 ## Pendiente
 
-- Guardar peso y alimentación. La base tiene las columnas, pero `POST /bitacoras` no las recibe. Esa ruta cambia en el [PR 25](https://github.com/stevenjm10/VacApp/pull/25) (VAC-16).
+- Guardar peso y alimentación. La base tiene las columnas y `GET /bitacoras` las devuelve, pero `POST /bitacoras` no las recibe, tampoco en el [PR 25](https://github.com/stevenjm10/VacApp/pull/25) (VAC-16). Depende de Isis Altamirano. Hace falta:
+  - aceptar `alimentacion` (texto) y `peso_real_kg` (mayor que 0), los dos opcionales;
+  - guardarlos en la novedad y llevar el peso a `ultimo_peso_real_kg` del animal;
+  - actualizar el contrato OpenAPI y sus pruebas.
 - Confirmar con el equipo el orden del historial: el criterio también se puede leer como «empezando por el nacimiento».
 
 ## Fuera de esta tarea

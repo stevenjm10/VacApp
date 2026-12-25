@@ -4,6 +4,7 @@ import { ESPECIES, especieDe, mayuscula } from '../especies.js'
 import { Enlace, ir, useRuta } from '../rutas.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
 import Buscador from '../componentes/moleculas/Buscador.jsx'
+import Cargando from '../componentes/moleculas/Cargando.jsx'
 import Estado from '../componentes/moleculas/Estado.jsx'
 import FiltroEspecies from '../componentes/moleculas/FiltroEspecies.jsx'
 import ListaAnimales from '../componentes/organismos/ListaAnimales.jsx'
@@ -72,14 +73,14 @@ export default function Inventario({ finca }) {
         </Estado>
       )
     }
-    if (!animales) return <p className="inventario-cargando" role="status">Cargando tus animales…</p>
+    if (!animales) return <Cargando texto="Cargando tus animales…" />
     if (!animales.length) {
       return (
         <Estado
           titulo="Registra tu primer animal" dibujo={<img src="/animales.svg" alt="" width="194" height="111" />}
           accion={<Enlace a="/animales/registrar" className="boton"><Icono nombre="agregar" /> Registrar animal o lote</Enlace>}
         >
-          Crea su carné para guardar vacunas, tratamientos y novedades.
+          Crea su ficha para guardar vacunas, tratamientos y novedades.
         </Estado>
       )
     }

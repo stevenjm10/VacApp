@@ -6,6 +6,7 @@ import { Enlace, volver } from '../rutas.jsx'
 import Arete from '../componentes/atomos/Arete.jsx'
 import Especie from '../componentes/atomos/Especie.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
+import Cargando from '../componentes/moleculas/Cargando.jsx'
 import EntradaHistorial from '../componentes/moleculas/EntradaHistorial.jsx'
 import Estado from '../componentes/moleculas/Estado.jsx'
 import Qr from '../componentes/moleculas/Qr.jsx'
@@ -61,12 +62,14 @@ export default function Ficha({ id }) {
       </main>
     )
   }
-  if (!datos) return <main className="pagina"><Volver /><p role="status">Cargando la ficha…</p></main>
+  if (!datos) return <main className="pagina"><Volver /><Cargando texto="Cargando la ficha…" /></main>
 
   const { animal } = datos
   const nombre = animal.nombre ?? animal.lote ?? 'Sin nombre'
   const especie = mayuscula(especieDe(animal.especie).uno)
   const historial = armarHistorial(datos)
+  const resumen = <Resumen datos={datos} historial={historial} />
+  const sinRegistros = historial.every((entrada) => entrada.categoria === 'nacimiento') // aún no hay qué resumir: primero se dicta
   return (
     <main className="ficha">
       <header className="ficha-identidad">
@@ -78,10 +81,11 @@ export default function Ficha({ id }) {
         </div>
       </header>
       <aside className="ficha-datos">
-        <Resumen datos={datos} historial={historial} />
+        {!sinRegistros && resumen}
         <Enlace a="/" className="boton ficha-dictar">
           <Icono nombre="microfono" /> {animal.lote ? 'Dictar para el lote' : 'Dictar novedad'}
         </Enlace>
+        {sinRegistros && resumen}
         {control && (
           <Enlace a="/recordatorios" className="ficha-tarjeta ficha-control">
             <span className="ficha-icono"><Icono nombre="calendario" /></span>

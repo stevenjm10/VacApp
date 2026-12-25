@@ -55,6 +55,7 @@ test('muestra peso, alimentación, vacunas y vitaminas con el historial desde el
   expect(await screen.findByText('Aftosa')).toBeTruthy()
   expect(entradas()).toEqual(['Pesaje', 'ADE', 'Aftosa', 'Nacimiento de Luna'])
   expect(screen.getByLabelText('Resumen').textContent).toMatch(/Hembra · \d+ años?Vacunas1Vitaminas1Tratamientos0Peso310 kg · 1 octAlimentaciónPastoÚltimo registro1 oct/)
+  expect(screen.getByLabelText('Resumen').compareDocumentPosition(screen.getByText('Dictar novedad'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 })
 
 test('dos animales con el mismo nombre no mezclan sus datos', async () => {
@@ -77,7 +78,10 @@ test('el historial se filtra por tipo', async () => {
 test('un lote muestra su cantidad y su propio historial', async () => {
   abrir('lote')
   expect(await screen.findByText('18 aves')).toBeTruthy()
-  expect(screen.getByText('Dictar para el lote')).toBeTruthy()
+  const dictar = screen.getByText('Dictar para el lote')
+  const resumen = screen.getByLabelText('Resumen')
+  expect(dictar.compareDocumentPosition(resumen)).toBe(Node.DOCUMENT_POSITION_FOLLOWING) // sin registros, primero dictar
+  expect(resumen.textContent).toContain('PesoSin registrarAlimentaciónSin registrar')
 })
 
 test('muestra solo el próximo control de este animal', async () => {

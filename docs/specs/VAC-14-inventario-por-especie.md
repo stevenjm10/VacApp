@@ -22,6 +22,7 @@ Encontrar un animal o un lote de la finca en segundos, tocando su símbolo o esc
 | 2 | Se combina con la búsqueda por nombre o arete | `Inventario.test.jsx`: «luna» da dos animales y con Ovinos queda uno | Cumple |
 | CA-08 | Al tocar bovinos salen solo bovinos | `Inventario.test.jsx` | Cumple |
 | CA-09 | Un filtro sin resultados lo explica y se puede quitar | `Inventario.test.jsx` y navegador | Cumple |
+| RNF-09 | Cada símbolo lleva su nombre a la vista y mide al menos 48 px | `Inventario.test.jsx` y navegador a 320, 390 y 1440 px | Cumple |
 
 Falta probarlo en un teléfono real y con un inventario de cientos de animales.
 
@@ -49,13 +50,8 @@ No cambia la API: usa `GET /animales` y `GET /recordatorios`, que ya devuelven s
 
 ## Diferencias con Figma
 
-- Figma muestra el lote de un animal con arete. La base no guarda los dos a la vez, así que se muestra la especie y la raza.
+- Mientras cargan los animales, Figma deja a la vista los filtros. La app los muestra cuando ya sabe que hay animales.
 - Bitácora y Reportes no están en el menú porque su pantalla aún no existe; las añade quien las haga.
-- Los filtros de especie son solo símbolos, como en Figma. Llevan nombre para el lector de pantalla, pero RNF-09 pide texto al lado.
-
-## Pendiente
-
-- Que el equipo decida si los filtros llevan texto visible (RNF-09).
 
 ## Fuera de esta tarea
 
