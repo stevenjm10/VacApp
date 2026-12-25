@@ -65,6 +65,8 @@ class Ficha(BaseModel):
 @router.post("", responses=errores(400, 401, 404, 409, 422))
 def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistrado:
     """Aplicación manual o por dictado, con foto del envase o motivo y foto pendiente (VAC-17)."""
+    if not t.producto.strip() or not t.dosis.strip():
+        raise HTTPException(400, "Escribe el producto y la dosis")
     if (t.frecuencia_cantidad is None) != (t.frecuencia_unidad is None):
         raise HTTPException(400, "La frecuencia necesita cantidad y unidad (ej. 8 horas)")
     if t.fecha_fin and t.fecha_fin < t.fecha_inicio:
@@ -134,7 +136,7 @@ def tratamientos_activos(sesion: Sesion) -> list[TratamientoConAnimal]:
             f"""SELECT t.*, {FOTOS}, a.nombre, a.especie, a.arete, a.lote FROM aplicaciones t
                JOIN animales a ON a.id = t.animal_id
                WHERE a.finca_id = %s AND t.fecha_inicio <= CURRENT_DATE
-                 AND t.fecha_fin >= CURRENT_DATE
+                 AND (t.fecha_fin >= CURRENT_DATE OR (t.fecha_fin IS NULL AND t.frecuencia_cantidad IS NOT NULL))
                ORDER BY t.fecha_fin""",
             (sesion.finca_id,),
         )
