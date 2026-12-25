@@ -1,0 +1,53 @@
+.estado {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  margin-top: 24px;
+  padding: 28px 22px;
+  border-radius: 20px;
+  background: var(--blanco);
+  text-align: center;
+}
+
+.estado h2 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.estado p {
+  max-width: 34ch;
+  margin: 0 0 6px;
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.estado .boton {
+  width: 100%;
+  max-width: 330px;
+}
+
+.estado .boton-borde {
+  border-color: var(--arena);
+}
+
+.estado-circulo {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  background: var(--rosa-arcilla);
+  color: var(--ocre-oscuro);
+}
+
+@media (min-width: 1024px) {
+  .estado {
+    padding: 72px 22px;
+  }
+}

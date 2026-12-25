@@ -1,0 +1,55 @@
+.arete {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: center;
+  width: 46px;
+  height: 55px;
+}
+
+.arete svg {
+  position: absolute;
+  bottom: 0;
+  width: 46px;
+  height: 55px;
+}
+
+.arete path {
+  fill: var(--ambar);
+}
+
+.arete circle {
+  fill: var(--blanco);
+  stroke: var(--carbon);
+  stroke-width: 1.3;
+}
+
+.arete-numero {
+  position: relative;
+  color: var(--carbon);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 32px;
+  white-space: nowrap;
+}
+
+.arete[data-largo='4'] .arete-numero {
+  font-size: 18px;
+}
+
+.arete[data-largo='5'] .arete-numero {
+  font-size: 15px;
+}
+
+.arete-ancho {
+  width: auto;
+  min-width: 46px;
+}
+
+.arete-ancho .arete-numero {
+  padding: 3px 8px;
+  border-radius: 8.5px;
+  background: var(--ambar);
+  font-size: 16px;
+}

@@ -1,0 +1,41 @@
+.buscador {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  height: 54px;
+  padding-left: 14px;
+  border: 1px solid var(--piedra-oscura);
+  border-radius: 12px;
+  background: var(--blanco);
+}
+
+.buscador:focus-within {
+  outline: 3px solid var(--arcilla);
+  outline-offset: 2px;
+}
+
+.buscador input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--carbon);
+  font: 500 18px/24px 'Nunito Variable', system-ui, sans-serif;
+}
+
+.buscador input::placeholder {
+  color: var(--pizarra);
+  opacity: 1;
+}
+
+.buscador button {
+  height: 50px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--arcilla);
+  font: 800 16px/20px 'Nunito Variable', system-ui, sans-serif;
+  cursor: pointer;
+}

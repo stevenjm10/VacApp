@@ -1,0 +1,116 @@
+/* Paleta Tierra y medidas del sistema de diseño (Figma, «Sistema de diseño») */
+:root {
+  --marfil: #faf7f2; /* fondo */
+  --blanco: #fff;
+  --arcilla: #8a452f; /* acción y enlace */
+  --arena: #efe5da; /* agrupado y borde suave */
+  --rosa-arcilla: #f4e0d4; /* pendiente o elegido */
+  --ambar: #e0a030; /* arete */
+  --ocre-oscuro: #825000;
+  --carbon: #1f1c1a;
+  --pizarra: #6b6560; /* texto secundario */
+  --piedra: #d3cdc6;
+  --piedra-oscura: #8a8077; /* borde de campos */
+  --sombra: 0 1px 2px rgb(31 28 26 / 3%), 0 4px 12px rgb(31 28 26 / 4%);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--marfil);
+  color: var(--carbon);
+  font-family: 'Nunito Variable', system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid var(--arcilla);
+  outline-offset: 2px;
+}
+
+.icono {
+  flex: none;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.boton {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--arcilla);
+  color: var(--blanco);
+  font: 800 18px/24px 'Nunito Variable', system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton:hover {
+  filter: brightness(0.93);
+}
+
+.boton-borde {
+  border: 1px solid var(--arcilla);
+  background: var(--blanco);
+  color: var(--arcilla);
+}
+
+.pagina {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px 24px;
+}
+
+.pagina h1 {
+  margin: 0;
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 38px;
+}
+
+.volver {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  color: var(--arcilla);
+  font-weight: 700;
+  font-size: 17px;
+  text-decoration: none;
+}
+
+.logotipo {
+  display: block;
+  width: 127px;
+  height: 37px;
+  background: currentcolor;
+  mask: url('/logotipo.svg') center / contain no-repeat;
+}
+
+@media (min-width: 1024px) {
+  .pagina {
+    max-width: 1176px;
+    padding: 42px 48px;
+  }
+
+  .pagina h1 {
+    font-size: 34px;
+    line-height: 40px;
+  }
+}

@@ -1,0 +1,56 @@
+.filtro-especies {
+  display: flex;
+  gap: 8px;
+}
+
+.filtro-especies button {
+  position: relative;
+  display: grid;
+  flex: 1 1 60px;
+  place-items: center;
+  min-width: 48px;
+  height: 56px;
+  padding: 0;
+  border: 1px solid var(--arena);
+  border-radius: 12px;
+  background: var(--blanco);
+  color: var(--carbon);
+  font: 800 16px/20px 'Nunito Variable', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.filtro-especies button:first-child {
+  flex-basis: 86px;
+}
+
+.filtro-especies button[aria-pressed='true'] {
+  border-width: 2px;
+  background: var(--rosa-arcilla);
+}
+
+.filtro-marca {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--arcilla);
+  color: var(--blanco);
+}
+
+@media (min-width: 1024px) {
+  .filtro-especies {
+    gap: 10px;
+  }
+
+  .filtro-especies button {
+    flex: 0 0 64px;
+  }
+
+  .filtro-especies button:first-child {
+    flex-basis: 94px;
+  }
+}

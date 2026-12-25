@@ -3,6 +3,9 @@ import Acceso from './Acceso.jsx'
 import Dictado from './Dictado.jsx'
 import RegistroAnimal from './RegistroAnimal.jsx'
 import Recordatorios from './Recordatorios.jsx'
+import Navegacion from './componentes/organismos/Navegacion.jsx'
+import Inventario from './paginas/Inventario.jsx'
+import { Enlace, useRuta } from './rutas.jsx'
 
 const textoSeguro = (valor) => {
   const texto = String(valor ?? '')
@@ -14,6 +17,7 @@ const idSeguro = (valor) => {
 }
 
 export default function App() {
+  const { ruta } = useRuta()
   const [estado, setEstado] = useState('Conectando con la API…')
   const [sesion, setSesion] = useState(() => JSON.parse(localStorage.getItem('sesion')))
 
@@ -44,7 +48,7 @@ export default function App() {
     setSesion(null)
   }
 
-  return (
+  const inicio = (
     <main style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'center', padding: '4rem 1rem' }}>
       <h1>
         <img src="/logo.svg" alt="VacApp" width="280" />
@@ -66,4 +70,19 @@ export default function App() {
       )}
     </main>
   )
+  if (!sesion) return inicio // primero se entra; la dirección pedida se conserva
+  return (
+    <div className="con-navegacion">
+      {pantalla(ruta, sesion) ?? inicio}
+      <Navegacion ruta={ruta} sesion={sesion} />
+    </div>
+  )
+}
+
+function pantalla(ruta, sesion) {
+  if (ruta === '/animales') return <Inventario finca={sesion.finca_nombre} />
+  if (ruta === '/animales/registrar') {
+    return <main className="pagina"><Enlace a="/animales" className="volver">Volver a tus animales</Enlace><RegistroAnimal /></main>
+  }
+  if (ruta === '/recordatorios') return <main className="pagina"><Recordatorios /></main>
 }

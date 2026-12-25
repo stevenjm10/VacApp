@@ -1,0 +1,106 @@
+.cabecera-marca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 84px;
+  padding-left: 27px;
+  background: var(--blanco);
+}
+
+.cabecera-marca img {
+  align-self: flex-start;
+}
+
+.inventario-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 60px;
+  margin: 8px 0 11px;
+}
+
+.inventario-titulo p {
+  display: none;
+}
+
+.inventario-tipo {
+  display: flex;
+  gap: 4px;
+  height: 56px;
+  margin-bottom: 11px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--arena);
+}
+
+.inventario-tipo button {
+  flex: 1;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--carbon);
+  font: 700 17px/23px 'Nunito Variable', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.inventario-tipo button[aria-pressed='true'] {
+  background: var(--blanco);
+  color: var(--arcilla);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.inventario-filtros {
+  display: grid;
+  gap: 14px;
+}
+
+.inventario-total {
+  margin: 14px 0 12px;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.inventario-nota,
+.inventario-cargando {
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+@media (min-width: 1024px) {
+  .cabecera-marca {
+    display: none;
+  }
+
+  .inventario-titulo {
+    margin: 0 0 30px;
+  }
+
+  .inventario-titulo p {
+    display: block;
+    margin: 12px 0 0;
+    color: var(--pizarra);
+    font-weight: 500;
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .inventario-tipo {
+    width: 380px;
+    margin-bottom: 26px;
+  }
+
+  .inventario-filtros {
+    grid-template-columns: minmax(280px, 476px) auto;
+    justify-content: space-between;
+  }
+
+  .inventario-total {
+    margin: 26px 0 16px;
+    font-size: 22px;
+    line-height: 28px;
+  }
+}

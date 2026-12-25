@@ -1,0 +1,149 @@
+.lista-animales ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-columnas,
+.fila-columna {
+  display: none;
+}
+
+.fila-animal {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 78px;
+  padding: 11px 14px;
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
+}
+
+.fila-especie {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 55px;
+  border-radius: 12px;
+  background: var(--arena);
+}
+
+.fila-texto {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.fila-texto strong {
+  overflow-wrap: anywhere;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.fila-detalle {
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.control-vencido {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--rosa-arcilla);
+  color: var(--ocre-oscuro);
+  font-weight: 800;
+  font-size: 15px;
+}
+
+.control-fecha {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.control-vacio {
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 17px;
+}
+
+@media (max-width: 1023px) {
+  .control-vacio,
+  .control-fecha {
+    display: none; /* en el teléfono solo se avisa de lo vencido */
+  }
+}
+
+@media (min-width: 1024px) {
+  .lista-animales {
+    overflow: hidden;
+    border: 1px solid var(--arena);
+    border-radius: 20px;
+    background: var(--blanco);
+  }
+
+  .lista-animales ul {
+    gap: 0;
+  }
+
+  .lista-columnas,
+  .fila-animal {
+    display: grid;
+    grid-template-columns: minmax(132px, auto) 1.1fr 1fr 1fr 1.2fr;
+    gap: 0 12px;
+    align-items: center;
+    padding: 0 28px;
+  }
+
+  .lista-columnas {
+    min-height: 56px;
+    margin: 0;
+    background: var(--arena);
+    font-weight: 800;
+    font-size: 16px;
+  }
+
+  .fila-animal {
+    min-height: 74px;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .fila-animal + .fila-animal {
+    border-top: 1px solid var(--arena);
+  }
+
+  .fila-animal .arete {
+    justify-self: start;
+  }
+
+  .fila-especie {
+    width: 35px;
+    background: none;
+  }
+
+  .fila-texto strong {
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .fila-detalle {
+    display: none;
+  }
+
+  .fila-columna {
+    display: block;
+    font-weight: 500;
+    font-size: 17px;
+  }
+}
