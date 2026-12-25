@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Acceso from './Acceso.jsx'
 import Dictado from './Dictado.jsx'
 import RegistroAnimal from './RegistroAnimal.jsx'
 import Recordatorios from './Recordatorios.jsx'
 import Navegacion from './componentes/organismos/Navegacion.jsx'
+import AbrirQr from './paginas/AbrirQr.jsx'
+import Escanear from './paginas/Escanear.jsx'
 import Ficha from './paginas/Ficha.jsx'
 import Inventario from './paginas/Inventario.jsx'
 import { Enlace, useRuta } from './rutas.jsx'
@@ -28,6 +30,8 @@ export default function App() {
       .catch(() => setEstado('No se pudo conectar con la API'))
   }, [])
 
+  const [vencida, setVencida] = useState(false)
+
   function entrar(token, nueva) {
     // Solo se guarda en el navegador un token con caracteres permitidos y datos de sesión saneados
     const jwt = typeof token === 'string' && /^[A-Za-z0-9._-]+$/.test(token) ? token : ''
@@ -41,13 +45,19 @@ export default function App() {
     localStorage.setItem('token', jwt)
     localStorage.setItem('sesion', JSON.stringify(limpia))
     setSesion(limpia)
+    setVencida(false)
   }
 
-  function salir() {
+  const salir = useCallback(() => {
     localStorage.removeItem('token')
     localStorage.removeItem('sesion')
     setSesion(null)
-  }
+  }, [])
+
+  const vencer = useCallback(() => {
+    salir()
+    setVencida(true)
+  }, [salir])
 
   const inicio = (
     <main style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'center', padding: '4rem 1rem' }}>
@@ -67,27 +77,35 @@ export default function App() {
           <Recordatorios />
         </>
       ) : (
-        <Acceso alEntrar={entrar} />
+        <>
+          {vencida && <p role="alert">Tu sesión venció. Entra otra vez para abrir la ficha.</p>}
+          <Acceso alEntrar={entrar} />
+        </>
       )}
     </main>
   )
   if (!sesion) return inicio // primero se entra; la dirección pedida se conserva
   return (
-    <div className={`con-navegacion ${FICHA.test(ruta) ? 'sin-barra' : ''}`}>
-      {pantalla(ruta, sesion) ?? inicio}
+    <div className={`con-navegacion ${SIN_BARRA.test(ruta) ? 'sin-barra' : ''}`}>
+      {pantalla(ruta, sesion, vencer) ?? inicio}
       <Navegacion ruta={ruta} sesion={sesion} />
     </div>
   )
 }
 
 const FICHA = /^\/animales\/(?!registrar$)([^/]+)$/
+const QR = /^\/qr\/([^/]+)$/
+const SIN_BARRA = new RegExp(`${FICHA.source}|${QR.source}|^/escanear$`)
 
-function pantalla(ruta, sesion) {
+function pantalla(ruta, sesion, vencer) {
   if (ruta === '/animales') return <Inventario finca={sesion.finca_nombre} />
   if (ruta === '/animales/registrar') {
     return <main className="pagina"><Enlace a="/animales" className="volver">Volver a tus animales</Enlace><RegistroAnimal /></main>
   }
   const ficha = FICHA.exec(ruta)
   if (ficha) return <Ficha id={ficha[1]} />
+  const qr = QR.exec(ruta)
+  if (qr) return <AbrirQr codigo={qr[1]} alVencer={vencer} />
+  if (ruta === '/escanear') return <Escanear />
   if (ruta === '/recordatorios') return <main className="pagina"><Recordatorios /></main>
 }

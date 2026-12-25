@@ -1420,6 +1420,75 @@
         ]
       }
     },
+    "/qr/{codigo}": {
+      "get": {
+        "tags": [
+          "animales"
+        ],
+        "summary": "Animal Por Qr",
+        "description": "El animal del QR escaneado. Un código desconocido y uno de otra finca responden igual (CA-07).",
+        "operationId": "animal_por_qr",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "codigo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Codigo"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnimalRegistrado"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",

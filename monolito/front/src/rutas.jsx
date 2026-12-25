@@ -19,7 +19,9 @@ export function useRuta() {
 }
 
 export function ir(direccion, { reemplazar = false } = {}) {
-  window.history[reemplazar ? 'replaceState' : 'pushState']({ interna: true }, '', direccion)
+  // Al reemplazar, lo que hay detrás no cambia: si se llegó por un enlace directo sigue siéndolo
+  if (reemplazar) window.history.replaceState(window.history.state, '', direccion)
+  else window.history.pushState({ interna: true }, '', direccion)
   window.dispatchEvent(new Event(CAMBIO))
   if (!reemplazar) window.scrollTo?.(0, 0)
 }

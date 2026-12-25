@@ -1,0 +1,146 @@
+.escanear {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.escanear header {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 76px;
+  padding: 0 16px 0 10px;
+}
+
+.escanear header .volver {
+  justify-content: center;
+  width: 48px;
+}
+
+.escanear h1 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.escanear .estado {
+  margin: 24px 16px;
+}
+
+.escanear-camara {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 420px;
+  overflow: hidden;
+  background: var(--carbon);
+}
+
+.escanear-camara video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.escanear-indicacion {
+  position: absolute;
+  top: 20px;
+  margin: 0;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgb(31 28 26 / 80%);
+  color: var(--blanco);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* Cuatro esquinas. El tamaño es el RECUADRO de lector.js */
+.escanear-recuadro {
+  --trazo: linear-gradient(var(--blanco) 0 0);
+
+  position: relative;
+  width: 264px;
+  height: 264px;
+  background:
+    var(--trazo) 0 0 / 44px 5px, var(--trazo) 0 0 / 5px 44px,
+    var(--trazo) 100% 0 / 44px 5px, var(--trazo) 100% 0 / 5px 44px,
+    var(--trazo) 0 100% / 44px 5px, var(--trazo) 0 100% / 5px 44px,
+    var(--trazo) 100% 100% / 44px 5px, var(--trazo) 100% 100% / 5px 44px;
+  background-repeat: no-repeat;
+}
+
+.escanear footer {
+  padding: 16px;
+  background: var(--blanco);
+}
+
+.escanear footer .boton {
+  width: 100%;
+  min-height: 60px;
+  font-size: 20px;
+}
+
+.escanear-hoja {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 12px;
+  padding: 30px 20px 16px;
+  border-radius: 24px 24px 0 0;
+  background: var(--blanco);
+}
+
+.escanear-hoja h2,
+.escanear-hoja p {
+  margin: 0;
+}
+
+.escanear-hoja h2 {
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.escanear-hoja p {
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.escanear-hoja .boton {
+  min-height: 56px;
+}
+
+.escanear-otra {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  color: var(--arcilla);
+  font-weight: 800;
+  font-size: 17px;
+  text-decoration: none;
+}
+
+@media (min-width: 1024px) {
+  .escanear {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 24px 48px 42px;
+  }
+
+  .escanear-camara {
+    border-radius: 20px 20px 0 0;
+  }
+
+  .escanear footer {
+    border-radius: 0 0 20px 20px;
+  }
+}

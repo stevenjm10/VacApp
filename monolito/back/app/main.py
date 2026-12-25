@@ -25,6 +25,7 @@ for servicio in (
     recordatorios_service,
 ):
     app.include_router(servicio.router)
+app.include_router(animales_service.router_qr)
 
 
 @app.get("/health")

@@ -91,7 +91,10 @@ export default function Inventario({ finca }) {
         </div>
         {!verLotes && (
           <div className="inventario-filtros">
-            <Buscador texto={texto} alCambiar={(buscar) => cambiar({ buscar })} />
+            <div className="inventario-buscar">
+              <Buscador texto={texto} alCambiar={(buscar) => cambiar({ buscar })} />
+              <Enlace a="/escanear" className="boton boton-borde"><Icono nombre="codigoqr" /> Escanear</Enlace>
+            </div>
             <FiltroEspecies elegida={especie} alElegir={(id) => cambiar({ especie: id })} />
           </div>
         )}

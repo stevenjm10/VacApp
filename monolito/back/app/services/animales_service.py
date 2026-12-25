@@ -13,6 +13,7 @@ from app.errores import errores
 from app.services.usuarios_service import Sesion
 
 router = APIRouter(prefix="/animales", tags=["animales"])
+router_qr = APIRouter(prefix="/qr", tags=["animales"])
 
 Especie = Literal["bovino", "porcino", "ovino", "avicola"]
 Texto = Annotated[str, StringConstraints(strip_whitespace=True)]  # "  " queda vacío
@@ -99,3 +100,14 @@ def imagen_qr(animal_id: UUID, sesion: Sesion):
     # Corrección «q»: se lee aunque el arete se ensucie o se raye hasta en una cuarta parte
     segno.make_qr(animal["qr"], error="q").save(imagen, kind="png", scale=20, border=4)
     return Response(imagen.getvalue(), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@router_qr.get("/{codigo}", responses=errores(401, 404, 422))
+def animal_por_qr(codigo: UUID, sesion: Sesion) -> AnimalRegistrado:
+    """El animal del QR escaneado. Un código desconocido y uno de otra finca responden igual (CA-07)."""
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT * FROM animales WHERE qr = %s AND finca_id = %s", (str(codigo), sesion.finca_id))
+        animal = cur.fetchone()
+    if not animal:
+        raise HTTPException(404, "Animal no encontrado")
+    return animal
