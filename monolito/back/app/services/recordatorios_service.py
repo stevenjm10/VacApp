@@ -53,6 +53,7 @@ class EnLista(Recordatorio):
 
 
 class Cambio(BaseModel):
+    id: UUID  # va en el cuerpo, así la dirección es siempre la misma
     completado: bool
     hoy: date | None = Field(None, description="Fecha del teléfono al completar")
 
@@ -81,9 +82,10 @@ def listar_recordatorios(sesion: Sesion) -> list[EnLista]:
         return [_armar(f) for f in cur.fetchall()]
 
 
-@router.patch("/{id_recordatorio}", responses=errores(401, 404, 409, 422))
-def cambiar_recordatorio(id_recordatorio: UUID, c: Cambio, sesion: Sesion) -> EnLista:
+@router.patch("", responses=errores(401, 404, 409, 422))
+def cambiar_recordatorio(c: Cambio, sesion: Sesion) -> EnLista:
     """Completa o deshace. Completar uno repetitivo crea el siguiente (RN-09)."""
+    id_recordatorio = c.id
     # El id del siguiente sale del anterior: repetir la petición no lo duplica
     siguiente = uuid5(id_recordatorio, "siguiente")
     with get_conn() as conn, conn.cursor() as cur:

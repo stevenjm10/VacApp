@@ -69,8 +69,8 @@ def lista(api, cabeceras):
 
 
 def completar(api, cabeceras, ident, completado=True):
-    datos = {"completado": completado, "hoy": "2026-12-24"}
-    return api.patch(f"/recordatorios/{ident}", headers=cabeceras, json=datos)
+    datos = {"id": ident, "completado": completado, "hoy": "2026-12-24"}
+    return api.patch("/recordatorios", headers=cabeceras, json=datos)
 
 
 def test_completar_crea_el_siguiente_y_deshacer_lo_quita(api, cuenta):

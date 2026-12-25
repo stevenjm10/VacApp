@@ -1273,9 +1273,7 @@
             "HTTPBearer": []
           }
         ]
-      }
-    },
-    "/recordatorios/{id_recordatorio}": {
+      },
       "patch": {
         "tags": [
           "recordatorios"
@@ -1283,32 +1281,15 @@
         "summary": "Cambiar Recordatorio",
         "description": "Completa o deshace. Completar uno repetitivo crea el siguiente (RN-09).",
         "operationId": "cambiar_recordatorio",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "id_recordatorio",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Id Recordatorio"
-            }
-          }
-        ],
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/Cambio"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -1361,7 +1342,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/health": {
@@ -2055,6 +2041,11 @@
       },
       "Cambio": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
           "completado": {
             "type": "boolean",
             "title": "Completado"
@@ -2075,6 +2066,7 @@
         },
         "type": "object",
         "required": [
+          "id",
           "completado"
         ],
         "title": "Cambio"

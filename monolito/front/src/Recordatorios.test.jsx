@@ -38,8 +38,8 @@ test('completa el recordatorio elegido y permite deshacer', async () => {
   expect(await screen.findByText('Deshacer')).toBeTruthy()
   expect(seccion('Completados')).toContain('Lola')
   const [ruta, opciones] = fetch.mock.calls[1]
-  expect([ruta, opciones.method]).toEqual(['/api/recordatorios/2', 'PATCH'])
-  expect(JSON.parse(opciones.body).completado).toBe(true)
+  expect([ruta, opciones.method]).toEqual(['/api/recordatorios', 'PATCH'])
+  expect(JSON.parse(opciones.body)).toMatchObject({ id: '2', completado: true })
 })
 
 test('avisa si falla', async () => {
