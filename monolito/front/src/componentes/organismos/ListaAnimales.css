@@ -94,6 +94,20 @@
   }
 }
 
+@media (max-width: 359px) {
+  .fila-animal {
+    gap: 8px;
+  }
+
+  .control-vencido {
+    padding: 0 8px;
+  }
+
+  .control-vencido .icono {
+    display: none; /* deja sitio al nombre; el texto se conserva */
+  }
+}
+
 @media (min-width: 1024px) {
   .lista-animales {
     overflow: hidden;

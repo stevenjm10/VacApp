@@ -1,5 +1,6 @@
 .filtro-especies {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -37,6 +38,17 @@
   border-radius: 999px;
   background: var(--arcilla);
   color: var(--blanco);
+}
+
+@media (max-width: 379px) {
+  .filtro-especies {
+    gap: 4px;
+  }
+
+  .filtro-especies button {
+    padding: 0 1px;
+    font-size: 14px;
+  }
 }
 
 @media (min-width: 1024px) {
