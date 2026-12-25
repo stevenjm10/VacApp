@@ -24,8 +24,8 @@
 
 /* Al imprimir sale solo la etiqueta, a un tamaño que el teléfono lee de cerca */
 @media print {
-  body:has(.qr-etiqueta) {
-    height: 100vh; /* una sola hoja, aunque la ficha sea larga */
+  body:has(.qr-etiqueta) #root {
+    height: 0; /* una sola hoja, aunque la ficha sea larga */
     overflow: hidden;
   }
 
