@@ -34,7 +34,7 @@ export default function Recordatorios() {
   async function cambiar(recordatorio, completado) {
     try {
       const cuerpo = JSON.stringify({ completado, hoy: hoy() })
-      await pedir(`/api/recordatorios/${recordatorio.id}`, cuerpo, undefined, 'PATCH')
+      await pedir(`/api/recordatorios/${encodeURIComponent(recordatorio.id)}`, cuerpo, undefined, 'PATCH')
       await cargar()
     } catch (fallo) {
       setError(fallo.message)
