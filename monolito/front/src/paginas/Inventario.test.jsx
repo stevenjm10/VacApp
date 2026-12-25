@@ -43,7 +43,7 @@ test('muestra los animales con arete y ofrece las cuatro especies', async () => 
   expect(await screen.findByText('Animales · 4')).toBeTruthy()
   expect(nombres()).toEqual(['Mora', 'Luna', 'Luna', 'Lucía'])
   for (const especie of ['Todos', 'Bovinos', 'Ovinos', 'Porcinos', 'Aves']) {
-    expect(screen.getByRole('button', { name: especie })).toBeTruthy()
+    expect(screen.getByRole('button', { name: especie }).textContent).toBe(especie) // texto a la vista (RNF-09)
   }
 })
 

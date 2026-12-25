@@ -1,0 +1,42 @@
+.cargando-texto {
+  margin: 14px 0 12px;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.cargando {
+  display: grid;
+  gap: 10px;
+}
+
+.cargando div {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 10px 16px;
+  align-content: center;
+  min-height: 78px;
+  padding: 11px 14px;
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
+}
+
+.cargando div::before {
+  grid-row: span 2;
+  border-radius: 12px;
+  background: var(--arena);
+  content: '';
+}
+
+.cargando span {
+  width: min(112px, 100%);
+  height: 16px;
+  border-radius: 8px;
+  background: var(--arena);
+}
+
+.cargando span + span {
+  width: min(168px, 100%);
+  height: 12px;
+}
