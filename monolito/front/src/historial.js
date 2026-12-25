@@ -1,0 +1,88 @@
+// Une los datos de la ficha en una sola línea de tiempo, de lo más reciente al nacimiento
+export const CATEGORIAS = {
+  vacuna: ['Vacuna', 'Vacunas'],
+  vitamina: ['Vitamina', 'Vitaminas'],
+  tratamiento: ['Tratamiento', 'Tratamientos'],
+  observacion: ['Observación', 'Observaciones'],
+  nacimiento: ['Nacimiento', 'Nacimiento'],
+}
+
+const UNIDADES = { dias: 'días' } // las demás se escriben igual
+const local = (dia) => new Date(`${dia}T12:00`)
+
+// Una fecha escrita por la persona llega como medianoche UTC: en Ecuador sería el día anterior
+export function diaDe(fecha) {
+  if (/^\d{4}-\d\d-\d\d(T00:00:00(\.0+)?(Z|\+00:00))?$/.test(fecha)) return fecha.slice(0, 10)
+  return new Date(fecha).toLocaleDateString('en-CA')
+}
+
+export const diaYMes = (dia) => new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(local(dia)).replace('.', '')
+export const diaMesYAnio = (dia) => `${diaYMes(dia)} · ${dia.slice(0, 4)}`
+
+const kilos = (peso) => `${peso.toLocaleString('es')} kg`
+const contar = (numero, uno, varios) => `${numero} ${numero === 1 ? uno : varios}`
+
+export function edad(nacimiento, hoy) {
+  const [a, m, d] = nacimiento.split('-').map(Number)
+  const [ah, mh, dh] = hoy.split('-').map(Number)
+  const meses = (ah - a) * 12 + (mh - m) - (dh < d ? 1 : 0)
+  if (meses >= 12) return contar(Math.floor(meses / 12), 'año', 'años')
+  if (meses >= 1) return contar(meses, 'mes', 'meses')
+  return contar(Math.max(0, Math.round((local(hoy) - local(nacimiento)) / 864e5)), 'día', 'días')
+}
+
+export function cuandoVence(vence, hoy) {
+  const dias = Math.round((local(vence) - local(hoy)) / 864e5)
+  if (dias === 0) return 'Hoy'
+  if (dias === 1) return 'Mañana'
+  if (dias < 0) return `Venció hace ${contar(-dias, 'día', 'días')}`
+  return dias < 14 ? `En ${dias} días` : `En ${Math.round(dias / 7)} semanas`
+}
+
+function deTratamiento(t) {
+  const frecuencia = t.frecuencia_cantidad && `cada ${t.frecuencia_cantidad} ${UNIDADES[t.frecuencia_unidad] ?? t.frecuencia_unidad}`
+  return {
+    id: t.id,
+    dia: t.fecha_inicio,
+    registrado: t.fecha,
+    categoria: t.tipo in CATEGORIAS ? t.tipo : 'tratamiento', // medicamento y desparasitante
+    titulo: t.producto,
+    detalle: [
+      t.dosis, frecuencia, t.fecha_fin && `hasta el ${diaYMes(t.fecha_fin)}`, t.indicado_por && `Indicó ${t.indicado_por}`, t.notas,
+    ].filter(Boolean).join(' · '),
+  }
+}
+
+function deNovedad(n) {
+  return {
+    id: n.id,
+    dia: diaDe(n.fecha),
+    registrado: n.fecha,
+    categoria: 'observacion',
+    titulo: n.nota,
+    detalle: [n.peso_real_kg && kilos(n.peso_real_kg), n.alimentacion && `Alimentación: ${n.alimentacion}`].filter(Boolean).join(' · '),
+  }
+}
+
+export function armarHistorial({ animal, tratamientos, novedades }) {
+  const entradas = [...tratamientos.map(deTratamiento), ...novedades.map(deNovedad)]
+  entradas.sort((a, b) => b.dia.localeCompare(a.dia) || new Date(b.registrado) - new Date(a.registrado))
+  if (animal.nacimiento) {
+    entradas.push({
+      id: 'nacimiento', dia: animal.nacimiento, categoria: 'nacimiento', detalle: '',
+      titulo: `Nacimiento de ${animal.nombre ?? animal.lote ?? animal.arete}`,
+    })
+  }
+  return entradas
+}
+
+// El último peso y la última alimentación anotados
+export function ultimos({ animal, novedades }) {
+  const recientes = [...novedades].sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
+  const conPeso = recientes.find((n) => n.peso_real_kg)
+  const peso = conPeso?.peso_real_kg ?? animal.ultimo_peso_real_kg
+  return {
+    peso: peso ? [kilos(peso), conPeso && diaYMes(diaDe(conPeso.fecha))].filter(Boolean).join(' · ') : null,
+    alimentacion: recientes.find((n) => n.alimentacion)?.alimentacion ?? null,
+  }
+}

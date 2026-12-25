@@ -3,6 +3,7 @@ import Especie from '../atomos/Especie.jsx'
 import Icono from '../atomos/Icono.jsx'
 import { cuantos, especieDe, mayuscula } from '../../especies.js'
 import { hoy } from '../../api.js'
+import { Enlace } from '../../rutas.jsx'
 import './ListaAnimales.css'
 
 const corta = (vence) => new Date(`${vence}T12:00`).toLocaleDateString('es', { day: 'numeric', month: 'short' })
@@ -30,7 +31,7 @@ export default function ListaAnimales({ animales, controles }) {
         {animales.map((animal) => {
           const especie = mayuscula(especieDe(animal.especie).uno)
           return (
-            <li key={animal.id} className="fila-animal">
+            <li key={animal.id}><Enlace a={`/animales/${animal.id}`} className="fila-animal">
               {animal.arete ? (
                 <Arete numero={animal.arete} />
               ) : (
@@ -47,7 +48,8 @@ export default function ListaAnimales({ animales, controles }) {
               </span>
               <span className="fila-columna" aria-hidden="true">{animal.raza ?? '—'}</span>
               <span className="fila-control"><Control vence={controles?.[animal.id]} disponible={controles} /></span>
-            </li>
+              <Icono nombre="avanzar" tamano={20} />
+            </Enlace></li>
           )
         })}
       </ul>

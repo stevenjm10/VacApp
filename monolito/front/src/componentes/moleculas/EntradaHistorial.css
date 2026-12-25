@@ -1,0 +1,79 @@
+.entrada {
+  display: grid;
+  gap: 7px;
+  padding: 14px 16px;
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
+}
+
+.entrada h3,
+.entrada p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.entrada h3 {
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.entrada p {
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.entrada-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.entrada-cabecera time {
+  font-weight: 700;
+}
+
+.categoria {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--arena);
+  color: var(--carbon);
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.categoria::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--arcilla);
+  content: '';
+}
+
+.categoria-tratamiento,
+.categoria-vitamina {
+  background: var(--rosa-arcilla);
+}
+
+.categoria-tratamiento::before,
+.categoria-vitamina::before {
+  background: var(--ambar);
+}
+
+.categoria-observacion,
+.categoria-nacimiento {
+  border-color: var(--carbon);
+  background: var(--marfil);
+}
+
+.categoria-observacion::before,
+.categoria-nacimiento::before {
+  background: var(--carbon);
+}
