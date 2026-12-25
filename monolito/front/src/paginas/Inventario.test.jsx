@@ -33,7 +33,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-const filas = () => screen.queryAllByRole('listitem').filter((fila) => fila.className === 'fila-animal')
+const filas = () => [...document.querySelectorAll('.fila-animal')]
 const nombres = () => filas().map((fila) => within(fila).getByText((_, nodo) => nodo.tagName === 'STRONG').textContent)
 const filtrar = (nombre) => fireEvent.click(screen.getByRole('button', { name: nombre }))
 const buscar = (value) => fireEvent.change(screen.getByLabelText('Buscar por arete o nombre'), { target: { value } })
