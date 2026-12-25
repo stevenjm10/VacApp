@@ -1,12 +1,13 @@
 from datetime import date
 from typing import Literal
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
 from app.errores import errores
+from app.services.fechas import sumar
 from app.services.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(prefix="/recordatorios", tags=["recordatorios"])
@@ -44,3 +45,76 @@ def crear_recordatorio(r: Recordatorio, sesion: Sesion) -> Recordatorio:
         if not cur.fetchone():
             raise HTTPException(409, "Ese identificador ya se usó")
     return r
+
+
+class EnLista(Recordatorio):
+    completado: bool
+    animal: str  # nombre, arete o lote, para saber de quién es
+
+
+class Cambio(BaseModel):
+    id: UUID  # va en el cuerpo, así la dirección es siempre la misma
+    completado: bool
+    hoy: date | None = Field(None, description="Fecha del teléfono al completar")
+
+
+CAMPOS = """r.id, r.animal_id, r.tipo, r.descripcion, r.completado IS NOT NULL AS completado, r.repeticion,
+    (r.vence AT TIME ZONE 'UTC')::date AS vence,
+    concat_ws(' · ', a.nombre, a.arete, a.lote) AS animal
+    FROM recordatorios r JOIN animales a ON a.id = r.animal_id"""
+
+
+def _armar(fila: dict) -> dict:
+    cantidad, unidad = fila["repeticion"].split() if fila["repeticion"] else (None, None)
+    return fila | {"repetir_cantidad": int(cantidad) if cantidad else None, "repetir_unidad": unidad}
+
+
+@router.get("", responses=errores(401))
+def listar_recordatorios(sesion: Sesion) -> list[EnLista]:
+    """Los pendientes de la finca y los últimos 10 completados, por si hay que deshacer."""
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            f"""(SELECT {CAMPOS} WHERE a.finca_id = %(finca)s AND r.completado IS NULL ORDER BY r.vence)
+                UNION ALL
+                (SELECT {CAMPOS} WHERE a.finca_id = %(finca)s AND r.completado IS NOT NULL ORDER BY r.completado DESC LIMIT 10)""",
+            {"finca": sesion.finca_id},
+        )
+        return [_armar(f) for f in cur.fetchall()]
+
+
+@router.patch("", responses=errores(401, 404, 409, 422))
+def cambiar_recordatorio(c: Cambio, sesion: Sesion) -> EnLista:
+    """Completa o deshace. Completar uno repetitivo crea el siguiente (RN-09)."""
+    id_recordatorio = c.id
+    # El id del siguiente sale del anterior: repetir la petición no lo duplica
+    siguiente = uuid5(id_recordatorio, "siguiente")
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            f"SELECT {CAMPOS} WHERE r.id = %s AND a.finca_id = %s FOR UPDATE OF r",
+            (id_recordatorio, sesion.finca_id),
+        )
+        fila = cur.fetchone()
+        if not fila:
+            raise HTTPException(404, "Recordatorio no encontrado")
+        actual = _armar(fila)
+        # completado guarda cuándo se hizo; vacío es pendiente
+        cur.execute(
+            "UPDATE recordatorios SET completado = CASE WHEN %s THEN COALESCE(completado, now()) END WHERE id = %s",
+            (c.completado, id_recordatorio),
+        )
+        if actual["repetir_cantidad"] and c.completado and not actual["completado"]:
+            vence = sumar(c.hoy or date.today(), actual["repetir_cantidad"], actual["repetir_unidad"])
+            cur.execute(
+                """INSERT INTO recordatorios (id, animal_id, usuario_id, tipo, descripcion, vence, repeticion)
+                   VALUES (%s, %s, %s, %s, %s, (%s::date + TIME '12:00') AT TIME ZONE 'UTC', %s)
+                   ON CONFLICT (id) DO NOTHING""",
+                (siguiente, actual["animal_id"], sesion.usuario_id, actual["tipo"], actual["descripcion"], vence,
+                 actual["repeticion"]),
+            )
+        elif not c.completado and actual["completado"]:
+            cur.execute("SELECT completado IS NOT NULL AS hecho FROM recordatorios WHERE id = %s", (siguiente,))
+            creado = cur.fetchone()
+            if creado and creado["hecho"]:
+                raise HTTPException(409, "Primero deshaz el siguiente, que ya está completado")
+            cur.execute("DELETE FROM recordatorios WHERE id = %s", (siguiente,))
+    return actual | {"completado": c.completado}
