@@ -53,7 +53,7 @@ Revisado en el archivo de Figma y en modo presentación el 25/12/2026.
 - La ficha resume vacunas, vitaminas, tratamientos, peso, alimentación y último registro en una sola tarjeta. Si falta un dato dice «Sin registrar». No usa secciones desplegables porque todo cabe en pocas líneas.
 - Los recordatorios se separan en Hoy, Próximos, Vencidos y Completados. Al cerrar uno se vuelve a la pantalla desde donde se abrió.
 - «Ver QR» se abre y se cierra dentro de la ficha. Los códigos del archivo son de prueba y un lector los reconoce.
-- El escaneo desde Animales abre la ficha directamente. Sin sesión, primero se ingresa y después se abre la ficha escaneada.
+- El escaneo desde Animales abre la ficha directamente y Volver conserva el filtro del inventario. Sin sesión, primero se ingresa y después se abre la ficha escaneada.
 - La pantalla se llama «Ficha», como en el glosario. Ya no se usa «carné».
 
 ## Pendiente
