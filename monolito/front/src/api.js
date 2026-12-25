@@ -1,8 +1,8 @@
-export async function pedir(ruta, cuerpo, tipo = 'application/json') {
+export async function pedir(ruta, cuerpo, tipo = 'application/json', metodo = 'POST') {
   let respuesta
   try {
     respuesta = await fetch(ruta, {
-      method: 'POST',
+      method: metodo,
       headers: { 'Content-Type': tipo, Authorization: `Bearer ${localStorage.getItem('token')}` },
       body: cuerpo,
     })

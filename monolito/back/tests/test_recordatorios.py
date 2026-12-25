@@ -62,3 +62,42 @@ def test_el_dictado_propone_el_recordatorio_sin_guardarlo(api, cuenta, monkeypat
 
     propuesto = r["recordatorios"][0]
     assert (propuesto["animal_id"], propuesto["vence"], propuesto["repetir_cantidad"]) == (animal, "2026-12-28", 15)
+
+
+def lista(api, cabeceras):
+    return api.get("/recordatorios", headers=cabeceras).json()
+
+
+def completar(api, cabeceras, ident, completado=True):
+    datos = {"completado": completado, "hoy": "2026-12-24"}
+    return api.patch(f"/recordatorios/{ident}", headers=cabeceras, json=datos)
+
+
+def test_completar_crea_el_siguiente_y_deshacer_lo_quita(api, cuenta):
+    cabeceras = cuenta()[0]
+    animal = vaca(api, cabeceras)
+    ident = crear(api, cabeceras, animal, repetir_cantidad=15, repetir_unidad="dias").json()["id"]
+    for _ in range(2):  # repetir la petición no duplica
+        assert completar(api, cabeceras, ident).json()["animal"] == "Lola · EC-1"
+
+    pendiente, hecho = lista(api, cabeceras)
+    assert (pendiente["completado"], pendiente["vence"], hecho["id"]) == (False, "2027-01-08", ident)
+
+    assert completar(api, cabeceras, ident, False).status_code == 200
+    assert [(r["id"], r["completado"]) for r in lista(api, cabeceras)] == [(ident, False)]
+
+
+def test_no_se_deshace_si_el_siguiente_ya_se_completo(api, cuenta):
+    cabeceras = cuenta()[0]
+    ident = crear(api, cabeceras, vaca(api, cabeceras), repetir_cantidad=1, repetir_unidad="meses").json()["id"]
+    completar(api, cabeceras, ident)
+    completar(api, cabeceras, lista(api, cabeceras)[0]["id"])
+    assert completar(api, cabeceras, ident, False).status_code == 409
+
+
+def test_otra_finca_no_ve_ni_cambia(api, cuenta):
+    cabeceras = cuenta()[0]
+    ident = crear(api, cabeceras, vaca(api, cabeceras)).json()["id"]
+    otra = cuenta()[0]
+    assert lista(api, otra) == []
+    assert completar(api, otra, ident).status_code == 404
