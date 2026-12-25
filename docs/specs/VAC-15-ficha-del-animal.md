@@ -6,7 +6,7 @@
 | Responsable | Julián Guevara |
 | Revisa | David Chalán |
 | Jira | [VAC-15](https://vacapp-uce.atlassian.net/browse/VAC-15) |
-| Requisitos | RF-04, RN-02 |
+| Requisitos | RF-05, RN-02 |
 | Pull requests | Por abrir. Necesita antes el de VAC-14 |
 | Página del expediente | [05 · Arquitectura técnica](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/786433) |
 
@@ -20,6 +20,7 @@ Ver en una sola pantalla todo lo que se sabe de un animal o un lote, sin confund
 |---|---|---|---|
 | 1 | Muestra edad, peso, alimentación, vacunas, vitaminas y tratamientos | `Ficha.test.jsx`, `historial.test.js` y navegador a 390 y 1440 px | La pantalla cumple. Hoy ninguna ruta guarda el peso ni la alimentación: ver Pendiente |
 | 2 | Historial ordenado por fecha desde el nacimiento | `historial.test.js`: de lo más reciente al nacimiento, como en Figma | Cumple |
+| CA-11 | La novedad aparece con su autor y sus fotos | `Ficha.test.jsx` | Cumple |
 | RN-02 | Solo la propia finca y el animal correcto | `test_ficha.py` y `Ficha.test.jsx`: dos Lunas con aretes 031 y 058 no se mezclan; desde otra finca, 404 | Cumple |
 
 ## Qué ve el resto del sistema
@@ -35,6 +36,7 @@ De dónde sale cada dato. No cambia la API:
 |---|---|
 | Nombre, especie, sexo, edad, vacunas, vitaminas y tratamientos | `GET /tratamientos/ficha/{id}` |
 | Observaciones, peso y alimentación | `GET /bitacoras` con el `animal_id` |
+| Fotos | `GET /archivos/{id}`, solo al tocar «Ver fotos», para no gastar datos |
 | Próximo control | `GET /recordatorios`, el pendiente más cercano |
 | Código QR | `GET /animales/{id}/qr`, solo al abrirlo |
 
@@ -50,7 +52,7 @@ De dónde sale cada dato. No cambia la API:
 
 - Se añaden Vitaminas, Peso y Alimentación, que Figma no tiene y el criterio 1 pide.
 - El filtro del historial usa la lista del teléfono en vez de una hoja.
-- No están «Editar» ni «Fotos»: la API aún no permite editar un animal y las fotos son de otra tarea.
+- No están «Editar» ni «Fotos de Mora»: la API aún no permite editar un animal y el historial visual es del análisis de fotos.
 
 ## Pendiente
 
