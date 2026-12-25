@@ -20,8 +20,14 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-2 | [Preparar repositorio, ramas y Docker](VAC-2-repositorio-y-docker.md) | Listo |
 | VAC-4 | [Actualizar el README con la idea nueva de VacApp](VAC-4-readme.md) | Listo |
 | VAC-18 | [Guardar fotos y audios](VAC-18-fotos-y-audios.md) | Listo |
+| VAC-20 | [Grabar un audio y convertirlo en texto](VAC-20-audio-a-texto.md) | Listo |
+| VAC-21 | [Convertir el dictado en novedades por animal](VAC-21-novedades-por-animal.md) | Listo |
+| VAC-22 | [Crear recordatorios desde el audio](VAC-22-crear-recordatorios.md) | Listo |
+| VAC-23 | [Ver la sección de recordatorios](VAC-23-ver-recordatorios.md) | Listo |
+| VAC-42 | [Diagramas UML de casos de uso y actividades](VAC-42-diagramas-uml.md) | Listo |
 | VAC-45 | [Diagramas de sistema y arquitectura (C4)](VAC-45-diagramas-c4.md) | Listo |
 | VAC-46 | [Diagrama de infraestructura en AWS](VAC-46-diagrama-aws.md) | Listo |
+| VAC-47 | [Definir cómo probamos y quién aprueba](VAC-47-proceso-de-qa.md) | Listo |
 | VAC-49 | [Análisis de calidad y seguridad](VAC-49-calidad-y-seguridad.md) | Listo |
 | VAC-51 | [CI en cada pull request](VAC-51-ci-en-cada-pull-request.md) | Listo |
 | VAC-52 | [Crear el entorno de QA en AWS](VAC-52-entorno-qa.md) | Listo |
