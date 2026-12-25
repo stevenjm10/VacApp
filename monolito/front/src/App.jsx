@@ -1,15 +1,48 @@
 import { useEffect, useState } from 'react'
+import Acceso from './Acceso.jsx'
 import Dictado from './Dictado.jsx'
+import RegistroAnimal from './RegistroAnimal.jsx'
 import Recordatorios from './Recordatorios.jsx'
+
+const textoSeguro = (valor) => {
+  const texto = String(valor ?? '')
+  return /^[\p{L}\p{N} .·_-]{0,120}$/u.test(texto) ? texto : ''
+}
+const idSeguro = (valor) => {
+  const texto = String(valor ?? '')
+  return /^[A-Za-z0-9-]{0,64}$/.test(texto) ? texto : ''
+}
 
 export default function App() {
   const [estado, setEstado] = useState('Conectando con la API…')
+  const [sesion, setSesion] = useState(() => JSON.parse(localStorage.getItem('sesion')))
 
   useEffect(() => {
     fetch('/api/health')
       .then((r) => setEstado(r.ok ? 'API conectada' : 'La API respondió con un error'))
       .catch(() => setEstado('No se pudo conectar con la API'))
   }, [])
+
+  function entrar(token, nueva) {
+    // Solo se guarda en el navegador un token con caracteres permitidos y datos de sesión saneados
+    const jwt = typeof token === 'string' && /^[A-Za-z0-9._-]+$/.test(token) ? token : ''
+    if (!jwt) return
+    const limpia = {
+      nombre: textoSeguro(nueva?.nombre),
+      finca_nombre: textoSeguro(nueva?.finca_nombre),
+      finca_id: idSeguro(nueva?.finca_id),
+      usuario_id: idSeguro(nueva?.usuario_id),
+    }
+    localStorage.setItem('token', jwt)
+    localStorage.setItem('sesion', JSON.stringify(limpia))
+    setSesion(limpia)
+  }
+
+  function salir() {
+    localStorage.removeItem('token')
+    localStorage.removeItem('sesion')
+    setSesion(null)
+  }
 
   return (
     <main style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'center', padding: '4rem 1rem' }}>
@@ -18,8 +51,19 @@ export default function App() {
       </h1>
       <p>Seguimiento de los animales de tu hacienda.</p>
       <p role="status">{estado}</p>
-      <Dictado />
-      <Recordatorios />
+      {sesion ? (
+        <>
+          <p>
+            {sesion.nombre} · {sesion.finca_nombre} <button type="button" onClick={salir}>Salir</button>
+          </p>
+          <p>Código para invitar a tu finca: {sesion.finca_id}</p>
+          <RegistroAnimal />
+          <Dictado />
+          <Recordatorios />
+        </>
+      ) : (
+        <Acceso alEntrar={entrar} />
+      )}
     </main>
   )
 }
