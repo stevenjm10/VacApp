@@ -7,7 +7,7 @@
 | Revisa | David Chalán |
 | Jira | [VAC-59](https://vacapp-uce.atlassian.net/browse/VAC-59) |
 | Requisitos | RF-01 a RF-09, RF-11, RF-13, RF-14, RF-16, RNF-09, RNF-10 |
-| Pull requests | [35](https://github.com/stevenjm10/VacApp/pull/35), [38](https://github.com/stevenjm10/VacApp/pull/38) |
+| Pull requests | [35](https://github.com/stevenjm10/VacApp/pull/35), [38](https://github.com/stevenjm10/VacApp/pull/38), [39](https://github.com/stevenjm10/VacApp/pull/39) |
 | Página del expediente | [03 · Requisitos](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/753665) |
 
 ## Para qué
