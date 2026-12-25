@@ -43,6 +43,7 @@ function deTratamiento(t) {
   const frecuencia = t.frecuencia_cantidad && `cada ${t.frecuencia_cantidad} ${UNIDADES[t.frecuencia_unidad] ?? t.frecuencia_unidad}`
   return {
     id: t.id,
+    fotos: t.fotos ?? [],
     dia: t.fecha_inicio,
     registrado: t.fecha,
     categoria: t.tipo in CATEGORIAS ? t.tipo : 'tratamiento', // medicamento y desparasitante
@@ -56,11 +57,12 @@ function deTratamiento(t) {
 function deNovedad(n) {
   return {
     id: n.id,
+    fotos: n.fotos ?? [],
     dia: diaDe(n.fecha),
     registrado: n.fecha,
     categoria: 'observacion',
     titulo: n.nota,
-    detalle: [n.peso_real_kg && kilos(n.peso_real_kg), n.alimentacion && `Alimentación: ${n.alimentacion}`].filter(Boolean).join(' · '),
+    detalle: [n.peso_real_kg && kilos(n.peso_real_kg), n.alimentacion && `Alimentación: ${n.alimentacion}`, n.registrada_por && `Anotó ${n.registrada_por}`].filter(Boolean).join(' · '),
   }
 }
 
@@ -69,7 +71,7 @@ export function armarHistorial({ animal, tratamientos, novedades }) {
   entradas.sort((a, b) => b.dia.localeCompare(a.dia) || new Date(b.registrado) - new Date(a.registrado))
   if (animal.nacimiento) {
     entradas.push({
-      id: 'nacimiento', dia: animal.nacimiento, categoria: 'nacimiento', detalle: '',
+      id: 'nacimiento', dia: animal.nacimiento, categoria: 'nacimiento', detalle: '', fotos: [],
       titulo: `Nacimiento de ${animal.nombre ?? animal.lote ?? animal.arete}`,
     })
   }

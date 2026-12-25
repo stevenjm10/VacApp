@@ -26,6 +26,22 @@
   line-height: 22px;
 }
 
+.entrada img {
+  max-width: 100%;
+  border-radius: 12px;
+}
+
+.entrada-fotos {
+  justify-self: start;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--arcilla);
+  font: 800 16px/20px 'Nunito Variable', system-ui, sans-serif;
+  cursor: pointer;
+}
+
 .entrada-cabecera {
   display: flex;
   align-items: center;

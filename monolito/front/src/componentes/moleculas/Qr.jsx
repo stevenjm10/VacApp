@@ -1,37 +1,16 @@
-import { useEffect, useState } from 'react'
-import { pedirImagen } from '../../api.js'
+import { useImagen } from '../../imagen.js'
 import './Qr.css'
 
 // El QR del animal, para descargarlo o imprimirlo y pegarlo en el arete (VAC-12)
 export default function Qr({ animal }) {
-  const [imagen, setImagen] = useState('')
-  const [error, setError] = useState('')
-  const [intento, setIntento] = useState(0)
+  const { imagen, error, reintentar } = useImagen(`/api/animales/${encodeURIComponent(animal.id)}/qr`)
   const nombre = [animal.arete ?? animal.lote, animal.nombre].filter(Boolean).join(' · ')
-
-  useEffect(() => {
-    let direccion = ''
-    let vigente = true // si cambia el animal, la respuesta anterior ya no sirve
-    setImagen('')
-    setError('')
-    pedirImagen(`/api/animales/${encodeURIComponent(animal.id)}/qr`)
-      .then((archivo) => {
-        if (!vigente) return
-        direccion = URL.createObjectURL(archivo)
-        setImagen(direccion)
-      })
-      .catch((fallo) => vigente && setError(fallo.message))
-    return () => {
-      vigente = false
-      if (direccion) URL.revokeObjectURL(direccion)
-    }
-  }, [animal.id, intento])
 
   if (error) {
     return (
       <div className="qr">
         <p role="alert">{error}</p>
-        <button type="button" className="boton boton-borde" onClick={() => setIntento(intento + 1)}>Intentar otra vez</button>
+        <button type="button" className="boton boton-borde" onClick={reintentar}>Intentar otra vez</button>
       </div>
     )
   }
