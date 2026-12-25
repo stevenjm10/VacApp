@@ -58,7 +58,7 @@ export default function Inventario({ finca }) {
     if (buscado) return [animal.arete, animal.nombre, animal.lote].some((dato) => simple(dato).includes(buscado))
     return animal.arete || especie // sin filtros, los lotes tienen su pestaña
   })
-  const titulo = verLotes ? 'Lotes' : especie ? mayuscula(especieDe(especie).varios) : 'Animales'
+  const titulo = especie ? mayuscula(especieDe(especie).varios) : 'Animales'
 
   function contenido() {
     if (error) {
