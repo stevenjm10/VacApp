@@ -6,7 +6,7 @@
 | Responsable | Julián Guevara |
 | Revisa | David Chalán |
 | Jira | [VAC-15](https://vacapp-uce.atlassian.net/browse/VAC-15) |
-| Requisitos | RF-05, RN-02 |
+| Requisitos | RF-03, RF-05, RN-02 |
 | Pull requests | Por abrir. Necesita antes el de VAC-14 |
 | Página del expediente | [05 · Arquitectura técnica](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/786433) |
 
@@ -21,6 +21,7 @@ Ver en una sola pantalla todo lo que se sabe de un animal o un lote, sin confund
 | 1 | Muestra edad, peso, alimentación, vacunas, vitaminas y tratamientos | `Ficha.test.jsx`, `historial.test.jsx` y navegador a 390 y 1440 px | La pantalla cumple. Hoy ninguna ruta guarda el peso ni la alimentación: ver Pendiente |
 | 2 | Historial ordenado por fecha desde el nacimiento | `historial.test.jsx`: de lo más reciente al nacimiento, como en Figma | Cumple |
 | CA-11 | La novedad aparece con su autor y sus fotos | `Ficha.test.jsx` | Cumple |
+| RF-03 | El QR se ve, se descarga y se imprime desde la ficha | Navegador a 390 y 1440 px, con un animal de 46 registros y con un lote: el archivo es el mismo que da la API, y el PDF tiene una sola hoja en A4, carta y horizontal | Cumple. Falta imprimirlo en papel y leerlo con un teléfono |
 | RN-02 | Solo la propia finca y el animal correcto | `test_ficha.py` y `Ficha.test.jsx`: dos Lunas con aretes 031 y 058 no se mezclan; desde otra finca, 404 | Cumple |
 
 ## Qué ve el resto del sistema
@@ -51,6 +52,7 @@ De dónde sale cada dato. No cambia la API:
 ## Diferencias con Figma
 
 - Se añaden Vitaminas, Peso y Alimentación, que Figma no tiene y el criterio 1 pide.
+- El código QR se abre dentro de la ficha. Figma no tiene esa pantalla: se usan piezas del sistema de diseño hasta que el equipo decida.
 - El filtro del historial usa la lista del teléfono en vez de una hoja.
 - No están «Editar» ni «Fotos de Mora»: la API aún no permite editar un animal y el historial visual es del análisis de fotos.
 
