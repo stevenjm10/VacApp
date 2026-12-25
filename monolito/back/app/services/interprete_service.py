@@ -84,5 +84,5 @@ def candidatos(mencion: str, animales: list[dict]) -> tuple[str | None, list[dic
     buscado = _simple(mencion)
     iguales = [a for a in animales if buscado and buscado in (_simple(a["nombre"]), _simple(a["arete"]), _simple(a["lote"]))]
     if len(iguales) == 1:
-        return iguales[0]["id"], iguales
+        return iguales[0]["id"], animales  # todos: la persona puede corregir a la IA
     return None, iguales or animales
