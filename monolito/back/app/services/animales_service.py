@@ -1,8 +1,10 @@
 from datetime import date, datetime
+from io import BytesIO
 from typing import Literal
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, HTTPException
+import segno
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
@@ -72,3 +74,22 @@ def inventario(sesion: Sesion, especie: Especie | None = None) -> list[AnimalReg
             params.append(especie)
         cur.execute(sql + " ORDER BY creado_en", params)
         return cur.fetchall()
+
+
+@router.get(
+    "/{animal_id}/qr",
+    response_class=Response,
+    responses=errores(401, 404, 422)
+    | {200: {"content": {"image/png": {"schema": {"type": "string", "format": "binary"}}}}},
+)
+def imagen_qr(animal_id: UUID, sesion: Sesion):
+    """El QR para imprimir y pegar en el arete. Solo lleva el código al azar del animal (RN-04)."""
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT qr FROM animales WHERE id = %s AND finca_id = %s", (animal_id, sesion.finca_id))
+        animal = cur.fetchone()
+    if not animal:
+        raise HTTPException(404, "Animal no encontrado")
+    imagen = BytesIO()
+    # Corrección «q»: se lee aunque el arete se ensucie o se raye hasta en una cuarta parte
+    segno.make_qr(animal["qr"], error="q").save(imagen, kind="png", scale=20, border=4)
+    return Response(imagen.getvalue(), media_type="image/png", headers={"Cache-Control": "no-store"})

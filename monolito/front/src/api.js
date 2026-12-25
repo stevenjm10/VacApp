@@ -1,4 +1,4 @@
-export async function pedir(ruta, cuerpo, tipo = 'application/json', metodo = 'POST') {
+async function enviar(ruta, cuerpo, tipo, metodo) {
   let respuesta
   try {
     respuesta = await fetch(ruta, {
@@ -9,9 +9,20 @@ export async function pedir(ruta, cuerpo, tipo = 'application/json', metodo = 'P
   } catch {
     throw new Error('No hay conexión. Revisa tu internet e inténtalo otra vez.')
   }
+  if (respuesta.ok) return respuesta
   const datos = await respuesta.json().catch(() => ({})) // un fallo del servidor puede no venir en JSON
-  if (!respuesta.ok) throw new Error(datos.mensaje ?? 'El servidor tuvo un problema. Inténtalo otra vez.')
-  return datos
+  throw new Error(datos.mensaje ?? 'El servidor tuvo un problema. Inténtalo otra vez.')
+}
+
+export async function pedir(ruta, cuerpo, tipo = 'application/json', metodo = 'POST') {
+  const respuesta = await enviar(ruta, cuerpo, tipo, metodo)
+  return respuesta.json().catch(() => ({}))
+}
+
+// Una imagen protegida: <img src> no envía la sesión, por eso se pide aparte
+export async function pedirImagen(ruta) {
+  const respuesta = await enviar(ruta, undefined, 'application/json', 'GET')
+  return respuesta.blob()
 }
 
 // AAAA-MM-DD en la hora del teléfono
