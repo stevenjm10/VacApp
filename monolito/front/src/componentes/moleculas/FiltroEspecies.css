@@ -53,6 +53,7 @@
 
 @media (min-width: 1024px) {
   .filtro-especies {
+    flex-wrap: nowrap;
     gap: 8px;
   }
 
