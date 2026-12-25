@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Dictado from './Dictado.jsx'
+import Recordatorios from './Recordatorios.jsx'
 
 export default function App() {
   const [estado, setEstado] = useState('Conectando con la API…')
@@ -18,6 +19,7 @@ export default function App() {
       <p>Seguimiento de los animales de tu hacienda.</p>
       <p role="status">{estado}</p>
       <Dictado />
+      <Recordatorios />
     </main>
   )
 }
