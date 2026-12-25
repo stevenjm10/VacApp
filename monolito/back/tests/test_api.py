@@ -68,7 +68,7 @@ def test_tratamiento_con_datos_que_no_cuadran(api, ana, vaca, cambio):
 
 def test_reintentar_no_duplica_ni_muestra_lo_de_otra_persona(api, subir, cuenta, ana, vaca):
     otra, _ = cuenta()
-    suya = api.post("/animales", headers=otra, json={"especie": "bovino", "lote": "L1"}).json()["id"]
+    suya = api.post("/animales", headers=otra, json={"especie": "bovino", "lote": "L1", "cantidad": 5}).json()["id"]
     clave = {"clave_idempotencia": str(uuid4())}
     casos = {
         "/bitacoras": {"nota": "Una vez"},
