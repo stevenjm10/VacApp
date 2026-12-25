@@ -105,7 +105,7 @@ export default function Borrador({ novedad }) {
       </label>
       <label>
         Foto {aplicacion ? 'del envase' : 'del animal'}
-        <input type="file" accept="image/*" capture="environment" onChange={seleccionarFoto} disabled={subiendoFoto} />
+        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={seleccionarFoto} disabled={subiendoFoto} />
       </label>
       {subiendoFoto && <p>Subiendo foto…</p>}
       {datos.fotos.length > 0 && <p>Foto adjuntada ({datos.fotos.length})</p>}
