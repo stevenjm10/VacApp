@@ -58,7 +58,7 @@ Si algo falla:
 ## Pendiente
 
 - Probar con un arete impreso y un teléfono real en QA. La cámara necesita HTTPS.
-- Figma entra al escáner desde Control visual, que aún no existe. Por eso el botón está en Animales.
+- El botón está en Animales, como en Figma ([celular](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=628-6040), [computadora](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=629-5918)). Falta en Figma el aviso de cámara ocupada por otra aplicación.
 - El QR lleva solo el código: la cámara del teléfono, fuera de VacApp, muestra un texto y no abre la app.
 
 ## Fuera de esta tarea
