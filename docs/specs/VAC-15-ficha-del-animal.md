@@ -18,8 +18,8 @@ Ver en una sola pantalla todo lo que se sabe de un animal o un lote, sin confund
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Muestra edad, peso, alimentación, vacunas, vitaminas y tratamientos | `Ficha.test.jsx`, `historial.test.js` y navegador a 390 y 1440 px | La pantalla cumple. Hoy ninguna ruta guarda el peso ni la alimentación: ver Pendiente |
-| 2 | Historial ordenado por fecha desde el nacimiento | `historial.test.js`: de lo más reciente al nacimiento, como en Figma | Cumple |
+| 1 | Muestra edad, peso, alimentación, vacunas, vitaminas y tratamientos | `Ficha.test.jsx`, `historial.test.jsx` y navegador a 390 y 1440 px | La pantalla cumple. Hoy ninguna ruta guarda el peso ni la alimentación: ver Pendiente |
+| 2 | Historial ordenado por fecha desde el nacimiento | `historial.test.jsx`: de lo más reciente al nacimiento, como en Figma | Cumple |
 | CA-11 | La novedad aparece con su autor y sus fotos | `Ficha.test.jsx` | Cumple |
 | RN-02 | Solo la propia finca y el animal correcto | `test_ficha.py` y `Ficha.test.jsx`: dos Lunas con aretes 031 y 058 no se mezclan; desde otra finca, 404 | Cumple |
 
