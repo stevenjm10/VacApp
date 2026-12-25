@@ -3,6 +3,15 @@ import Acceso from './Acceso.jsx'
 import Dictado from './Dictado.jsx'
 import RegistroAnimal from './RegistroAnimal.jsx'
 
+const textoSeguro = (valor) => {
+  const texto = String(valor ?? '')
+  return /^[\p{L}\p{N} .·_-]{0,120}$/u.test(texto) ? texto : ''
+}
+const idSeguro = (valor) => {
+  const texto = String(valor ?? '')
+  return /^[A-Za-z0-9-]{0,64}$/.test(texto) ? texto : ''
+}
+
 export default function App() {
   const [estado, setEstado] = useState('Conectando con la API…')
   const [sesion, setSesion] = useState(() => JSON.parse(localStorage.getItem('sesion')))
@@ -18,10 +27,10 @@ export default function App() {
     const jwt = typeof token === 'string' && /^[A-Za-z0-9._-]+$/.test(token) ? token : ''
     if (!jwt) return
     const limpia = {
-      nombre: String(nueva?.nombre ?? '').replace(/[<>"\\]/g, ''),
-      finca_nombre: String(nueva?.finca_nombre ?? '').replace(/[<>"\\]/g, ''),
-      finca_id: String(nueva?.finca_id ?? '').replace(/[<>"\\]/g, ''),
-      usuario_id: String(nueva?.usuario_id ?? '').replace(/[<>"\\]/g, ''),
+      nombre: textoSeguro(nueva?.nombre),
+      finca_nombre: textoSeguro(nueva?.finca_nombre),
+      finca_id: idSeguro(nueva?.finca_id),
+      usuario_id: idSeguro(nueva?.usuario_id),
     }
     localStorage.setItem('token', jwt)
     localStorage.setItem('sesion', JSON.stringify(limpia))
