@@ -79,6 +79,7 @@ export default function App() {
       ) : (
         <>
           {vencida && <p role="alert">Tu sesión venció. Entra otra vez para abrir la ficha.</p>}
+          {!vencida && QR.test(ruta) && <p>Ingresa para ver la ficha. Se abrirá el animal que escaneaste.</p>}
           <Acceso alEntrar={entrar} />
         </>
       )}

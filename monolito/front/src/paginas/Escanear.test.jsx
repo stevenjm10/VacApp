@@ -64,6 +64,7 @@ test('sin sesión primero pide entrar y después abre la ficha', async () => {
   localStorage.clear()
   abrir(`/qr/${CODIGO}`)
   expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy()
+  expect(screen.getByText(/Se abrirá el animal que escaneaste/)).toBeTruthy()
   expect(pedidas()).toEqual([])
   fireEvent.change(screen.getByLabelText(/Correo o teléfono/), { target: { value: 'ana@ejemplo.com' } })
   fireEvent.change(screen.getByLabelText(/Contraseña/), { target: { value: 'solo-prueba' } })

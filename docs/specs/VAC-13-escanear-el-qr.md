@@ -55,10 +55,20 @@ Si algo falla:
 - Un QR que no es de VacApp, como la clave de un wifi, no se envía al servidor ni queda en la dirección.
 - La imagen de la cámara no sale del teléfono.
 
+## Pantallas en Figma
+
+| Estado | Celular | Computadora |
+|---|---|---|
+| Cámara | [Ver](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=628-6040) | [Ver](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=629-5918) |
+| Cámara ocupada | [Ver](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=653-13616) | [Ver](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=654-13384) |
+| Ingresar para ver la ficha escaneada | [Ver](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=654-6502) | [Ver](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=654-13406) |
+| Ficha cargando | [Ver](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=340-5429) | [Ver](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=654-13241) |
+
+La app muestra el mismo aviso al ingresar, pero su pantalla de acceso aún no tiene el diseño de Figma: es de VAC-1.
+
 ## Pendiente
 
 - Probar con un arete impreso y un teléfono real en QA. La cámara necesita HTTPS.
-- El botón está en Animales, como en Figma ([celular](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=628-6040), [computadora](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp?node-id=629-5918)). Falta en Figma el aviso de cámara ocupada por otra aplicación.
 - El QR lleva solo el código: la cámara del teléfono, fuera de VacApp, muestra un texto y no abre la app.
 
 ## Fuera de esta tarea
