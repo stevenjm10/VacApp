@@ -1,4 +1,4 @@
-// Los cuatro símbolos de RF-02
+// Los cuatro símbolos de RF-04
 export const ESPECIES = [
   { id: 'bovino', uno: 'bovino', varios: 'bovinos' },
   { id: 'ovino', uno: 'ovino', varios: 'ovinos' },
