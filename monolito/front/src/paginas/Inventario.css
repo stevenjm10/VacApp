@@ -93,8 +93,15 @@
   }
 
   .inventario-filtros {
-    grid-template-columns: minmax(280px, 476px) auto;
+    display: flex;
+    flex-wrap: wrap; /* si no caben juntos, los símbolos bajan a otra fila */
+    align-items: center;
     justify-content: space-between;
+  }
+
+  .inventario-filtros > :first-child {
+    flex: 1 1 280px;
+    max-width: 476px;
   }
 
   .inventario-total {
