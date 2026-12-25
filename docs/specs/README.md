@@ -21,6 +21,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-4 | [Actualizar el README con la idea nueva de VacApp](VAC-4-readme.md) | Listo |
 | VAC-12 | [Crear el código QR de cada animal](VAC-12-qr-por-animal.md) | En curso |
 | VAC-14 | [Lista de animales con símbolos por especie](VAC-14-inventario-por-especie.md) | En curso |
+| VAC-15 | [Ficha de cada animal con su historial](VAC-15-ficha-del-animal.md) | En curso |
 | VAC-18 | [Guardar fotos y audios](VAC-18-fotos-y-audios.md) | Listo |
 | VAC-45 | [Diagramas de sistema y arquitectura (C4)](VAC-45-diagramas-c4.md) | Listo |
 | VAC-46 | [Diagrama de infraestructura en AWS](VAC-46-diagrama-aws.md) | Listo |

@@ -1,0 +1,62 @@
+# VAC-15 · Ficha de cada animal con su historial
+
+| Campo | Valor |
+|---|---|
+| Estado | En curso |
+| Responsable | Julián Guevara |
+| Revisa | David Chalán |
+| Jira | [VAC-15](https://vacapp-uce.atlassian.net/browse/VAC-15) |
+| Requisitos | RF-04, RN-02 |
+| Pull requests | Por abrir. Necesita antes el de VAC-14 |
+| Página del expediente | [05 · Arquitectura técnica](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/786433) |
+
+## Para qué
+
+Ver en una sola pantalla todo lo que se sabe de un animal o un lote, sin confundirlo con otro del mismo nombre.
+
+## Criterios y comprobación
+
+| N.º | Criterio | Cómo se comprobó | Resultado |
+|---|---|---|---|
+| 1 | Muestra edad, peso, alimentación, vacunas, vitaminas y tratamientos | `Ficha.test.jsx`, `historial.test.js` y navegador a 390 y 1440 px | La pantalla cumple. Hoy ninguna ruta guarda el peso ni la alimentación: ver Pendiente |
+| 2 | Historial ordenado por fecha desde el nacimiento | `historial.test.js`: de lo más reciente al nacimiento, como en Figma | Cumple |
+| RN-02 | Solo la propia finca y el animal correcto | `test_ficha.py` y `Ficha.test.jsx`: dos Lunas con aretes 031 y 058 no se mezclan; desde otra finca, 404 | Cumple |
+
+## Qué ve el resto del sistema
+
+| Pieza | Qué ofrece |
+|---|---|
+| `/animales/{id}` | La ficha. Se abre desde el inventario o con su dirección |
+| [historial.js](../../monolito/front/src/historial.js) | Edad, próximo control e historial ya ordenado, sin depender de la pantalla |
+
+De dónde sale cada dato. No cambia la API:
+
+| Dato | Ruta |
+|---|---|
+| Nombre, especie, sexo, edad, vacunas, vitaminas y tratamientos | `GET /tratamientos/ficha/{id}` |
+| Observaciones, peso y alimentación | `GET /bitacoras` con el `animal_id` |
+| Próximo control | `GET /recordatorios`, el pendiente más cercano |
+| Código QR | `GET /animales/{id}/qr`, solo al abrirlo |
+
+## Cómo está hecho
+
+- El animal se busca siempre por su id, nunca por su nombre.
+- Si falla la ficha o la bitácora se muestra el error, no un historial a medias. Si fallan los recordatorios, solo se avisa de eso.
+- Un animal de otra finca y uno que no existe dan el mismo aviso.
+- La bitácora guarda la fecha escrita a mano como medianoche UTC. En Ecuador sería el día anterior, así que se lee solo la fecha.
+- Volver conserva los filtros del inventario.
+
+## Diferencias con Figma
+
+- Se añaden Vitaminas, Peso y Alimentación, que Figma no tiene y el criterio 1 pide.
+- El filtro del historial usa la lista del teléfono en vez de una hoja.
+- No están «Editar» ni «Fotos»: la API aún no permite editar un animal y las fotos son de otra tarea.
+
+## Pendiente
+
+- Guardar peso y alimentación. La base tiene las columnas, pero `POST /bitacoras` no las recibe. Esa ruta cambia en el [PR 25](https://github.com/stevenjm10/VacApp/pull/25) (VAC-16).
+- Confirmar con el equipo el orden del historial: el criterio también se puede leer como «empezando por el nacimiento».
+
+## Fuera de esta tarea
+
+- Dictar desde la ficha con el animal ya elegido. Por ahora el botón lleva al dictado de Inicio.

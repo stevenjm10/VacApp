@@ -59,5 +59,5 @@ No cambia la API: usa `GET /animales` y `GET /recordatorios`, que ya devuelven s
 
 ## Fuera de esta tarea
 
-- Abrir la ficha al tocar un animal (VAC-15).
+- La ficha que se abre al tocar un animal (VAC-15).
 - El aspecto de las pantallas de VAC-1, VAC-11, VAC-21 y VAC-23.
