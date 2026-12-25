@@ -36,7 +36,9 @@ def test_cada_animal_tiene_su_qr_y_solo_lleva_el_codigo(api, cuenta, codigos):
 def test_el_qr_no_cambia_al_volver_a_pedirlo(api, cuenta):
     ana, _ = cuenta()
     ruta = f"/animales/{registrar(api, ana, arete='1')['id']}/qr"
-    assert api.get(ruta, headers=ana).content == api.get(ruta, headers=ana).content
+    primera, segunda = (api.get(ruta, headers=ana) for _ in range(2))
+    assert primera.status_code == segunda.status_code == 200  # dos errores iguales no cuentan
+    assert segunda.content == primera.content
 
 
 def test_sin_sesion_o_desde_otra_finca_no_se_ve(api, cuenta):
