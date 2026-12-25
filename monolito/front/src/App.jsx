@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Acceso from './Acceso.jsx'
 import Dictado from './Dictado.jsx'
 import RegistroAnimal from './RegistroAnimal.jsx'
+import Recordatorios from './Recordatorios.jsx'
 
 const textoSeguro = (valor) => {
   const texto = String(valor ?? '')
@@ -58,6 +59,7 @@ export default function App() {
           <p>Código para invitar a tu finca: {sesion.finca_id}</p>
           <RegistroAnimal />
           <Dictado />
+          <Recordatorios />
         </>
       ) : (
         <Acceso alEntrar={entrar} />

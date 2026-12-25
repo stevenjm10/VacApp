@@ -1151,6 +1151,45 @@
       }
     },
     "/recordatorios": {
+      "get": {
+        "tags": [
+          "recordatorios"
+        ],
+        "summary": "Listar Recordatorios",
+        "description": "Los pendientes de la finca y los últimos 10 completados, por si hay que deshacer.",
+        "operationId": "listar_recordatorios",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EnLista"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Recordatorios"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
       "post": {
         "tags": [
           "recordatorios"
@@ -1184,6 +1223,81 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "patch": {
+        "tags": [
+          "recordatorios"
+        ],
+        "summary": "Cambiar Recordatorio",
+        "description": "Completa o deshace. Completar uno repetitivo crea el siguiente (RN-09).",
+        "operationId": "cambiar_recordatorio",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Cambio"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnLista"
                 }
               }
             }
@@ -1952,6 +2066,38 @@
         "title": "Borrador",
         "description": "Los datos de POST /tratamientos; vacío lo que no se entendió."
       },
+      "Cambio": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "completado": {
+            "type": "boolean",
+            "title": "Completado"
+          },
+          "hoy": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hoy",
+            "description": "Fecha del teléfono al completar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "completado"
+        ],
+        "title": "Cambio"
+      },
       "Candidato": {
         "properties": {
           "id": {
@@ -2228,6 +2374,88 @@
           "creado_en"
         ],
         "title": "DictadoGuardado"
+      },
+      "EnLista": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "VACUNA",
+              "DESPARASITANTE",
+              "REFUERZO",
+              "OTRO"
+            ],
+            "title": "Tipo"
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Descripcion"
+          },
+          "vence": {
+            "type": "string",
+            "format": "date",
+            "title": "Vence"
+          },
+          "repetir_cantidad": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repetir Cantidad"
+          },
+          "repetir_unidad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dias",
+                  "semanas",
+                  "meses"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repetir Unidad"
+          },
+          "completado": {
+            "type": "boolean",
+            "title": "Completado"
+          },
+          "animal": {
+            "type": "string",
+            "title": "Animal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "animal_id",
+          "tipo",
+          "descripcion",
+          "vence",
+          "completado",
+          "animal"
+        ],
+        "title": "EnLista"
       },
       "Error": {
         "properties": {
