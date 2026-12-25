@@ -28,6 +28,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-53 | [Desplegar automáticamente en QA](VAC-53-despliegue-automatico.md) | En curso |
 | VAC-55 | [Crear producción y publicar desde main](VAC-55-produccion.md) | Por hacer. Vence el 27/12/2026 |
 | VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En curso |
+| VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | En curso |
 | VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
 
 Las del sprint 1 se escribieron al final, a partir del código y de las pruebas hechas. Las demás tareas las
