@@ -63,7 +63,7 @@ export default function RegistroAnimal() {
       <label>Fecha de nacimiento <input name="nacimiento" type="date" max={hoy()} /></label>
       {error && <p role="alert">{error}</p>}
       {mensaje && <p role="status">{mensaje}</p>}
-      <button disabled={enviando}>Registrar</button>
+      <button type="submit" disabled={enviando}>Registrar</button>
     </form>
   )
 }

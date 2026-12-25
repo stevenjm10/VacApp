@@ -14,9 +14,18 @@ export default function App() {
   }, [])
 
   function entrar(token, nueva) {
-    localStorage.setItem('token', token)
-    localStorage.setItem('sesion', JSON.stringify(nueva))
-    setSesion(nueva)
+    // Solo se guarda en el navegador un token con caracteres permitidos y datos de sesión saneados
+    const jwt = typeof token === 'string' && /^[A-Za-z0-9._-]+$/.test(token) ? token : ''
+    if (!jwt) return
+    const limpia = {
+      nombre: String(nueva?.nombre ?? '').replace(/[<>"\\]/g, ''),
+      finca_nombre: String(nueva?.finca_nombre ?? '').replace(/[<>"\\]/g, ''),
+      finca_id: String(nueva?.finca_id ?? '').replace(/[<>"\\]/g, ''),
+      usuario_id: String(nueva?.usuario_id ?? '').replace(/[<>"\\]/g, ''),
+    }
+    localStorage.setItem('token', jwt)
+    localStorage.setItem('sesion', JSON.stringify(limpia))
+    setSesion(limpia)
   }
 
   function salir() {

@@ -49,7 +49,7 @@ export default function Acceso({ alEntrar }) {
         />
       </label>
       {error && <p role="alert">{error}</p>}
-      <button disabled={enviando}>{modo === 'entrar' ? 'Entrar' : 'Crear cuenta'}</button>
+      <button type="submit" disabled={enviando}>{modo === 'entrar' ? 'Entrar' : 'Crear cuenta'}</button>
     </form>
   )
 }

@@ -131,7 +131,7 @@ class AuthService:
             raise AuthError("El nombre es obligatorio.")
         if not correo_norm and not telefono_norm:
             raise AuthError("Debes ingresar correo o telefono.")
-        if correo_norm and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", correo_norm):
+        if correo_norm and not re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", correo_norm):
             raise AuthError("El correo no es valido.")
 
         if correo_norm and self.repo.get_usuario_by_correo(correo_norm):
