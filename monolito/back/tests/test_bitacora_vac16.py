@@ -106,6 +106,26 @@ def test_bitacora_puede_nacer_de_un_dictado_de_voz(api, subir, cuenta):
     assert api.get("/bitacoras", headers=ana, params=PERIODO).json()[0]["dictado_id"] == dictado
 
 
+def test_guarda_peso_y_alimentacion(api, subir, cuenta):
+    ana, _ = cuenta()
+    vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "arete": "EC-16"}).json()["id"]
+    foto = subir(ana, FOTO).json()["id"]
+    assert api.post("/bitacoras", headers=ana, json={
+        "animal_id": vaca, "nota": "Peso", "peso_real_kg": 0, "fotos": [foto],
+    }).status_code == 422
+
+    r = api.post("/bitacoras", headers=ana, json={
+        "animal_id": vaca, "nota": "Peso y comida", "peso_real_kg": 430.5,
+        "alimentacion": "  2 kg de heno y 1 kg de concentrado  ", "fotos": [foto],
+    })
+    assert r.status_code == 200, r.text
+    assert float(r.json()["peso_real_kg"]) == 430.5
+    assert r.json()["alimentacion"] == "2 kg de heno y 1 kg de concentrado"
+    guardada = api.get("/bitacoras", headers=ana, params=PERIODO).json()[0]
+    assert float(guardada["peso_real_kg"]) == 430.5
+    assert guardada["alimentacion"] == "2 kg de heno y 1 kg de concentrado"
+
+
 def test_solo_se_ve_la_bitacora_de_la_propia_finca(api, cuenta):
     ana, _ = cuenta()
     vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "arete": "EC-16"}).json()["id"]

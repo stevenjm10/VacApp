@@ -19,6 +19,8 @@ class Bitacora(BaseModel):
     dictado_id: UUID | None = None  # si la nota nace de un dictado de voz (VAC-16)
     fecha: date | None = None     # vacío = hoy
     nota: str
+    peso_real_kg: float | None = Field(None, gt=0, description="Peso real medido en kilogramos")
+    alimentacion: str | None = Field(None, description="Qué comió y cuánto")
     fotos: list[UUID] = Field([], max_length=10)  # los id que devuelve POST /archivos
     motivo_sin_foto: str | None = None  # si no hay foto: por qué falta y queda pendiente (RN-05)
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
@@ -88,13 +90,16 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
                 raise HTTPException(404, "Dictado no encontrado")
         exigir_archivos(cur, "FOTO", fotos, sesion)
         origen = "DICTADO_VOZ" if b.dictado_id else "MANUAL"
+        alimentacion = (b.alimentacion or "").strip() or None
         cur.execute(
-            """INSERT INTO novedades (usuario_id, animal_id, dictado_id, origen, fecha, nota, clave_idempotencia, motivo_sin_foto)
-               VALUES (%s, %s, %s, %s, COALESCE(%s::date, now()), %s, %s, %s)
+            """INSERT INTO novedades (usuario_id, animal_id, dictado_id, origen, fecha, nota, peso_real_kg,
+                                      alimentacion, clave_idempotencia, motivo_sin_foto)
+               VALUES (%s, %s, %s, %s, COALESCE(%s::date, now()), %s, %s, %s, %s, %s)
                ON CONFLICT (clave_idempotencia) DO UPDATE SET clave_idempotencia = EXCLUDED.clave_idempotencia
                    WHERE novedades.usuario_id = EXCLUDED.usuario_id
                RETURNING *""",
-            (sesion.usuario_id, b.animal_id, b.dictado_id, origen, b.fecha, nota, b.clave_idempotencia, motivo),
+            (sesion.usuario_id, b.animal_id, b.dictado_id, origen, b.fecha, nota, b.peso_real_kg,
+             alimentacion, b.clave_idempotencia, motivo),
         )
         novedad = cur.fetchone()
         if not novedad:

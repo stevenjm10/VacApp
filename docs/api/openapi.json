@@ -1876,6 +1876,31 @@
             "type": "string",
             "title": "Nota"
           },
+          "peso_real_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peso Real Kg",
+            "description": "Peso real medido en kilogramos"
+          },
+          "alimentacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alimentacion",
+            "description": "Qué comió y cuánto"
+          },
           "fotos": {
             "items": {
               "type": "string",
