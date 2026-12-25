@@ -18,7 +18,7 @@ Apuntar la cámara al arete y abrir la ficha de ese animal, sin escribir ni conf
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | La cámara lee el QR y abre la ficha correcta | `test_qr.py`, `lector.test.js` y `Escanear.test.jsx`. En el navegador, con una cámara simulada que mostraba el QR girado de una de las dos Lunas, abrió la del arete 058 | Cumple con cámara simulada. Falta un teléfono real |
+| 1 | La cámara lee el QR y abre la ficha correcta | `test_qr.py`, `lector.test.jsx` y `Escanear.test.jsx`. En el navegador, con una cámara simulada que mostraba el QR girado de una de las dos Lunas, abrió la del arete 058 | Cumple con cámara simulada. Falta un teléfono real |
 | 2 | Si no hay sesión, primero pide entrar | `Escanear.test.jsx`: sin sesión y con la sesión vencida, entra y abre la misma ficha | Cumple |
 | 3 | Un QR desconocido muestra un aviso claro | `test_qr.py`: el desconocido y el de otra finca responden igual. En el navegador, «No conocemos este código» | Cumple |
 
