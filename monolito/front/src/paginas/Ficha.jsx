@@ -93,7 +93,7 @@ export default function Ficha({ id }) {
           </Enlace>
         )}
         {control === null && <p className="ficha-nota">No pudimos cargar el próximo control.</p>}
-        <CodigoQr animal={animal} nombre={nombre} />
+        <CodigoQr animal={animal} />
       </aside>
       <Historial key={id} entradas={historial} esLote={Boolean(animal.lote)} sinNacimiento={!animal.nacimiento} />
     </main>
@@ -132,13 +132,13 @@ function Resumen({ datos: { animal, ...datos }, historial }) {
   )
 }
 
-function CodigoQr({ animal, nombre }) {
+function CodigoQr({ animal }) {
   const [abierto, setAbierto] = useState(false)
   return (
     <section className="ficha-qr">
       <button type="button" className="ficha-tarjeta" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
         <span className="ficha-icono"><Icono nombre="codigoqr" /></span>
-        <span><strong>Código QR de {nombre}</strong><span>Ver, descargar o imprimir</span></span>
+        <span><strong>Ver QR</strong><span>Descargar o imprimir</span></span>
         <Icono nombre="avanzar" tamano={22} />
       </button>
       {abierto && <Qr animal={animal} />}

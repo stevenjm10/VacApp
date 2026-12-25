@@ -120,7 +120,7 @@ test('el código QR se pide solo al abrirlo', async () => {
   URL.createObjectURL = () => 'blob:qr'
   URL.revokeObjectURL = () => {}
   abrir('uno')
-  const boton = await screen.findByText('Código QR de Luna')
+  const boton = await screen.findByText('Ver QR')
   expect(fetch).not.toHaveBeenCalledWith('/api/animales/uno/qr', expect.anything())
   fireEvent.click(boton)
   expect(await screen.findByAltText('Código QR de 031 · Luna')).toBeTruthy()
