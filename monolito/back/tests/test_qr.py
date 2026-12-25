@@ -48,3 +48,28 @@ def test_sin_sesion_o_desde_otra_finca_no_se_ve(api, cuenta):
     assert ajeno.status_code == inexistente.status_code == 404
     assert ajeno.json() == inexistente.json()  # la respuesta no revela que existe
     assert api.get("/animales/no-es-un-id/qr", headers=ana).status_code == 422
+
+
+def test_escanear_encuentra_al_animal_correcto_aunque_se_llamen_igual(api, cuenta):
+    ana, _ = cuenta()
+    for animal in [registrar(api, ana, arete=arete, nombre="Luna") for arete in ("031", "058")]:
+        r = api.get(f"/qr/{animal['qr']}", headers=ana)
+        assert (r.status_code, r.json()) == (200, animal)
+
+
+def test_un_codigo_desconocido_y_uno_de_otra_finca_responden_igual(api, cuenta):
+    ana, _ = cuenta()
+    otra, _ = cuenta()
+    animal = registrar(api, ana, arete="1", nombre="Mora")
+    ajeno, desconocido = api.get(f"/qr/{animal['qr']}", headers=otra), api.get(f"/qr/{uuid4()}", headers=otra)
+    assert ajeno.status_code == desconocido.status_code == 404
+    assert ajeno.json() == desconocido.json()
+    assert api.get(f"/qr/{animal['id']}", headers=ana).status_code == 404  # el id no sirve como código
+    assert api.get("/qr/otra-cosa", headers=ana).status_code == 422
+
+
+def test_sin_sesion_el_codigo_no_muestra_nada(api, cuenta):
+    ana, _ = cuenta()
+    r = api.get(f"/qr/{registrar(api, ana, arete='1', nombre='Mora')['qr']}")
+    assert r.status_code == 401
+    assert "Mora" not in r.text
