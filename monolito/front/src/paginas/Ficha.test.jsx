@@ -16,7 +16,7 @@ const FICHAS = {
   dos: { animal: luna('dos', '058'), tratamientos: [] },
   lote: { animal: luna('lote', null, { nombre: null, sexo: null, lote: 'Lote Alto', cantidad: 18, especie: 'avicola' }), tratamientos: [] },
 }
-const NOVEDADES = { uno: [{ id: 'n1', nota: 'Pesaje', fecha: '2025-10-01T12:00:00Z', peso_real_kg: 310, alimentacion: 'Pasto' }], dos: [], lote: [] }
+const NOVEDADES = { uno: [{ id: 'n1', nota: 'Pesaje', fecha: '2025-10-01T12:00:00Z', peso_real_kg: 310, alimentacion: 'Pasto', registrada_por: 'Beto', fotos: ['f1', 'f2'] }], dos: [], lote: [] }
 let fallos
 let recordatorios
 
@@ -31,7 +31,7 @@ beforeEach(() => {
     const url = new URL(ruta, 'http://prueba')
     const fallo = Object.entries(fallos).find(([parte]) => ruta.includes(parte))?.[1]
     if (fallo) return new Response(JSON.stringify({ mensaje: 'Falló' }), { status: fallo })
-    if (ruta.endsWith('/qr')) return new Response('png')
+    if (ruta.endsWith('/qr') || ruta.includes('/archivos/')) return new Response('png')
     const id = url.searchParams.get('animal_id') ?? url.pathname.split('/').pop()
     const datos = ruta.includes('recordatorios') ? recordatorios : ruta.includes('bitacoras') ? NOVEDADES[id] : FICHAS[id]
     return new Response(JSON.stringify(datos ?? { mensaje: 'Animal no encontrado' }), { status: datos ? 200 : 404 })
@@ -104,6 +104,16 @@ test('si falla una parte no muestra un historial incompleto y deja reintentar', 
   fireEvent.click(screen.getByText('Intentar otra vez'))
   expect(await screen.findByText('Aftosa')).toBeTruthy()
   expect(await screen.findByText('No pudimos cargar el próximo control.')).toBeTruthy()
+})
+
+test('cada novedad dice quién la anotó y sus fotos se piden al tocar', async () => {
+  URL.createObjectURL = () => 'blob:foto'
+  URL.revokeObjectURL = () => {}
+  abrir('uno')
+  expect(await screen.findByText('310 kg · Alimentación: Pasto · Anotó Beto')).toBeTruthy()
+  expect(fetch).not.toHaveBeenCalledWith('/api/archivos/f1', expect.anything())
+  fireEvent.click(screen.getByText('Ver 2 fotos'))
+  expect(await screen.findAllByAltText(/Foto \d de Pesaje/)).toHaveLength(2)
 })
 
 test('el código QR se pide solo al abrirlo', async () => {
