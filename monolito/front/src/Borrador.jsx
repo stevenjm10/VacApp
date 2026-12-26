@@ -10,7 +10,7 @@ export default function Borrador({ novedad }) {
     dosis: novedad.dosis ?? '',
     nota: novedad.nota,
     fotos: [],
-    motivo_sin_foto: novedad.motivo_sin_foto ?? 'Foto pendiente',
+    motivo_sin_foto: novedad.motivo_sin_foto ?? '',
   })
   const [subiendoFoto, setSubiendoFoto] = useState(false)
   const [errorFoto, setErrorFoto] = useState('')
@@ -50,7 +50,7 @@ export default function Borrador({ novedad }) {
     if (datos.fotos.length) {
       comun.fotos = datos.fotos
     } else {
-      comun.motivo_sin_foto = datos.motivo_sin_foto.trim() || 'Foto pendiente'
+      comun.motivo_sin_foto = datos.motivo_sin_foto.trim()
     }
     // Si la propuesta nació de un dictado de voz, guardamos el dictado y lo vinculamos
     if (novedad.referencia_audio) {
