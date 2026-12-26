@@ -3,8 +3,8 @@
 Fuente editable. Los costos y lo que permite la cuenta están en
 [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616).
 
-Los ambientes se crean con los archivos de [`infra/`](../infra/README.md). Los dos ya existen y se encienden
-solo para usarlos. Línea punteada: es opcional, o todavía no se ha usado.
+Los ambientes se crean con los archivos de [`infra/`](../infra/README.md). Los dos ya existen y están
+apagados: se encienden solo para usarlos, y mientras tanto sus direcciones no responden. Línea punteada: es opcional, o todavía no se ha usado.
 
 ```mermaid
 flowchart TB
@@ -16,7 +16,7 @@ flowchart TB
   D -.-> PG
   subgraph AWS["AWS Academy · us-east-1"]
     direction LR
-    subgraph PROD["Producción · creada, falta la versión final"]
+    subgraph PROD["Producción · creada y apagada, falta la versión final"]
       direction TB
       PG["<b>API Gateway</b><br/>Dirección con HTTPS"]
       PL["<b>Balanceador</b><br/>Application Load Balancer"]
