@@ -23,7 +23,7 @@ Tener un solo modelo PostgreSQL con las tablas, claves y reglas del dominio, sin
 | 3 | Relaciones de evidencia con tablas puente | `novedad_archivos`, `aplicacion_archivos` y `estimacion_archivos` (una o varias fotos, sin cuatro columnas fijas) | Cumple |
 | 4 | Arete único por finca y lote con cantidad | `uq_animales_finca_arete` y `animales.cantidad CHECK (cantidad > 0)` | Cumple |
 | 5 | Motivo y foto pendiente en bitácora y aplicaciones | `motivo_sin_foto` en `novedades` y `aplicaciones`; API responde 400 si faltan ambos | Cumple |
-| 6 | Diagrama entidad-relación al día en la página 05 | Borrador listo (`docs/modelo-datos.md`); pendiente de publicar el PNG en Confluence | Pendiente |
+| 6 | Diagrama entidad-relación al día en la página 05 | `docs/diagramas/modelo-datos.md` y `ModeloDeDatos.png` en el repositorio; el PNG y `schema.sql` están adjuntos en Jira VAC-44; falta publicar el PNG en Confluence | Pendiente |
 
 ## Qué ve el resto del sistema
 
@@ -41,7 +41,7 @@ Tener un solo modelo PostgreSQL con las tablas, claves y reglas del dominio, sin
 
 ## Pendiente
 
-- Publicar el diagrama ER en la página 05 y subir `docs/modelo-datos.md` al repositorio.
+- Publicar `ModeloDeDatos.png` en la página 05 de Confluence.
 
 ## Fuera de esta tarea
 
