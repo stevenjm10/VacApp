@@ -17,9 +17,15 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 
 | Tarea | Ficha | Estado |
 |---|---|---|
+| VAC-1 | [Crear cuenta y entrar a la finca](VAC-1-cuenta-y-acceso.md) | Listo |
 | VAC-2 | [Preparar repositorio, ramas y Docker](VAC-2-repositorio-y-docker.md) | Listo |
 | VAC-4 | [Actualizar el README con la idea nueva de VacApp](VAC-4-readme.md) | Listo |
+| VAC-11 | [Registrar un animal con su arete](VAC-11-registrar-animal.md) | Listo |
+| VAC-16 | [Escribir la bitácora diaria con foto](VAC-16-bitacora-diaria.md) | En revisión |
+| VAC-17 | [Registrar lo que se aplica con foto del medicamento](VAC-17-aplicaciones.md) | En curso |
 | VAC-18 | [Guardar fotos y audios](VAC-18-fotos-y-audios.md) | Listo |
+| VAC-43 | [Diagramas UML de clases y secuencia](VAC-43-clases-y-secuencia.md) | En revisión |
+| VAC-44 | [Modelo de datos](VAC-44-modelo-de-datos.md) | Listo |
 | VAC-45 | [Diagramas de sistema y arquitectura (C4)](VAC-45-diagramas-c4.md) | Listo |
 | VAC-46 | [Diagrama de infraestructura en AWS](VAC-46-diagrama-aws.md) | Listo |
 | VAC-49 | [Análisis de calidad y seguridad](VAC-49-calidad-y-seguridad.md) | Listo |
