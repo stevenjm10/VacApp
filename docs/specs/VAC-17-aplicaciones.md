@@ -4,7 +4,7 @@
 |---|---|
 | Estado | En curso |
 | Responsable | Isis Altamirano |
-| Revisa | David Chalán |
+| Revisa | Julián Andrés Guevara Arteaga |
 | Jira | [VAC-17](https://vacapp-uce.atlassian.net/browse/VAC-17) |
 | Requisitos | RF-07, RN-05 |
 | Pull requests | [PR 26](https://github.com/stevenjm10/VacApp/pull/26) |

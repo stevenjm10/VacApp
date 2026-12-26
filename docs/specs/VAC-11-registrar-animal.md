@@ -4,7 +4,7 @@
 |---|---|
 | Estado | Listo |
 | Responsable | Isis Altamirano |
-| Revisa | David Chalán |
+| Revisa | Steven Morales |
 | Jira | [VAC-11](https://vacapp-uce.atlassian.net/browse/VAC-11) |
 | Requisitos | RF-02, RN-03, RN-04 |
 | Pull requests | [PR 14](https://github.com/stevenjm10/VacApp/pull/14), [PR 33](https://github.com/stevenjm10/VacApp/pull/33), [PR 34](https://github.com/stevenjm10/VacApp/pull/34) |

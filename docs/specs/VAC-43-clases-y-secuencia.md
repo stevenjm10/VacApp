@@ -4,7 +4,7 @@
 |---|---|
 | Estado | En revisión |
 | Responsable | Isis Altamirano |
-| Revisa | David Chalán |
+| Revisa | Steven Morales |
 | Jira | [VAC-43](https://vacapp-uce.atlassian.net/browse/VAC-43) |
 | Requisitos | RNF-09 |
 | Pull requests | — |
