@@ -21,7 +21,7 @@ class Animal(BaseModel):
     especie: Especie
     arete: Texto | None = Field(None, description="Único en la finca; en un lote va vacío")
     lote: Texto | None = Field(None, description="Nombre del lote, si no hay arete")
-    cantidad: int | None = Field(None, ge=1, description="Cuántos animales tiene el lote")
+    cantidad: int | None = Field(None, ge=1, le=1_000_000, description="Cuántos animales tiene el lote")
     raza: str | None = None
     sexo: str | None = Field(None, description="macho o hembra")
     nacimiento: date | None = Field(None, description="Fecha de nacimiento")

@@ -7,6 +7,7 @@ def test_lote_con_su_cantidad(api, cuenta):
     assert registrar(api, ana, lote="Corral 1").status_code == 400
     assert registrar(api, ana, lote="Corral 1", cantidad=40).json()["cantidad"] == 40
     assert registrar(api, ana, arete="EC-1", cantidad=2).status_code == 400
+    assert registrar(api, ana, lote="Corral 2", cantidad=9_999_999_999).status_code == 422
 
 
 def test_arete_en_blanco_fecha_futura_y_qr_propio(api, cuenta):
