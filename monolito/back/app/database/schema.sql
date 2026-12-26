@@ -71,6 +71,9 @@ CREATE TABLE IF NOT EXISTS animales (
     creado_en           TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- VAC-11: cuántos animales tiene un lote. No borra datos.
+ALTER TABLE animales ADD COLUMN IF NOT EXISTS cantidad INT CHECK (cantidad > 0);
+
 CREATE INDEX IF NOT EXISTS idx_animales_finca ON animales (finca_id);
 CREATE INDEX IF NOT EXISTS idx_animales_usuario ON animales (usuario_id);
 -- Arete único por finca (RN-03): no permiten dos animales con el mismo arete en la finca.
