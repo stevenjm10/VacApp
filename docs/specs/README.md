@@ -1,6 +1,9 @@
 # Documentación por tarea
 
 Cada tarea de Jira tiene su ficha: para qué es, cómo se comprobó, cómo está hecha y qué falta.
+
+Va una ficha por tarea, en su propio archivo y en su propia página: no se juntan varias. Que sea corta, de unas 50 líneas.
+
 La misma ficha está en Confluence, en
 [13 · Documentación por tarea](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/2162707).
 
@@ -26,8 +29,8 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-51 | [CI en cada pull request](VAC-51-ci-en-cada-pull-request.md) | Listo |
 | VAC-52 | [Crear el entorno de QA en AWS](VAC-52-entorno-qa.md) | Listo |
 | VAC-53 | [Desplegar automáticamente en QA](VAC-53-despliegue-automatico.md) | En curso |
-| VAC-55 | [Crear producción y publicar desde main](VAC-55-produccion.md) | Por hacer. Vence el 27/12/2026 |
-| VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En curso |
+| VAC-55 | [Crear producción y publicar desde main](VAC-55-produccion.md) | En curso. Vence el 27/12/2026 |
+| VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En revisión |
 | VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | En revisión |
 | VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
 

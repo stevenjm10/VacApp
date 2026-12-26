@@ -27,7 +27,7 @@ Saber qué se crea en la nube antes de gastar crédito.
 - Cada ambiente vive en su propio laboratorio, con USD 50 de crédito.
 - Un ambiente encendido cuesta cerca de USD 0,10 por hora.
 - El dominio es opcional: el laboratorio no permite registrarlo.
-- Línea punteada: todavía no se ha creado.
+- Línea punteada: es opcional, o todavía no se ha usado. Los dos ambientes ya existen.
 
 ## Fuera de esta tarea
 
