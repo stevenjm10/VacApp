@@ -1880,6 +1880,7 @@
             "anyOf": [
               {
                 "type": "number",
+                "maximum": 99999.0,
                 "exclusiveMinimum": 0.0
               },
               {

@@ -40,7 +40,7 @@ test('guarda el dictado y lo vincula a la bitácora con motivo', async () => {
   })
 })
 
-test('guarda Foto pendiente sin preguntar cuando no se adjunta foto', async () => {
+test('sin foto no guarda hasta que se escribe el motivo', async () => {
   const fetchMock = vi.fn().mockResolvedValue(respuesta({}))
   vi.stubGlobal('fetch', fetchMock)
 
@@ -48,9 +48,11 @@ test('guarda Foto pendiente sin preguntar cuando no se adjunta foto', async () =
     clave: 'c3', mencion: 'Lola', animal_id: 'a1', candidatos: [],
     tipo: null, nota: 'Come bien',
   }} />)
+  expect(screen.getByText('Confirmar y guardar').disabled).toBe(true)
+  escribir(/Motivo si no hay foto/, 'Sin batería')
   fireEvent.click(screen.getByText('Confirmar y guardar'))
   expect(await screen.findByText(/Guardado/)).toBeTruthy()
-  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ motivo_sin_foto: 'Foto pendiente' })
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ motivo_sin_foto: 'Sin batería' })
 })
 
 test('sube la foto a /api/archivos y usa el id devuelto', async () => {

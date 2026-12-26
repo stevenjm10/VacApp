@@ -19,7 +19,7 @@ class Bitacora(BaseModel):
     dictado_id: UUID | None = None  # si la nota nace de un dictado de voz (VAC-16)
     fecha: date | None = None     # vacío = hoy
     nota: str
-    peso_real_kg: float | None = Field(None, gt=0, description="Peso real medido en kilogramos")
+    peso_real_kg: float | None = Field(None, gt=0, le=99999, description="Peso real medido en kilogramos")
     alimentacion: str | None = Field(None, description="Qué comió y cuánto")
     fotos: list[UUID] = Field([], max_length=10)  # los id que devuelve POST /archivos
     motivo_sin_foto: str | None = None  # si no hay foto: por qué falta y queda pendiente (RN-05)
@@ -108,6 +108,15 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
             "INSERT INTO novedad_archivos (novedad_id, archivo_id) VALUES (%s, %s) ON CONFLICT DO NOTHING",
             [(novedad["id"], foto) for foto in fotos],
         )
+        if b.animal_id and b.peso_real_kg:
+            # El animal muestra su pesaje más reciente, aunque se anote uno atrasado
+            cur.execute(
+                """UPDATE animales SET ultimo_peso_real_kg = (
+                       SELECT peso_real_kg FROM novedades WHERE animal_id = %s AND peso_real_kg IS NOT NULL
+                       ORDER BY fecha DESC LIMIT 1)
+                   WHERE id = %s""",
+                (b.animal_id, b.animal_id),
+            )
         return novedad | {"fotos": fotos, "foto_pendiente": not fotos, "registrada_por": sesion.nombre}
 
 

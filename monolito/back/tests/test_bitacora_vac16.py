@@ -137,3 +137,18 @@ def test_solo_se_ve_la_bitacora_de_la_propia_finca(api, cuenta):
     assert api.post("/bitacoras", headers=otra, json={
         "animal_id": vaca, "nota": "De otra finca", "motivo_sin_foto": "Sin cámara",
     }).status_code == 404
+
+
+def test_el_animal_muestra_su_pesaje_mas_reciente(api, cuenta):
+    ana, _ = cuenta()
+    vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "arete": "EC-17"}).json()["id"]
+
+    def pesar(kg, fecha):
+        cuerpo = {"animal_id": vaca, "nota": "Pesaje", "peso_real_kg": kg, "fecha": fecha, "motivo_sin_foto": "Sin cámara"}
+        return api.post("/bitacoras", headers=ana, json=cuerpo).status_code
+
+    assert pesar(400, "2026-12-20") == 200
+    assert pesar(350, "2026-12-01") == 200  # anotado tarde: no reemplaza al más reciente
+    assert pesar(99_999_999, "2026-12-21") == 422
+    animal = next(a for a in api.get("/animales", headers=ana).json() if a["id"] == vaca)
+    assert animal["ultimo_peso_real_kg"] == 400

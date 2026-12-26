@@ -27,6 +27,7 @@ test('un borrador pendiente conserva su audio al grabar otro', async () => {
   fireEvent.click(screen.getByText('Interpretar'))
   await screen.findByText('Confirmar y guardar')
   await grabar(2)
+  fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: 'Sin cámara' } })
   fireEvent.click(screen.getByText('Confirmar y guardar'))
   await screen.findByText(/Guardado/)
   expect(dictados[0]).toMatchObject({ referencia_audio: 'audio1', texto: 'texto1' })
