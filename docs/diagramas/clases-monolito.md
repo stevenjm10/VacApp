@@ -329,9 +329,11 @@ classDiagram
     class animales_service {
         <<módulo>>
         +router
+        +router_qr
         +Especie
         +registrar_animal(a: Animal, sesion)
         +inventario(sesion, especie)
+        +animal_por_qr(codigo, sesion)
     }
 
     class Animal {
@@ -490,6 +492,7 @@ classDiagram
     recordatorios_service --> usuarios_service : Sesion y exigir_animal
 
     note for usuarios_service "Sesion = Annotated[SesionFinca, Depends(sesion_actual)]"
+    note for animales_service "GET /qr/{codigo} vive en router_qr (VAC-13)"
     note for dictados_service "POST /dictados/transcribir y POST /dictados/interpretar no guardan nada"
     note for recordatorios_service "PATCH /recordatorios lleva el id en el cuerpo y llama a cambiar_recordatorio"
 ```
