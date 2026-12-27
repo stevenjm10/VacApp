@@ -12,7 +12,7 @@ export default function AbrirQr({ codigo, alVencer }) {
   const abrir = useCallback(() => {
     let vigente = true
     setError(null)
-    const animal = esCodigo(codigo) ? pedir(`/api/qr/${codigo}`, undefined, undefined, 'GET') : Promise.reject({ estado: 404 })
+    const animal = esCodigo(codigo) ? pedir(`/api/qr/${codigo}`, undefined, undefined, 'GET') : Promise.reject(Object.assign(new Error('Código desconocido'), { estado: 404 }))
     animal
       .then(({ id }) => vigente && ir(`/animales/${id}`, { reemplazar: true }))
       .catch((fallo) => {

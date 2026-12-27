@@ -31,7 +31,9 @@ export default function Escanear() {
 
   useEffect(() => {
     let vigente = true
-    estadoInicial().then((inicial) => vigente && setEstado(inicial))
+    estadoInicial()
+      .then((inicial) => vigente && setEstado(inicial))
+      .catch(() => vigente && setEstado('fallo'))
     return () => {
       vigente = false
     }
