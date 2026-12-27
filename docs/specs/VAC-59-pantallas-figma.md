@@ -59,7 +59,6 @@ Revisado en el archivo de Figma y en modo presentación el 25/12/2026.
 ## Pendiente
 
 - Revisión del equipo, con fecha y quiénes estuvieron.
-- Guardar el peso y la alimentación. Figma y la app los muestran, pero `POST /bitacoras` no los recibe, tampoco en el [PR 25](https://github.com/stevenjm10/VacApp/pull/25). Depende de Isis Altamirano. Los cambios que necesita la API están en la ficha de VAC-15.
 - Decidir qué es un lote. Hoy es un registro colectivo: un nombre y una cantidad. Falta definir si un animal con arete también puede pertenecer a un grupo. Hasta entonces no se añade ninguna restricción a la base.
 
 ## Fuera de esta tarea
