@@ -1,50 +1,46 @@
 # Secuencia: escanear el QR de un arete (VAC-43)
 
-Flujo de la app web con la API del monolito. Los nombres de los componentes y funciones ya
-existentes son los del código (`main.py`, `usuarios_service.sesion_actual`,
-`auth_service.AuthService.resolver_sesion`, `AuthRepositoryPg.get_usuario_by_id`,
-`aplicaciones_service.ficha`). La ruta `GET /qr/{codigo}` es el contrato acordado en la página
-05 para VAC-12/VAC-13; su implementación en `animales_service` todavía está pendiente.
+Recorrido acordado con Julián (VAC-13), igual que el diagrama publicado en la página 05 y en
+Jira. La ficha del animal está en `tratamientos_service.ficha`, no en `animales_service`.
+La ruta `GET /qr/{codigo}` está **por crear** en `animales_service` (VAC-13); la imagen PNG
+mantiene esa etiqueta hasta integrarla en `dev`.
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor P as Dueño o cuidador
     participant W as App web (React PWA)
-    participant M as main.py
     participant U as usuarios_service
-    participant AS as AuthService
-    participant AR as AuthRepositoryPg
-    participant DB as PostgreSQL
     participant AN as animales_service
-    participant AP as aplicaciones_service
+    participant T as tratamientos_service
+    participant DB as PostgreSQL
 
-    P->>W: Escanea el QR impreso en el arete
-    W->>M: GET /qr/{codigo} con Authorization: Bearer
-    M->>U: sesion_actual(credenciales)
-    U->>AS: resolver_sesion(token)
-    AS->>AR: get_usuario_by_id(usuario_id)
-    AR->>DB: SELECT usuario y su finca
-    DB-->>AR: usuario
-    AR-->>AS: usuario
-    AS-->>U: SesionFinca(usuario_id, finca_id)
-    U-->>M: sesion
-    M->>AN: buscar el QR dentro de la finca
-    AN->>DB: SELECT * FROM animales WHERE qr = %s AND finca_id = %s
+    P->>W: Escanea el arete con la cámara
+    W->>W: Lee el código del QR
+
+    opt Sin sesión
+        W-->>P: Pide entrar
+        P->>W: Correo o teléfono y contraseña
+        W->>U: POST /sesiones {identificador, password}
+        U-->>W: token y sesión
+    end
+
+    W->>AN: GET /qr/{codigo} «por crear» con Authorization: Bearer
+    AN->>U: sesion_actual(credenciales)
+    U-->>AN: SesionFinca
+    AN->>DB: SELECT animales WHERE qr = codigo AND finca_id = sesion.finca_id
     DB-->>AN: animal o ningún resultado
 
     alt QR desconocido o de otra finca
-        AN-->>M: 404
-        M-->>W: aviso sin revelar datos del animal
-        W-->>P: muestra el aviso
-    else QR de la propia finca
-        AN->>AP: ficha(animal_id, sesion)
-        AP->>DB: animal, aplicaciones, novedades y fotos
-        DB-->>AP: registros
-        AP-->>AN: ficha
-        AN-->>M: ficha
-        M-->>W: 200 con la ficha
-        W-->>P: abre la ficha del animal
+        AN-->>W: 404
+        W-->>P: Aviso: no se reconoce este QR
+    else Animal encontrado
+        AN-->>W: animal_id
+        W->>T: GET /tratamientos/ficha/{animal_id}
+        T->>DB: animal, finca, aplicaciones y fotos
+        DB-->>T: registros
+        T-->>W: ficha
+        W-->>P: Muestra la ficha del animal
     end
 ```
 
