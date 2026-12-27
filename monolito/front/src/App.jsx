@@ -10,7 +10,7 @@ import { Enlace, useRuta } from './rutas.jsx'
 
 const textoSeguro = (valor) => {
   const texto = String(valor ?? '')
-  return /^[\p{L}\p{N} .·_-]{0,120}$/u.test(texto) ? texto : ''
+  return /^[^<>\p{C}]{0,120}$/u.test(texto) ? texto : ''
 }
 const idSeguro = (valor) => {
   const texto = String(valor ?? '')

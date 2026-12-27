@@ -3,8 +3,8 @@
 Fuente editable. Los costos y lo que permite la cuenta están en
 [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616).
 
-Los ambientes se crean con los archivos de [`infra/`](../infra/README.md). Línea punteada: todavía
-no se ha creado, o es opcional.
+Los ambientes se crean con los archivos de [`infra/`](../infra/README.md). Los dos ya existen y están
+apagados: se encienden solo para usarlos, y mientras tanto sus direcciones no responden. Línea punteada: es opcional, o todavía no se ha usado.
 
 ```mermaid
 flowchart TB
@@ -12,11 +12,11 @@ flowchart TB
   D["<b>Dominio propio</b><br/>Opcional, VAC-57"]
   G["<b>GitHub</b><br/>Construye la imagen y<br/>marca la versión aprobada"]
   U -->|"HTTPS"| QG
-  U -.->|"HTTPS"| PG
+  U -->|"HTTPS"| PG
   D -.-> PG
   subgraph AWS["AWS Academy · us-east-1"]
     direction LR
-    subgraph PROD["Producción · por crear, VAC-55"]
+    subgraph PROD["Producción · creada y apagada, falta la versión final"]
       direction TB
       PG["<b>API Gateway</b><br/>Dirección con HTTPS"]
       PL["<b>Balanceador</b><br/>Application Load Balancer"]
@@ -24,8 +24,8 @@ flowchart TB
       P2["<b>Instancia 2</b><br/>EC2 t3.small, Docker<br/>web y API"]
       PD[("<b>PostgreSQL</b><br/>RDS db.t3.micro")]
       PS[("<b>Fotos y audios</b><br/>S3")]
-      PG -.-> PL -.-> P1 & P2
-      P1 & P2 -.-> PD & PS
+      PG --> PL --> P1 & P2
+      P1 & P2 --> PD & PS
     end
     subgraph QA["QA · funciona"]
       direction TB
@@ -44,8 +44,8 @@ flowchart TB
   classDef parte fill:#E3FCEF,stroke:#1F845A,color:#172B4D
   classDef futuro fill:#fff,stroke:#626F86,color:#172B4D,stroke-dasharray:5 4
   classDef externo fill:#F1F2F4,stroke:#626F86,color:#172B4D
-  class QG,QL,Q1,Q2,QD,QS parte
-  class D,PG,PL,P1,P2,PD,PS futuro
+  class QG,QL,Q1,Q2,QD,QS,PG,PL,P1,P2,PD,PS parte
+  class D futuro
   class U,G externo
 ```
 
