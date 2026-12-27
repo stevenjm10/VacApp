@@ -7,7 +7,7 @@
 | Revisa | Isis Altamirano |
 | Jira | [VAC-13](https://vacapp-uce.atlassian.net/browse/VAC-13) |
 | Requisitos | RF-03, RN-02, RN-04 |
-| Pull requests | Por abrir |
+| Pull requests | [45](https://github.com/stevenjm10/VacApp/pull/45) |
 | Página del expediente | [05 · Arquitectura técnica](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/786433) |
 
 ## Para qué
