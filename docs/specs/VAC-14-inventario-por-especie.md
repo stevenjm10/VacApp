@@ -7,7 +7,7 @@
 | Revisa | David Chalán |
 | Jira | [VAC-14](https://vacapp-uce.atlassian.net/browse/VAC-14) |
 | Requisitos | RF-04, RN-02, RNF-09 |
-| Pull requests | Por abrir |
+| Pull requests | [43](https://github.com/stevenjm10/VacApp/pull/43) |
 | Página del expediente | [05 · Arquitectura técnica](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/786433) |
 
 ## Para qué
