@@ -16,10 +16,10 @@ flowchart LR
   I["<b>Servicio de IA</b><br/>[Sistema externo]<br/>Saca los datos del texto"]
   N["<b>Servicio de notificaciones</b><br/>[Sistema externo]<br/>Web Push del navegador"]
   P -->|"usa"| V
-  P -->|"escanea"| Q
-  Q -->|"abre la ficha en"| V
-  V -.->|"envía el audio"| T
-  V -.->|"envía el texto"| I
+  P -.->|"escanea"| Q
+  Q -.->|"abre la ficha en"| V
+  V -->|"envía el audio"| T
+  V -->|"envía el texto"| I
   V -.->|"pide el aviso"| N
   N -.->|"avisa al teléfono"| P
   classDef persona fill:#164B35,stroke:#164B35,color:#fff
@@ -53,8 +53,8 @@ flowchart TB
   A -->|"SQL"| B
   A -->|"guarda y lee"| F
   A -.->|"pide el análisis"| M
-  A -.->|"audio"| T
-  A -.->|"texto"| I
+  A -->|"audio"| T
+  A -->|"texto"| I
   A -.->|"aviso"| N
   classDef persona fill:#164B35,stroke:#164B35,color:#fff
   classDef parte fill:#E3FCEF,stroke:#1F845A,color:#172B4D
@@ -79,7 +79,7 @@ flowchart TB
     BI["<b>bitacoras_service</b><br/>Novedades y reportes<br/>VAC-16"]
     TR["<b>tratamientos_service</b><br/>Aplicaciones y ficha del animal<br/>VAC-15, 17"]
     DI["<b>dictados_service</b><br/>Del audio al borrador<br/>VAC-20, 21"]
-    RE["<b>recordatorios_service</b><br/>Crear y completar<br/>VAC-22, 23"]
+    RE["<b>recordatorios_service</b><br/>Crear desde el dictado<br/>VAC-22"]
     AR["<b>archivos_service</b><br/>Fotos y audios<br/>VAC-18"]
     DB["<b>database/db.py</b><br/>Conexión y transacciones"]
   end
@@ -87,17 +87,13 @@ flowchart TB
   F[("<b>Archivos</b>")]
   E["<b>Voz e IA</b><br/>[Sistemas externos]"]
   W --> R
-  R --> U & AN & BI & TR & DI & AR
-  R -.-> RE
-  U & AN & BI & TR & DI & AR --> DB
-  RE -.-> DB
-  DI -.-> E
+  R --> U & AN & BI & TR & DI & RE & AR
+  U & AN & BI & TR & DI & RE & AR --> DB
+  DI --> E
   AR --> F
   DB --> B
   classDef parte fill:#E3FCEF,stroke:#1F845A,color:#172B4D
-  classDef futuro fill:#fff,stroke:#1F845A,color:#172B4D,stroke-dasharray:5 4
   classDef externo fill:#F1F2F4,stroke:#626F86,color:#172B4D
-  class R,U,AN,BI,TR,DI,AR,DB,B,F parte
-  class RE futuro
+  class R,U,AN,BI,TR,DI,RE,AR,DB,B,F parte
   class W,E externo
 ```

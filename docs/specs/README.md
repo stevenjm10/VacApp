@@ -1,0 +1,50 @@
+# Documentación por tarea
+
+Cada tarea de Jira tiene su ficha: para qué es, cómo se comprobó, cómo está hecha y qué falta.
+
+Va una ficha por tarea, en su propio archivo y en su propia página: no se juntan varias. Que sea corta, de unas 50 líneas.
+
+La misma ficha está en Confluence, en
+[13 · Documentación por tarea](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/2162707).
+
+## Cómo se hace
+
+1. Al empezar la tarea, copia [_plantilla.md](_plantilla.md) a `VAC-n-tema-corto.md` y escribe el para qué y los criterios.
+2. Sube la ficha en el mismo pull request que el código.
+3. Al terminar, anota cómo se comprobó cada criterio y lo que falta. No marques «Cumple» si no se probó.
+4. Copia la ficha a Confluence y añádela a la tabla de abajo.
+
+Si el archivo y la página no coinciden, vale el archivo del repositorio.
+
+## Fichas
+
+| Tarea | Ficha | Estado |
+|---|---|---|
+| VAC-1 | [Crear cuenta y entrar a la finca](VAC-1-cuenta-y-acceso.md) | Listo |
+| VAC-2 | [Preparar repositorio, ramas y Docker](VAC-2-repositorio-y-docker.md) | Listo |
+| VAC-4 | [Actualizar el README con la idea nueva de VacApp](VAC-4-readme.md) | Listo |
+| VAC-11 | [Registrar un animal con su arete](VAC-11-registrar-animal.md) | Listo |
+| VAC-16 | [Escribir la bitácora diaria con foto](VAC-16-bitacora-diaria.md) | En revisión |
+| VAC-17 | [Registrar lo que se aplica con foto del medicamento](VAC-17-aplicaciones.md) | En curso |
+| VAC-18 | [Guardar fotos y audios](VAC-18-fotos-y-audios.md) | Listo |
+| VAC-20 | [Grabar un audio y convertirlo en texto](VAC-20-audio-a-texto.md) | Listo |
+| VAC-21 | [Convertir el dictado en novedades por animal](VAC-21-novedades-por-animal.md) | Listo |
+| VAC-22 | [Crear recordatorios desde el audio](VAC-22-crear-recordatorios.md) | Listo |
+| VAC-23 | [Ver la sección de recordatorios](VAC-23-ver-recordatorios.md) | Listo |
+| VAC-42 | [Diagramas UML de casos de uso y actividades](VAC-42-diagramas-uml.md) | Listo |
+| VAC-43 | [Diagramas UML de clases y secuencia](VAC-43-clases-y-secuencia.md) | En revisión |
+| VAC-44 | [Modelo de datos](VAC-44-modelo-de-datos.md) | Listo |
+| VAC-45 | [Diagramas de sistema y arquitectura (C4)](VAC-45-diagramas-c4.md) | Listo |
+| VAC-46 | [Diagrama de infraestructura en AWS](VAC-46-diagrama-aws.md) | Listo |
+| VAC-47 | [Definir cómo probamos y quién aprueba](VAC-47-proceso-de-qa.md) | Listo |
+| VAC-49 | [Análisis de calidad y seguridad](VAC-49-calidad-y-seguridad.md) | Listo |
+| VAC-51 | [CI en cada pull request](VAC-51-ci-en-cada-pull-request.md) | Listo |
+| VAC-52 | [Crear el entorno de QA en AWS](VAC-52-entorno-qa.md) | Listo |
+| VAC-53 | [Desplegar automáticamente en QA](VAC-53-despliegue-automatico.md) | En curso |
+| VAC-55 | [Crear producción y publicar desde main](VAC-55-produccion.md) | En curso. Vence el 27/12/2026 |
+| VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En revisión |
+| VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | En revisión |
+| VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
+
+Las del sprint 1 se escribieron al final, a partir del código y de las pruebas hechas. Las demás tareas las
+documenta su responsable.

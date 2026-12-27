@@ -22,8 +22,8 @@ Proyecto de Arquitectura de Software, Universidad Central del Ecuador.
 
 La usan dueños y cuidadores, cada uno con su cuenta. Dentro de una finca todos ven y hacen lo mismo.
 
-**Hoy** la API tiene cuentas por finca, animales, dictados, aplicaciones y bitácora sobre el modelo
-nuevo. La web solo comprueba la conexión con la API.
+**Hoy** la API tiene cuentas por finca, animales, dictados, aplicaciones, bitácora, recordatorios, fotos y
+audios. La web permite dictar una novedad, revisar lo que entendió la IA y guardarla.
 
 ## Empezar
 
@@ -104,7 +104,8 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 3. Pon la clave en cada commit: `feat(VAC-12): generar el QR del arete`.
 4. Abre el pull request hacia `monolito/dev`, con la clave en el título.
 5. Espera a que el CI termine en verde e intégralo tú. Pasa la tarea a «En revisión».
-6. Deja al día la página de Confluence que indica la tarea.
+6. Escribe la ficha de la tarea en [`docs/specs`](docs/specs/README.md), en el mismo pull request, y deja la misma
+   en Confluence. Actualiza también la página que indica la tarea.
 7. La tarea pasa a «Listo» cuando QA la prueba en `monolito/qa`.
 
 ## Si el CI falla

@@ -28,6 +28,7 @@ export default function Recordatorio({ propuesta }) {
       repetir_cantidad: repite ? Number(cada) : null,
       repetir_unidad: repite ? unidad : null,
     }))
+    window.dispatchEvent(new Event('recordatorio-guardado')) // la lista se recarga
   }
 
   return (

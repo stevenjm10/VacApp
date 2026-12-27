@@ -41,8 +41,8 @@ test('muestra el texto y deja corregirlo', async () => {
 })
 
 test('pide iniciar sesión', async () => {
-  await dictar({ ok: false, status: 401, json: async () => ({}) })
-  expect(await screen.findByText('Inicia sesión para dictar.')).toBeTruthy()
+  await dictar({ ok: false, status: 401, json: async () => ({ mensaje: 'Inicia sesión para continuar.' }) })
+  expect(await screen.findByText('Inicia sesión para continuar.')).toBeTruthy()
 })
 
 test('muestra el error del servidor', async () => {
