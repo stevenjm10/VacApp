@@ -304,6 +304,76 @@
         }
       }
     },
+    "/animales/{animal_id}/qr": {
+      "get": {
+        "tags": [
+          "animales"
+        ],
+        "summary": "Imagen Qr",
+        "description": "El QR para imprimir y pegar en el arete. Solo lleva el código al azar del animal (RN-04).",
+        "operationId": "imagen_qr",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "animal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Animal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/archivos": {
       "post": {
         "tags": [

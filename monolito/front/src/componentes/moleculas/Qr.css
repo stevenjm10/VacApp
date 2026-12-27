@@ -1,0 +1,52 @@
+.qr {
+  display: grid;
+  gap: 12px;
+  justify-items: stretch;
+}
+
+.qr-etiqueta {
+  justify-self: center;
+  margin: 0;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: #fff;
+  color: #1f1c1a;
+  font-weight: 800;
+  text-align: center;
+}
+
+.qr-etiqueta img {
+  display: block;
+  width: 200px;
+  height: 200px;
+  image-rendering: pixelated;
+}
+
+/* Al imprimir sale solo la etiqueta, a un tamaño que el teléfono lee de cerca */
+@media print {
+  body:has(.qr-etiqueta) {
+    height: 100vh; /* una sola hoja, aunque la ficha sea larga */
+    overflow: hidden;
+  }
+
+  body:has(.qr-etiqueta) * {
+    visibility: hidden;
+  }
+
+  .qr-etiqueta,
+  .qr-etiqueta * {
+    visibility: visible !important;
+  }
+
+  .qr-etiqueta {
+    position: fixed;
+    top: 0;
+    left: 0;
+    padding: 0;
+  }
+
+  .qr-etiqueta img {
+    width: 4cm;
+    height: 4cm;
+  }
+}
