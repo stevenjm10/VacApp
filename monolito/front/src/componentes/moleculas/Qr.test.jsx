@@ -45,6 +45,8 @@ test('si falla avisa y deja intentar otra vez', async () => {
   render(<Qr animal={mora} />)
   expect((await screen.findByRole('alert')).textContent).toContain('No hay conexión')
   fireEvent.click(screen.getByText('Intentar otra vez'))
+  expect(screen.getByText('Intentando otra vez…').getAttribute('aria-disabled')).toBe('true')
+  expect(screen.queryByRole('alert')).toBeNull()
   expect(await screen.findByAltText('Código QR de 027 · Mora')).toBeTruthy()
 })
 

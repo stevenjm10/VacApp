@@ -4,6 +4,7 @@ import Dictado from './Dictado.jsx'
 import RegistroAnimal from './RegistroAnimal.jsx'
 import Recordatorios from './Recordatorios.jsx'
 import Navegacion from './componentes/organismos/Navegacion.jsx'
+import Ficha from './paginas/Ficha.jsx'
 import Inventario from './paginas/Inventario.jsx'
 import { Enlace, useRuta } from './rutas.jsx'
 
@@ -72,17 +73,21 @@ export default function App() {
   )
   if (!sesion) return inicio // primero se entra; la dirección pedida se conserva
   return (
-    <div className="con-navegacion">
+    <div className={`con-navegacion ${FICHA.test(ruta) ? 'sin-barra' : ''}`}>
       {pantalla(ruta, sesion) ?? inicio}
       <Navegacion ruta={ruta} sesion={sesion} />
     </div>
   )
 }
 
+const FICHA = /^\/animales\/(?!registrar$)([^/]+)$/
+
 function pantalla(ruta, sesion) {
   if (ruta === '/animales') return <Inventario finca={sesion.finca_nombre} />
   if (ruta === '/animales/registrar') {
     return <main className="pagina"><Enlace a="/animales" className="volver">Volver a tus animales</Enlace><RegistroAnimal /></main>
   }
+  const ficha = FICHA.exec(ruta)
+  if (ficha) return <Ficha id={ficha[1]} />
   if (ruta === '/recordatorios') return <main className="pagina"><Recordatorios /></main>
 }

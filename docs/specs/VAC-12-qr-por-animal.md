@@ -19,7 +19,7 @@ Pegar en el arete un código que lleve a la ficha correcta, aunque haya dos anim
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
 | 1 | Cada animal tiene un QR propio | `test_qr.py`: dos animales llamados Luna reciben imágenes distintas; la imagen contiene solo el código de cada uno | Cumple |
-| 2 | Se puede descargar o imprimir | `Qr.test.jsx`: el archivo sale como `qr-027.png` y el botón abre la impresión | Cumple en pruebas automáticas. Falta imprimir uno y leerlo con un teléfono |
+| 2 | Se puede descargar o imprimir | `Qr.test.jsx`: el archivo sale como `qr-027.png` y el botón abre la impresión. Desde la ficha, el PDF tiene una sola hoja | Cumple en pruebas automáticas. Falta imprimir uno y leerlo con un teléfono |
 
 Un lector independiente (jsQR) leyó la imagen y devolvió el mismo código.
 
@@ -43,7 +43,7 @@ El detalle de la ruta está en [openapi.json](../api/openapi.json).
 
 ## Pendiente
 
-- `Qr` todavía no aparece en ninguna pantalla: se coloca en la ficha con VAC-15.
+- Imprimir un código y leerlo con un teléfono real.
 
 ## Fuera de esta tarea
 

@@ -4,6 +4,22 @@
   justify-items: stretch;
 }
 
+.qr-acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.qr-aviso {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+}
+
+.qr-aviso .icono {
+  flex: none;
+}
+
 .qr-etiqueta {
   justify-self: center;
   margin: 0;
@@ -24,8 +40,8 @@
 
 /* Al imprimir sale solo la etiqueta, a un tamaño que el teléfono lee de cerca */
 @media print {
-  body:has(.qr-etiqueta) {
-    height: 100vh; /* una sola hoja, aunque la ficha sea larga */
+  body:has(.qr-etiqueta) #root {
+    height: 0; /* una sola hoja, aunque la ficha sea larga */
     overflow: hidden;
   }
 

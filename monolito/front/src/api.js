@@ -11,7 +11,8 @@ async function enviar(ruta, cuerpo, tipo, metodo) {
   }
   if (respuesta.ok) return respuesta
   const datos = await respuesta.json().catch(() => ({})) // un fallo del servidor puede no venir en JSON
-  throw new Error(datos.mensaje ?? 'El servidor tuvo un problema. Inténtalo otra vez.')
+  const mensaje = datos.mensaje ?? 'El servidor tuvo un problema. Inténtalo otra vez.'
+  throw Object.assign(new Error(mensaje), { estado: respuesta.status })
 }
 
 export async function pedir(ruta, cuerpo, tipo = 'application/json', metodo = 'POST') {

@@ -19,9 +19,15 @@ export function useRuta() {
 }
 
 export function ir(direccion, { reemplazar = false } = {}) {
-  window.history[reemplazar ? 'replaceState' : 'pushState'](null, '', direccion)
+  window.history[reemplazar ? 'replaceState' : 'pushState']({ interna: true }, '', direccion)
   window.dispatchEvent(new Event(CAMBIO))
   if (!reemplazar) window.scrollTo?.(0, 0)
+}
+
+// Vuelve a la pantalla anterior con sus filtros; si se llegó por un enlace directo, a la dirección dada
+export function volver(direccion) {
+  if (window.history.state?.interna) window.history.back()
+  else ir(direccion)
 }
 
 export function Enlace({ a, children, ...resto }) {
