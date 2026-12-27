@@ -25,6 +25,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-4 | [Actualizar el README con la idea nueva de VacApp](VAC-4-readme.md) | Listo |
 | VAC-11 | [Registrar un animal con su arete](VAC-11-registrar-animal.md) | Listo |
 | VAC-12 | [Crear el código QR de cada animal](VAC-12-qr-por-animal.md) | En revisión |
+| VAC-13 | [Escanear el QR y abrir la ficha](VAC-13-escanear-el-qr.md) | En revisión |
 | VAC-14 | [Lista de animales con símbolos por especie](VAC-14-inventario-por-especie.md) | En revisión |
 | VAC-15 | [Ficha de cada animal con su historial](VAC-15-ficha-del-animal.md) | En revisión |
 | VAC-16 | [Escribir la bitácora diaria con foto](VAC-16-bitacora-diaria.md) | En revisión |
