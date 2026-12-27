@@ -234,8 +234,9 @@ una novedad es opcional (`novedad_contraste_id`). `Archivo` se une a `Estimacion
   individual; para un lote sin arete exige `lote` y `cantidad`. El índice único parcial de
   `animales` es la última defensa contra aretes repetidos en la misma finca (RN-03).
 - `POST /bitacoras` y `POST /aplicaciones` exigen al menos una foto (`novedad_archivos` o
-  `aplicacion_archivos`) o `motivo_sin_foto`; nunca ambos (RN-05). La aplicación lo valida en
-  `evidencia.py` y la base guarda el motivo en la propia fila.
+  `aplicacion_archivos`) o `motivo_sin_foto`; nunca ambos (RN-05). La validación vive en
+  `archivos_service.exigir_archivos`, llamada desde `bitacoras_service` y
+  `tratamientos_service`, y la base guarda el motivo en la propia fila.
 - `trigger` no se usa para las reglas de negocio del sprint 1: viven en los servicios para
   devolver mensajes claros; las restricciones `CHECK`, `UNIQUE`, `FOREIGN KEY` e índices parciales
   del `schema.sql` son la red de seguridad.

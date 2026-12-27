@@ -293,11 +293,12 @@ classDiagram
     AuthService --> AuthError : lanza
 ```
 
-## 3. Animales, bitácora, aplicaciones y dictados: módulos y clases del código
+## 3. Animales, archivos, bitácora, aplicaciones, dictados y recordatorios: módulos y clases del código
 
-Cada módulo de servicio conserva su nombre de archivo. `Aplicacion` tiene el alias
-`Tratamiento = Aplicacion` y las rutas `/tratamientos*` como compatibilidad de nombres
-anteriores; la lógica vive en `aplicaciones_service.py`.
+Cada módulo de servicio conserva su nombre de archivo. Las rutas canónicas de aplicaciones son
+`/aplicaciones*` y sus alias `/tratamientos*`; la lógica vive en `tratamientos_service.py` con la
+clase `Tratamiento`. La validación de fotos o motivo (RN-05) vive en
+`archivos_service.exigir_archivos` y en los propios servicios.
 
 ```mermaid
 classDiagram
@@ -316,46 +317,55 @@ classDiagram
 
     class usuarios_service {
         <<módulo>>
+        +router
         +Sesion
         +sesion_actual(credenciales)
         +exigir_animal(cur, animal_id, sesion)
-    }
-
-    class evidencia {
-        <<módulo>>
-        +normalizar_evidencia(fotos, motivo_sin_foto)
-        +exigir_fotos(cur, fotos, sesion)
+        +crear_cuenta(c: CuentaNueva)
+        +entrar(a: Acceso)
+        +personas_de_la_finca(sesion)
     }
 
     class animales_service {
         <<módulo>>
         +router
-        +ESPECIES
-        +_texto(valor)
-        +_datos_validados(a: Animal)
-        +_buscar_por_arete(cur, finca_id, arete)
-        +_error_arete_repetido(arete, existente)
+        +Especie
         +registrar_animal(a: Animal, sesion)
         +inventario(sesion, especie)
     }
 
     class Animal {
         +String nombre
-        +String especie
+        +Especie especie
         +String arete
         +String lote
-        +Integer cantidad
         +String raza
         +String sexo
         +Date nacimiento
+        +String qr
+        +Integer cantidad
+    }
+
+    class archivos_service {
+        <<módulo>>
+        +router
+        +MAXIMO_MB
+        +FORMATOS
+        +reconocer(datos)
+        +exigir_archivos(cur, tipo, ids, sesion)
+        +subir_archivo(archivo, clave_idempotencia, sesion)
+        +ver_archivo(archivo_id, sesion)
+    }
+
+    class Archivo {
+        +UUID id
+        +Literal tipo
+        +datetime creado_en
     }
 
     class bitacoras_service {
         <<módulo>>
         +router
-        +_leer_novedad(cur, novedad_id, finca_id)
-        +_listar_novedades(cur, finca_id, desde, hasta, animal_id)
-        +novedades_de_animal(cur, animal_id, finca_id)
         +escribir_bitacora(b: Bitacora, sesion)
         +leer_bitacoras(sesion, desde, hasta, animal_id)
         +reporte(sesion, desde, hasta)
@@ -366,35 +376,34 @@ classDiagram
         +UUID dictado_id
         +Date fecha
         +String nota
+        +Float peso_real_kg
+        +String alimentacion
         +List~UUID~ fotos
         +String motivo_sin_foto
         +UUID clave_idempotencia
     }
 
-    class aplicaciones_service {
+    class tratamientos_service {
         <<módulo>>
         +router
-        +TIPOS
-        +UNIDADES_FRECUENCIA
-        +_texto(valor)
-        +_datos_validados(a: Aplicacion)
-        +_leer_aplicacion(cur, aplicacion_id, finca_id)
-        +registrar_aplicacion(t: Aplicacion, sesion)
+        +Tipo
+        +FOTOS
+        +Unidad
+        +registrar_tratamiento(t: Tratamiento, sesion)
         +ficha(animal_id, sesion)
-        +aplicaciones_activas(sesion)
+        +tratamientos_activos(sesion)
     }
 
-    class Aplicacion {
+    class Tratamiento {
         +UUID animal_id
         +UUID dictado_id
-        +String tipo
+        +Tipo tipo
         +String producto
         +String dosis
-        +Date fecha
+        +Integer frecuencia_cantidad
+        +Unidad frecuencia_unidad
         +Date fecha_inicio
         +Date fecha_fin
-        +Integer frecuencia_cantidad
-        +String frecuencia_unidad
         +String indicado_por
         +String notas
         +List~UUID~ fotos
@@ -405,48 +414,88 @@ classDiagram
     class dictados_service {
         <<módulo>>
         +router
-        +extraer_tratamiento(texto)
+        +transcribir(request, sesion)
+        +interpretar(d: TextoDictado, sesion)
         +crear_dictado(d: Dictado, sesion)
+        +extraer_tratamiento(texto)
     }
 
-    class Dictado {
+    class voz_service {
+        <<módulo>>
+        +_formulario(tipo)
+        +transcribir(audio, tipo)
+    }
+
+    class interprete_service {
+        <<módulo>>
+        +MODELO
+        +extraer(texto)
+        +candidatos(mencion, animales)
+    }
+
+    class groq_cliente {
+        <<módulo>>
+        +pedir(ruta, cuerpo, tipo, fallo)
+    }
+
+    class recordatorios_service {
+        <<módulo>>
+        +router
+        +crear_recordatorio(r: Recordatorio, sesion)
+        +listar_recordatorios(sesion)
+        +cambiar_recordatorio(c: Cambio, sesion)
+    }
+
+    class Recordatorio {
+        +UUID id
         +UUID animal_id
-        +String referencia_audio
-        +String texto
-        +UUID clave_idempotencia
+        +TipoRecordatorio tipo
+        +String descripcion
+        +Date vence
+        +Integer repetir_cantidad
+        +UnidadRepeticion repetir_unidad
     }
 
+    class fechas {
+        <<módulo>>
+        +sumar(hoy, cantidad, unidad)
+        +vencimiento(texto, hoy)
+    }
+
+    main --> usuarios_service : incluye router
     main --> animales_service : incluye router
+    main --> archivos_service : incluye router
     main --> dictados_service : incluye router
-    main --> aplicaciones_service : incluye router
+    main --> tratamientos_service : incluye router
     main --> bitacoras_service : incluye router
-    main --> usuarios_service : sesión
+    main --> recordatorios_service : incluye router
     main --> db : get_conn
     animales_service --> Animal : recibe
-    animales_service --> usuarios_service : Sesion y exigir_animal
-    animales_service --> db : get_conn
+    animales_service --> usuarios_service : Sesion
+    archivos_service --> Archivo : devuelve
+    archivos_service --> usuarios_service : Sesion
     bitacoras_service --> Bitacora : recibe
+    bitacoras_service --> archivos_service : exigir_archivos
     bitacoras_service --> usuarios_service : Sesion y exigir_animal
-    bitacoras_service --> evidencia : valida fotos o motivo
-    bitacoras_service --> db : get_conn
-    aplicaciones_service --> Aplicacion : recibe
-    aplicaciones_service --> usuarios_service : Sesion y exigir_animal
-    aplicaciones_service --> evidencia : valida fotos o motivo
-    aplicaciones_service --> bitacoras_service : novedades_de_animal
-    aplicaciones_service --> db : get_conn
-    dictados_service --> Dictado : recibe
+    tratamientos_service --> Tratamiento : recibe
+    tratamientos_service --> archivos_service : exigir_archivos
+    tratamientos_service --> usuarios_service : Sesion y exigir_animal
+    dictados_service --> voz_service : transcribir
+    dictados_service --> interprete_service : extraer y candidatos
+    interprete_service --> groq_cliente : pedir
+    dictados_service --> archivos_service : exigir_archivos
     dictados_service --> usuarios_service : Sesion y exigir_animal
-    dictados_service --> db : get_conn
+    recordatorios_service --> Recordatorio : recibe
+    recordatorios_service --> fechas : sumar y vencimiento
+    recordatorios_service --> usuarios_service : Sesion y exigir_animal
 
     note for usuarios_service "Sesion = Annotated[SesionFinca, Depends(sesion_actual)]"
-    note for aplicaciones_service "También expone registrar_tratamiento y tratamientos_activos como alias"
-    note for bitacoras_service "reporte() devuelve aplicaciones y tratamientos; ficha() devuelve ambas vistas"
+    note for dictados_service "POST /dictados/transcribir y POST /dictados/interpretar no guardan nada"
+    note for recordatorios_service "PATCH /recordatorios lleva el id en el cuerpo y llama a cambiar_recordatorio"
 ```
 
-`tratamientos_service.py` solo reexporta los nombres de `aplicaciones_service.py` para no romper
-importaciones anteriores; no tiene lógica propia. `evidencia.py` concentra la regla RN-05 para
-novedades y aplicaciones. `dictados_service.extraer_tratamiento` sigue siendo el marcador de
-posición documentado en el código hasta conectar el servicio de IA (VAC-20/VAC-21).
+`dictados_service.extraer_tratamiento` sigue siendo el marcador de posición documentado en el
+código para el borrador del tratamiento; la interpretación con IA vive en `interprete_service`.
 
 ## 4. Visión, estimaciones y fotos: sprint 2
 
