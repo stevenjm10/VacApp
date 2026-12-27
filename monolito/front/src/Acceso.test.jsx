@@ -21,7 +21,7 @@ afterEach(() => {
 })
 
 const escribir = (etiqueta, value) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value } })
-const sesion = { nombre: 'Ana', finca_nombre: 'La Loma', finca_id: 'f1' }
+const sesion = { nombre: "Ana D'Angelo", finca_nombre: 'La Loma (norte)', finca_id: 'f1' }
 
 test('crea la finca, entra y registra un lote con su cantidad', async () => {
   respuestas['/api/usuarios'] = [{ token: 't1', sesion }, 200]
@@ -33,7 +33,7 @@ test('crea la finca, entra y registra un lote con su cantidad', async () => {
   escribir(/Correo o teléfono/, '0991234567')
   escribir(/Contraseña/, 'solo-prueba')
   fireEvent.click(screen.getByText('Crear cuenta'))
-  expect(await screen.findByText(/Ana · La Loma/)).toBeTruthy()
+  expect(await screen.findByText(/Ana D'Angelo · La Loma \(norte\)/)).toBeTruthy()
   expect(enviados['/api/usuarios']).toEqual({ finca_nombre: 'La Loma', nombre: 'Ana', telefono: '0991234567', password: 'solo-prueba' })
   expect(localStorage.getItem('token')).toBe('t1')
 

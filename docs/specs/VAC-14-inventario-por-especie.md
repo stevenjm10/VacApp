@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En curso |
+| Estado | En revisión |
 | Responsable | Julián Guevara |
 | Revisa | David Chalán |
 | Jira | [VAC-14](https://vacapp-uce.atlassian.net/browse/VAC-14) |
 | Requisitos | RF-04, RN-02, RNF-09 |
-| Pull requests | Por abrir. Necesita antes el [PR 33](https://github.com/stevenjm10/VacApp/pull/33) y el de VAC-12 |
+| Pull requests | [43](https://github.com/stevenjm10/VacApp/pull/43) |
 | Página del expediente | [05 · Arquitectura técnica](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/786433) |
 
 ## Para qué

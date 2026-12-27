@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En curso |
+| Estado | En revisión |
 | Responsable | Julián Guevara |
 | Revisa | David Chalán |
 | Jira | [VAC-15](https://vacapp-uce.atlassian.net/browse/VAC-15) |
 | Requisitos | RF-03, RF-05, RN-02 |
-| Pull requests | Por abrir. Necesita antes el de VAC-14 |
+| Pull requests | [44](https://github.com/stevenjm10/VacApp/pull/44) |
 | Página del expediente | [05 · Arquitectura técnica](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/786433) |
 
 ## Para qué
@@ -18,7 +18,7 @@ Ver en una sola pantalla todo lo que se sabe de un animal o un lote, sin confund
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Muestra edad, peso, alimentación, vacunas, vitaminas y tratamientos | `Ficha.test.jsx`, `historial.test.jsx` y navegador a 390 y 1440 px | La pantalla cumple. Hoy ninguna ruta guarda el peso ni la alimentación: ver Pendiente |
+| 1 | Muestra edad, peso, alimentación, vacunas, vitaminas y tratamientos | `Ficha.test.jsx`, `historial.test.jsx` y navegador a 390 y 1440 px. El 27/12/2026 se guardó con `POST /bitacoras` un peso de 412,5 kg y su alimentación, y la ficha mostró los dos | Cumple |
 | 2 | Historial ordenado por fecha desde el nacimiento | `historial.test.jsx`: de lo más reciente al nacimiento, como en Figma | Cumple |
 | CA-11 | La novedad aparece con su autor y sus fotos | `Ficha.test.jsx` | Cumple |
 | RF-03 | El QR se ve, se descarga y se imprime desde la ficha | Navegador a 390 y 1440 px, con un animal de 46 registros y con un lote: el archivo es el mismo que da la API, y el PDF tiene una sola hoja en A4, carta y horizontal | Cumple. Falta imprimirlo en papel y leerlo con un teléfono |
@@ -59,10 +59,7 @@ De dónde sale cada dato. No cambia la API:
 
 ## Pendiente
 
-- Guardar peso y alimentación. La base tiene las columnas y `GET /bitacoras` las devuelve, pero `POST /bitacoras` no las recibe, tampoco en el [PR 25](https://github.com/stevenjm10/VacApp/pull/25) (VAC-16). Depende de Isis Altamirano. Hace falta:
-  - aceptar `alimentacion` (texto) y `peso_real_kg` (mayor que 0), los dos opcionales;
-  - guardarlos en la novedad y llevar el peso a `ultimo_peso_real_kg` del animal;
-  - actualizar el contrato OpenAPI y sus pruebas.
+- La app aún no tiene dónde escribir el peso ni la alimentación: al guardar una novedad solo envía la nota. La API ya los recibe. Falta acordar quién lo hace.
 - Confirmar con el equipo el orden del historial: el criterio también se puede leer como «empezando por el nacimiento».
 
 ## Fuera de esta tarea

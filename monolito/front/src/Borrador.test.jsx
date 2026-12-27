@@ -32,6 +32,7 @@ test('pregunta cuál es y no guarda hasta confirmar', async () => {
   expect(confirmar().disabled).toBe(true)
   escribir(/Cuál animal/, 'a2')
   escribir(/Dosis/, '2 ml')
+  escribir(/Motivo/, 'Sin cámara')
   expect(fetch).not.toHaveBeenCalled()
   fireEvent.click(confirmar())
   expect(await screen.findByText(/Guardado/)).toBeTruthy()
@@ -43,6 +44,7 @@ test('pregunta cuál es y no guarda hasta confirmar', async () => {
 test('sin tipo se guarda como nota de bitácora y avisa si falla', async () => {
   fetch.mockResolvedValue(respuesta({ mensaje: 'Animal no encontrado' }, 404))
   render(<Borrador novedad={{ ...novedad, animal_id: 'a1', tipo: null }} />)
+  escribir(/Motivo/, 'Sin cámara')
   fireEvent.click(confirmar())
   expect(await screen.findByText('Animal no encontrado')).toBeTruthy()
   expect(fetch.mock.calls[0][0]).toBe('/api/bitacoras')
