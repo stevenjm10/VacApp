@@ -7,7 +7,7 @@ async function enviar(ruta, cuerpo, tipo, metodo) {
       body: cuerpo,
     })
   } catch {
-    throw new Error('No hay conexión. Revisa tu internet e inténtalo otra vez.')
+    throw Object.assign(new Error('No hay conexión. Revisa tu internet e inténtalo otra vez.'), { sinConexion: true })
   }
   if (respuesta.ok) return respuesta
   const datos = await respuesta.json().catch(() => ({})) // un fallo del servidor puede no venir en JSON
