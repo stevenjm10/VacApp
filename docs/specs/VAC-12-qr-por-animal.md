@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En curso |
+| Estado | En revisión |
 | Responsable | Julián Guevara |
 | Revisa | Isis Altamirano |
 | Jira | [VAC-12](https://vacapp-uce.atlassian.net/browse/VAC-12) |
@@ -44,7 +44,6 @@ El detalle de la ruta está en [openapi.json](../api/openapi.json).
 ## Pendiente
 
 - `Qr` todavía no aparece en ninguna pantalla: se coloca en la ficha con VAC-15.
-- Figma no tiene la pantalla para ver o imprimir el código. Se usan las piezas que ya existen hasta que el equipo decida.
 
 ## Fuera de esta tarea
 
