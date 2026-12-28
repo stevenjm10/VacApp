@@ -4,6 +4,7 @@ import RegistroAnimal from './RegistroAnimal.jsx'
 import Recordatorios from './Recordatorios.jsx'
 import Navegacion from './componentes/organismos/Navegacion.jsx'
 import AbrirQr from './paginas/AbrirQr.jsx'
+import Bitacora from './paginas/Bitacora.jsx'
 import Dictar from './paginas/Dictar.jsx'
 import Escanear from './paginas/Escanear.jsx'
 import Ficha from './paginas/Ficha.jsx'
@@ -100,6 +101,7 @@ function Finca({ ruta, sesion, alSalir, alVencer }) {
     if (ruta === '/escanear') return <Escanear />
     const dictar = DICTAR.exec(ruta)
     if (dictar) return <Dictar key={ruta} animalId={dictar[1]} />
+    if (ruta === '/bitacora') return <Bitacora />
     if (ruta === '/recordatorios') return <Recordatorios {...recordatorios} />
     return <Inicio sesion={sesion} recordatorios={recordatorios} alSalir={alSalir} />
   }

@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import Bitacora from './Bitacora.jsx'
+import Navegacion from '../componentes/organismos/Navegacion.jsx'
+import { hoy } from '../api.js'
+
+const novedad = (id, fecha, nota, animal_id = 'a1') => ({ id, animal_id, nota, fecha, peso_real_kg: null, alimentacion: null, registrada_por: 'Ana', fotos: [] })
+const vacuna = (id, fecha_inicio, producto) => ({ id, animal_id: 'a2', tipo: 'vacuna', producto, dosis: '2 ml', fecha_inicio, fecha: `${fecha_inicio}T15:00:00Z`, fotos: [] })
+let reporte
+let fallo
+
+beforeEach(() => {
+  fallo = false
+  reporte = {
+    bitacoras: [novedad('n1', '2026-12-10T15:00:00Z', 'Cojea'), novedad('n2', '2026-12-12T12:00:00Z', 'Se arregló la cerca', null)],
+    tratamientos: [vacuna('t1', '2026-12-10', 'Aftosa'), vacuna('t0', '2026-11-01', 'Empezó antes')],
+  }
+  window.history.replaceState(null, '', '/bitacora?desde=2026-12-01&hasta=2026-12-15')
+  vi.stubGlobal('localStorage', { getItem: () => 'token' })
+  vi.stubGlobal('fetch', vi.fn(async (ruta) => {
+    if (ruta === '/api/animales') return new Response(JSON.stringify([{ id: 'a1', nombre: 'Mora', arete: '027', especie: 'bovino' }, { id: 'a2', nombre: 'Luna', arete: '031', especie: 'bovino' }]))
+    return fallo ? new Response('{"mensaje":"Sin servicio"}', { status: 500 }) : new Response(JSON.stringify(reporte))
+  }))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
+
+const filas = () => [...document.querySelectorAll('.bitacora-fila')].map((fila) => fila.textContent)
+const elegir = (etiqueta, value) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value } })
+
+test('muestra los registros por fecha, de lo más reciente a lo más antiguo', async () => {
+  render(<Bitacora />)
+  await screen.findByText('3 registros')
+  await screen.findAllByText('Mora')
+  expect([...document.querySelectorAll('.bitacora-dia h2')].map((h) => h.textContent)).toEqual(['Sábado 12 de diciembre', 'Jueves 10 de diciembre'])
+  expect(filas()[0]).toContain('Toda la finca')
+  expect(filas().join()).not.toContain('Empezó antes')
+})
+
+test('filtra por animal y por tipo, y el filtro queda en la dirección', async () => {
+  render(<Bitacora />)
+  await screen.findByText('Mora · 027')
+  await screen.findByText('3 registros')
+  elegir('Animal', 'a1')
+  expect(filas()).toHaveLength(1)
+  expect(window.location.search).toContain('animal=a1')
+  elegir('Tipo', 'vacuna')
+  expect(screen.getByText('Prueba con otro animal u otro tipo.')).toBeTruthy()
+  elegir('Animal', '')
+  expect(filas()[0]).toContain('Aftosa')
+})
+
+test('cada registro abre su detalle y lleva a la ficha del animal', async () => {
+  render(<Bitacora />)
+  fireEvent.click(await screen.findByText('Aftosa'))
+  expect(screen.getByRole('dialog').textContent).toContain('2 ml')
+  expect(screen.getByText('Ver su ficha').getAttribute('href')).toBe('/animales/a2')
+  fireEvent.click(screen.getByText('Cerrar'))
+  fireEvent.click(screen.getByText('Se arregló la cerca'))
+  expect(screen.queryByText('Ver su ficha')).toBeNull()
+})
+
+test('lo anotado de noche sale en su día aunque en UTC ya sea el siguiente', async () => {
+  vi.stubEnv('TZ', 'America/Guayaquil')
+  reporte = { tratamientos: [], bitacoras: [novedad('n3', '2026-12-16T02:30:00Z', 'Parió anoche'), novedad('n4', '2026-12-16T14:00:00Z', 'Del día siguiente')] }
+  render(<Bitacora />)
+  await screen.findByText('Parió anoche')
+  expect(screen.queryByText('Del día siguiente')).toBeNull()
+  expect(fetch.mock.calls.find(([ruta]) => ruta.includes('reportes'))[0]).toContain('hasta=2026-12-16')
+})
+
+test('avisa si falla o si las fechas están al revés', async () => {
+  fallo = true
+  render(<Bitacora />)
+  expect((await screen.findByRole('alert')).textContent).toContain('Sin servicio')
+  elegir('Desde', '2026-12-20')
+  expect(screen.getByText('Revisa las fechas')).toBeTruthy()
+})
+
+test('está en el menú y abre los últimos 30 días', async () => {
+  window.history.replaceState(null, '', '/bitacora')
+  render(<><Bitacora /><Navegacion ruta="/bitacora" sesion={{ nombre: 'Ana', finca_nombre: 'La Norte' }} /></>)
+  expect(screen.getByRole('link', { name: 'Bitácora' }).getAttribute('aria-current')).toBe('page')
+  expect(screen.getByLabelText('Hasta').value).toBe(hoy())
+  await screen.findByText(/registro/, { selector: '[role=status], h2' })
+})
