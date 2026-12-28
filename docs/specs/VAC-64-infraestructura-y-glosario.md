@@ -1,0 +1,38 @@
+# VAC-64 · Documentar la infraestructura, los reportes y el glosario
+
+| Campo | Valor |
+|---|---|
+| Estado | En curso |
+| Responsable | Steven Morales |
+| Revisa | Julián Guevara |
+| Jira | [VAC-64](https://vacapp-uce.atlassian.net/browse/VAC-64) |
+| Pull requests | Pendiente |
+| Página del expediente | [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616) |
+
+## Para qué
+
+Que lo escrito coincida con lo que hay en el repositorio y en AWS.
+
+## Criterios y comprobación
+
+| N.º | Criterio | Cómo se comprobó | Resultado |
+|---|---|---|---|
+| 1 | La página 06 y `docs/infraestructura.md` coinciden con AWS para el modular | Se compararon con `infra/` y el CI. El modular aún no se publica | Pendiente |
+| 2 | El glosario tiene los términos nuevos | Se revisó con las pantallas y las rutas del sprint 2 | Cumple |
+| 3 | El README y el índice de fichas están completos | Se comparó el índice con los archivos de `docs/specs` | Pendiente |
+| 4 | VAC-19 y VAC-26 tienen ficha | VAC-19 la tiene. VAC-26 no está hecha | Pendiente |
+
+## Qué cambió
+
+| Pieza | Cambio |
+|---|---|
+| `README.md` | Ya no promete el peso por foto. Muestra las carpetas del modular |
+| `docs/infraestructura.md` | Explica qué cambia con el modular y qué falta publicar |
+| `infra/README.md` | Los ambientes se encienden con los archivos de `modular/qa` |
+| Página 09 | Términos de análisis, reportes y módulos |
+
+## Pendiente
+
+- Publicar el modular en QA y anotar lo que se probó.
+- Ficha de VAC-26.
+- Revisar el índice cuando se integren los pull requests abiertos: cada uno trae su fila.
