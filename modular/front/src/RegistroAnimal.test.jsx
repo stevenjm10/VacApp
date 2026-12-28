@@ -23,6 +23,7 @@ test('registra un animal con sus datos y abre su ficha', async () => {
   fireEvent.click(screen.getByLabelText('Ovino'))
   escribir('Arete', '052')
   escribir('Nombre (opcional)', 'Estrella')
+  escribir('Peso en kilos (opcional)', '48.5')
   fireEvent.click(screen.getByText('Agregar más datos'))
   escribir(/Raza/, 'Dorper')
   escribir(/Sexo/, 'hembra')
@@ -30,7 +31,7 @@ test('registra un animal con sus datos y abre su ficha', async () => {
   guardar()
   await vi.waitFor(() => expect(window.location.pathname).toBe('/animales/a9'))
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({
-    especie: 'ovino', arete: '052', nombre: 'Estrella', raza: 'Dorper', sexo: 'hembra', nacimiento: '2026-01-10',
+    especie: 'ovino', arete: '052', nombre: 'Estrella', peso_real_kg: '48.5', raza: 'Dorper', sexo: 'hembra', nacimiento: '2026-01-10',
   })
 })
 

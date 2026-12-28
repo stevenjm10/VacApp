@@ -122,6 +122,10 @@ export default function RegistroAnimal({ finca }) {
                   )}
                 </div>
                 <Campo etiqueta="Nombre (opcional)" autoComplete="off" {...campo('nombre')} />
+                <Campo
+                  etiqueta="Peso en kilos (opcional)" type="number" inputMode="decimal" step="any" min="0.01" max="99999" {...campo('peso_real_kg')}
+                  ayuda="El de la balanza. Si no lo sabes, puedes anotarlo después."
+                />
               </>
             )}
             {conMas && (

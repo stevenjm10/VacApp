@@ -42,6 +42,11 @@
   display: none;
 }
 
+.ficha-editar {
+  flex: none;
+  margin-left: auto;
+}
+
 .ficha-datos {
   display: grid;
   gap: 14px;
