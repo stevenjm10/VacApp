@@ -171,6 +171,7 @@ def crear_dictado(d: Dictado, sesion: Sesion) -> DictadoCreado:
     """Guarda el dictado y devuelve el borrador del tratamiento para que el ganadero lo revise.
     Al confirmarlo, la app lo envía a POST /tratamientos con el dictado_id."""
     with get_conn() as conn, conn.cursor() as cur:
+        from app.modulos.animales import exigir_animal
         exigir_animal(cur, d.animal_id, sesion)
         exigir_archivos(cur, "AUDIO", [d.referencia_audio], sesion)
         cur.execute(
