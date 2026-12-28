@@ -31,6 +31,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-16 | [Escribir la bitácora diaria con foto](VAC-16-bitacora-diaria.md) | En revisión |
 | VAC-17 | [Registrar lo que se aplica con foto del medicamento](VAC-17-aplicaciones.md) | En curso |
 | VAC-18 | [Guardar fotos y audios](VAC-18-fotos-y-audios.md) | Listo |
+| VAC-19 | [Sacar reportes por animal y por finca](VAC-19-reportes.md) | En revisión |
 | VAC-20 | [Grabar un audio y convertirlo en texto](VAC-20-audio-a-texto.md) | Listo |
 | VAC-21 | [Convertir el dictado en novedades por animal](VAC-21-novedades-por-animal.md) | Listo |
 | VAC-22 | [Crear recordatorios desde el audio](VAC-22-crear-recordatorios.md) | Listo |
@@ -52,6 +53,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-68 | [Dictar novedades desde la ficha del animal](VAC-68-dictado-desde-la-ficha.md) | En revisión |
 | VAC-69 | [Editar animales y corregir registros](VAC-69-editar-animales-y-registros.md) | En curso |
 | VAC-74 | [Conectar los modelos con la API y guardar los análisis](VAC-74-analizar-fotos.md) | En revisión |
+| VAC-70 | [Ver la bitácora de la finca](VAC-70-bitacora.md) | En revisión |
 
 Las del sprint 1 se escribieron al final, a partir del código y de las pruebas hechas. Las demás tareas las
 documenta su responsable.
