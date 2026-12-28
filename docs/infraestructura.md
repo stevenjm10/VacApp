@@ -19,7 +19,7 @@ flowchart TB
     subgraph PROD["Producción · creada y apagada, falta la versión final"]
       direction TB
       PG["<b>API Gateway</b><br/>Dirección con HTTPS"]
-      PL["<b>Balanceador</b><br/>Application Load Balancer"]
+      PL["<b>Balanceador</b><br/>Application Load Balancer<br/>red privada"]
       P1["<b>Instancia 1</b><br/>EC2 t3.small, Docker<br/>web y API"]
       P2["<b>Instancia 2</b><br/>EC2 t3.small, Docker<br/>web y API"]
       PD[("<b>PostgreSQL</b><br/>RDS db.t3.micro")]
@@ -30,7 +30,7 @@ flowchart TB
     subgraph QA["QA · funciona"]
       direction TB
       QG["<b>API Gateway</b><br/>Dirección con HTTPS"]
-      QL["<b>Balanceador</b><br/>Application Load Balancer"]
+      QL["<b>Balanceador</b><br/>Application Load Balancer<br/>red privada"]
       Q1["<b>Instancia 1</b><br/>EC2 t3.small, Docker<br/>web y API"]
       Q2["<b>Instancia 2</b><br/>EC2 t3.small, Docker<br/>web y API"]
       QD[("<b>PostgreSQL</b><br/>RDS db.t3.micro")]

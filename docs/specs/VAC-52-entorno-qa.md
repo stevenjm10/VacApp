@@ -34,13 +34,30 @@ Tener dónde probar la app como si fuera real, sin gastar crédito cuando nadie 
 ## Cómo está hecho
 
 - [ambiente.yaml](../../infra/ambiente.yaml) describe API Gateway, balanceador, dos instancias, PostgreSQL en RDS y S3.
-- A las instancias solo les llega tráfico del balanceador.
+- A las instancias solo les llega tráfico del balanceador, y al balanceador solo el de API Gateway.
 - Con QA encendido pasaron 13 pruebas de punta a punta: crear cuenta, entrar, registrar un animal y guardar y recuperar una foto, entre otras.
 - Si QA se está apagando, el script espera antes de encenderlo ([PR 22](https://github.com/stevenjm10/VacApp/pull/22)).
 
+## Seguridad
+
+| Parte | Cómo está protegida |
+|---|---|
+| Entrada | Solo por HTTPS, con API Gateway. El balanceador está en la red privada: no tiene dirección en internet |
+| Instancias | Sin SSH ni puertos abiertos a internet. Disco cifrado, porque ahí quedan las claves que usa la app |
+| Contenedor | Sin permisos de administrador, sin escribir en el disco y con límite de memoria y procesos |
+| Base de datos | Privada, cifrada y con copias de 7 días. Solo la alcanzan las instancias, con conexión cifrada |
+| Fotos y audios | Privados y cifrados. S3 rechaza lo que no llegue por HTTPS |
+| Navegador | Cabeceras que obligan a usar HTTPS, impiden meter la app dentro de otra página y bloquean código de otros sitios |
+| Claves | En Secrets Manager y Parameter Store, nunca en el repositorio |
+
+Límites conocidos:
+
+- El laboratorio no deja crear permisos propios: las instancias usan `LabInstanceProfile`, que puede más de lo necesario.
+- API Gateway limita las consultas en total (50 por segundo), no por persona. Falta bloquear una cuenta tras varias claves
+  equivocadas; eso va en la API.
+
 ## Pendiente
 
-- La clave de voz: la escribe una persona en CloudShell, según [infra/README.md](../../infra/README.md). Sin ella el dictado no funciona en QA.
 - Revisar la base hacia el 31/12/2026: AWS la vuelve a encender sola a los siete días.
 
 ## Fuera de esta tarea
