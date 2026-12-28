@@ -16,29 +16,42 @@ Saber, antes de programar, si los modelos públicos sirven para ver problemas de
 
 - **Peso (28/12/2026):** no se calcula con fotos. Falla demasiado y una foto no dice el tamaño del animal. El peso de balanza que se dicta o escribe se mantiene.
 - **Salud:** la foto busca problemas visibles, sin diagnosticar. Unas preguntas cortas (VAC-27) cubren lo que no se ve.
-- **EfficientNet-B3:** no se usa, por sus falsas alarmas.
-- **Modelo de salud:** por elegir, después de la prueba pendiente.
+- **Modelo (propuesta):** usar HerdHealthVision y EfficientNet-B3 juntos. Si los dos ven algo, «llama al veterinario»; si lo ve uno, «conviene revisar»; si ninguno, «sin señales visibles». Las respuestas de VAC-27 pueden subir el nivel, nunca bajarlo.
+- **Fotos:** el animal completo y, si algo llama la atención, esa zona de cerca.
 
 ## Criterios y comprobación
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Se prueban al menos dos modelos de salud con fotos que no usaron para entrenar | EfficientNet-B3 con 143 fotos de otro conjunto | **En parte.** Falta el segundo |
-| 2 | Se anotan los problemas encontrados, las falsas alarmas, la memoria y el tiempo | Sección «Salud» | **En parte.** Faltan fotos de vacas con problemas |
-| 3 | Se decide qué fotos se piden y con qué modelo seguimos, con su licencia | | Pendiente |
+| 1 | Se prueban al menos dos modelos de salud con fotos que no usaron para entrenar | Dos modelos con fotos publicadas después que ellos | Cumple |
+| 2 | Se anotan los problemas encontrados, las falsas alarmas, la memoria y el tiempo | Sección «Salud» | Cumple |
+| 3 | Se decide qué fotos se piden y con qué modelo seguimos, con su licencia | Sección «Decisión» | Por aprobar |
 
 ## Salud
 
-EfficientNet-B3 marcó dermatosis nodular en 79 de 143 fotos (55 %) de vacas que el conjunto no describe como enfermas. Tarda 0,5 s por foto y usa 894 MB, medido en una computadora sin tarjeta gráfica.
+Fotos: [1.683 tomadas en el campo](https://doi.org/10.17632/ggpwpscjvm.1) (CC BY 4.0), 723 de vacas con aftosa o dermatosis nodular y 960 sanas. Ninguna es igual a las de HerdHealthVision. La última columna son otras 143 fotos de vacas que nadie describe como enfermas.
 
-Lo que falta comparar. Los aciertos son los que publica cada autor, no los nuestros:
+| Modelo | Problemas que encuentra | Falsas alarmas | Falsas alarmas en las 143 | Licencia |
+|---|---|---|---|---|
+| [HerdHealthVision](https://github.com/harunkor/HerdHealthVision), 1.683 fotos | 90 % | 33 % | 33 % | MIT |
+| El mismo, muestra de 200 | 92 % | 31 % | 33 % | MIT |
+| [EfficientNet-B3](https://huggingface.co/xprotocol/EfficientNet-B3-Cattle-Disease), muestra de 200 | 88 % | 13 % | 57 % | Apache 2.0 |
+| **Los dos de acuerdo**, muestra de 200 | **84 %** | **5 %** | **18 %** | |
 
-| Modelo | Qué reconoce | Acierto según el autor | Licencia |
-|---|---|---|---|
-| [HerdHealthVision](https://github.com/harunkor/HerdHealthVision) | Aftosa, dermatosis nodular, mastitis y sana | 89,4 % | MIT |
-| IA general de imágenes en [Groq](https://console.groq.com/docs/vision) | Lo que se le pida describir | Sin dato | Servicio externo, el mismo de los dictados |
+Un modelo «ve algo» cuando da menos de 50 % a «sana».
 
-Fotos para la prueba: [1.683 fotos de campo](https://doi.org/10.17632/ggpwpscjvm.1), con 723 de vacas enfermas (aftosa y dermatosis nodular) y 960 sanas. Licencia CC BY 4.0. Hay que confirmar que HerdHealthVision no se entrenó con ellas.
+Con la propuesta, así quedaría cada foto de la muestra (100 enfermas y 100 sanas):
+
+| Resultado | Enfermas | Sanas |
+|---|---|---|
+| Llama al veterinario | 84 | 5 |
+| Conviene revisar | 12 | 34 |
+| Sin señales visibles | 4 | 61 |
+
+- HerdHealthVision tarda 0,3 s por foto y usa 393 MB; EfficientNet-B3, 0,5 s y 894 MB. Medido sin tarjeta gráfica.
+- El nombre de la enfermedad no se muestra: HerdHealthVision acierta la dermatosis nodular solo en 293 de 476 fotos.
+- No se midieron mastitis, heridas, flacura ni cojera. Para eso están las preguntas.
+- Las fotos son de Bangladés; en Ecuador puede cambiar.
 
 ## Por qué se descartó el peso
 
@@ -55,5 +68,5 @@ Además, VETRA ya conocía esas fotos: 37 de 48 muestras de su entrenamiento coi
 
 ## Pendiente
 
-- Comparar los dos modelos con las mismas fotos y elegir.
+- Aprobar la propuesta y comprobar la memoria: los dos usan cerca de 1,3 GB y cada servidor (t3.small) tiene 2 GB en total.
 - Quitar el cálculo del peso de los requisitos (RF-12 y RF-17), del alcance y de los diagramas.
