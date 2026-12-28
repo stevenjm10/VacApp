@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En curso |
+| Estado | Listo |
 | Responsable | Steven Morales |
 | Revisa | David Chalán |
 | Jira | [VAC-53](https://vacapp-uce.atlassian.net/browse/VAC-53) |
@@ -50,4 +50,4 @@ En las dos se cambió a mano la versión que sigue cada instancia. En la segunda
 
 ## Pendiente
 
-- Con QA encendido, integrar un cambio de código en `monolito/qa` y ver el recorrido completo desde GitHub.
+- Ver el recorrido completo desde GitHub con QA encendido. Se hará en el sprint 2, al integrar el [PR 55](https://github.com/stevenjm10/VacApp/pull/55).

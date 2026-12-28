@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En curso. Vence el 27/12/2026 |
+| Estado | Listo |
 | Responsable | Steven Morales |
 | Revisa | David Chalán |
 | Jira | [VAC-55](https://vacapp-uce.atlassian.net/browse/VAC-55) |
 | Requisitos | RNF-01, RNF-03 |
-| Pull requests | [PR 30](https://github.com/stevenjm10/VacApp/pull/30) |
+| Pull requests | [PR 30](https://github.com/stevenjm10/VacApp/pull/30), [PR 56](https://github.com/stevenjm10/VacApp/pull/56) |
 | Página del expediente | [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616) |
 
 ## Para qué
@@ -18,9 +18,9 @@ Tener la versión que se presenta el 4 de enero de 2027.
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Entorno separado de QA, con su base de datos | Creado el 24/12/2026 en el laboratorio 201434, otra cuenta de AWS. Tardó 9 minutos y pasaron 13 pruebas de punta a punta. El entorno sigue creado, pero apagado | Cumple |
-| 2 | Solo publica desde `main`, con aprobación de un integrante | Entorno `produccion` de GitHub, con David como aprobador | Configurado, sin usar |
-| 3 | Numera la versión y guarda la lista de cambios | Etiqueta `v1-monolito` | Pendiente |
+| 1 | Entorno separado de QA, con su base de datos | Creado el 24/12/2026 en el laboratorio 201434, otra cuenta de AWS. Tardó 9 minutos y pasaron 13 pruebas de punta a punta. El 27/12/2026 se actualizó con las mismas protecciones que QA | Cumple |
+| 2 | Solo publica desde `main`, con aprobación de un integrante | El 27/12/2026 David aprobó el [PR 56](https://github.com/stevenjm10/VacApp/pull/56) y luego autorizó la publicación en GitHub | Cumple |
+| 3 | Numera la versión y guarda la lista de cambios | Etiqueta [`v1-monolito`](https://github.com/stevenjm10/VacApp/tree/v1-monolito), con la lista de cambios en su mensaje | Cumple |
 
 ## Qué ve el resto del sistema
 
@@ -33,18 +33,30 @@ Tener la versión que se presenta el 4 de enero de 2027.
 ## Cómo está hecho
 
 - No hay archivos propios de producción: solo cambia el nombre del ambiente.
-- Como `monolito/main` todavía no tiene la app, se creó y se probó con la versión que ya había pasado por QA (`monolito-1b0aa81`). Se hizo con una copia temporal del script; el repositorio no cambió.
-- `ambiente.sh encender produccion` instala la versión aprobada en `main`. Hasta que exista, el comando se detiene al preparar las instancias.
+- `ambiente.sh encender produccion` instala la versión aprobada en `main`: hoy, `monolito-89cdaf5`, la misma imagen que se probó en QA.
+- Encenderla tarda unos 12 minutos.
 - Quedó apagada, no eliminada. Los dos servidores y la base siguen en AWS, detenidos. El balanceador se quita al apagar y se vuelve a crear al encender.
-- La base está vacía: se borró el usuario de prueba de la app, no la cuenta de AWS.
+- La base está vacía: se borraron las fincas de prueba.
+
+## Pruebas del 27/12/2026 en producción
+
+| Qué | Resultado |
+|---|---|
+| Uso de la API, con voz e IA reales | Bien |
+| Pantallas en tamaño de teléfono: cuenta, registro, inventario, ficha y QR con cámara simulada | 12 de 12 |
+| Seguridad: inyección, 22 rutas sin sesión, acceso a otra finca, archivos disfrazados y claves en la web | 22 de 25 |
+| AWS: entrada solo por HTTPS, balanceador interno, base no pública, y discos y base cifrados | Bien |
+
+Las tres que faltan:
+
+- Cabeceras de seguridad en la web: hechas en el [PR 49](https://github.com/stevenjm10/VacApp/pull/49), sin publicar.
+- Límite de intentos de contraseña y documentación de la API visible en producción: [VAC-79](https://vacapp-uce.atlassian.net/browse/VAC-79).
 
 ## Pendiente
 
-- Que entren las correcciones de la web y la API, y probarlas en QA.
-- Que David apruebe el paso a `monolito/main`.
-- Encender producción, comprobar la versión final y guardar la dirección en GitHub.
-- Escribir la clave de voz, según [infra/README.md](../../infra/README.md). Sin ella el dictado no funciona.
-- Revisar la base hacia el 31/12/2026: AWS la vuelve a encender sola a los siete días.
+- Probar en un teléfono real.
+- Usar la plantilla del PR 49 al encender, hasta que llegue a `main`. La anterior volvería a abrir el balanceador a internet.
+- Revisar la base hacia el 03/01/2027: AWS la vuelve a encender sola a los siete días.
 
 ## Fuera de esta tarea
 
