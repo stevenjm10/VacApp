@@ -1,0 +1,323 @@
+.ficha {
+  max-width: 640px;
+  margin: 0 auto;
+  padding-bottom: 30px;
+}
+
+.ficha-identidad {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 92px;
+  padding: 10px;
+  background: var(--blanco);
+}
+
+.ficha-identidad h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 900;
+  font-size: 26px;
+  line-height: 34px;
+}
+
+.ficha-identidad p {
+  margin: 2px 0 0;
+  color: var(--pizarra);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.ficha-identidad .volver {
+  flex: none;
+  justify-content: center;
+  width: 48px;
+}
+
+.ficha-identidad .volver span {
+  display: none;
+}
+
+.ficha-datos {
+  display: grid;
+  gap: 14px;
+  padding: 16px 16px 0;
+}
+
+.ficha-resumen,
+.ficha-tarjeta {
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
+}
+
+.ficha-resumen {
+  display: grid;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.ficha-resumen dl,
+.ficha-resumen dd,
+.ficha-edad {
+  margin: 0;
+}
+
+.ficha-edad,
+.ficha-filas dt,
+.ficha-vacio {
+  color: var(--pizarra);
+}
+
+.ficha-edad {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.ficha-conteo {
+  display: flex;
+  padding: 8px 0;
+  border-radius: 12px;
+  background: var(--marfil);
+}
+
+.ficha-conteo div {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.ficha-conteo div + div {
+  border-left: 1px solid var(--piedra);
+}
+
+.ficha-conteo dt {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.ficha-conteo dd {
+  color: var(--arcilla);
+  font-weight: 900;
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.ficha-filas div {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  min-height: 32px;
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.ficha-filas dd {
+  overflow-wrap: anywhere;
+  font-weight: 800;
+  text-align: right;
+}
+
+.ficha-filas .ficha-vacio {
+  font-weight: 500;
+}
+
+.ficha-dictar {
+  min-height: 56px;
+  font-size: 20px;
+}
+
+.ficha-tarjeta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 80px;
+  padding: 12px;
+  color: var(--carbon);
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ficha-tarjeta > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--pizarra);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.ficha-tarjeta strong {
+  color: var(--carbon);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.ficha-tarjeta > .icono {
+  color: var(--arcilla);
+}
+
+.ficha-tarjeta[aria-expanded='true'] > .icono {
+  rotate: 90deg;
+}
+
+.ficha-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--arena);
+  color: var(--arcilla);
+}
+
+.ficha-qr .qr {
+  margin-top: 10px;
+}
+
+.ficha-historial {
+  padding: 14px 16px 0;
+}
+
+.ficha-historial-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  margin-bottom: 14px;
+}
+
+.ficha-historial h2 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.ficha-historial select {
+  height: 48px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  field-sizing: content;
+  color: var(--arcilla);
+  font: 800 16px/20px 'Nunito Variable', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.ficha-historial option {
+  color: var(--carbon);
+}
+
+.ficha-historial ol {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-nota {
+  margin: 12px 0 0;
+  color: var(--pizarra);
+  font-weight: 700;
+  font-size: 15px;
+  text-align: center;
+}
+
+@media (max-width: 1023px) {
+  .sin-barra {
+    padding-bottom: 0;
+  }
+
+  .sin-barra .navegacion {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .ficha {
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 686fr) minmax(300px, 370fr);
+    gap: 22px 24px;
+    max-width: 1176px;
+    padding: 98px 48px 42px;
+  }
+
+  .ficha-identidad {
+    position: relative;
+    gap: 22px;
+    min-height: 136px;
+    padding: 26px;
+    border-radius: 20px;
+  }
+
+  .ficha-identidad h1 {
+    font-size: 30px;
+    line-height: 38px;
+  }
+
+  .ficha-identidad p {
+    font-size: 17px;
+  }
+
+  .ficha-identidad .volver {
+    position: absolute;
+    top: -70px;
+    left: 0;
+    width: auto;
+  }
+
+  .ficha-identidad .volver span {
+    display: inline;
+  }
+
+  .ficha-identidad .arete {
+    zoom: 1.5;
+  }
+
+  .ficha-datos {
+    grid-row: span 2;
+    align-content: start;
+    padding: 0;
+  }
+
+  .ficha-dictar {
+    order: -2;
+  }
+
+  .ficha-control {
+    order: -1;
+  }
+
+  .ficha-resumen {
+    padding: 20px;
+    border-radius: 20px;
+  }
+
+  .ficha-historial {
+    padding: 0;
+  }
+
+  .ficha-historial h2 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+}
