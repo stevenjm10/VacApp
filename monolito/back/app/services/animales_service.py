@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.database.db import get_conn
 from app.errores import errores
+from app.services.cambios import corregir
 from app.services.usuarios_service import Sesion
 
 router = APIRouter(prefix="/animales", tags=["animales"])
@@ -30,6 +31,11 @@ class Animal(BaseModel):
     nacimiento: date | None = Field(None, description="Fecha de nacimiento")
 
 
+class CorreccionAnimal(Animal):
+    """Solo se cambia lo que se envía; vacío borra el dato."""
+    especie: Especie = Field(None)  # se puede omitir, pero no dejar vacía
+
+
 class AnimalRegistrado(Animal):
     id: UUID
     finca_id: UUID
@@ -39,8 +45,7 @@ class AnimalRegistrado(Animal):
     creado_en: datetime
 
 
-@router.post("", responses=errores(400, 401, 409, 422))
-def registrar_animal(a: Animal, sesion: Sesion) -> AnimalRegistrado:
+def _validar(a: Animal):
     if not a.arete and not a.lote:
         raise HTTPException(400, "Indica el arete del animal o el lote")
     if a.arete and a.lote:
@@ -49,6 +54,11 @@ def registrar_animal(a: Animal, sesion: Sesion) -> AnimalRegistrado:
         raise HTTPException(400, "Un lote necesita su cantidad de animales; un animal con arete no la lleva")
     if a.nacimiento and a.nacimiento > date.today():
         raise HTTPException(400, "La fecha de nacimiento no puede ser futura")
+
+
+@router.post("", responses=errores(400, 401, 409, 422))
+def registrar_animal(a: Animal, sesion: Sesion) -> AnimalRegistrado:
+    _validar(a)
 
     with get_conn() as conn, conn.cursor() as cur:
         # Validar que no exista otro animal con el mismo arete en la finca
@@ -69,6 +79,24 @@ def registrar_animal(a: Animal, sesion: Sesion) -> AnimalRegistrado:
         except UniqueViolation as error:  # dos registros del mismo arete a la vez
             raise HTTPException(409, "Ya existe un animal con ese arete.") from error
         return cur.fetchone()
+
+
+@router.patch("/{animal_id}", responses=errores(400, 401, 404, 409, 422))
+def editar_animal(animal_id: UUID, c: CorreccionAnimal, sesion: Sesion) -> AnimalRegistrado:
+    """Corrige los datos del animal y guarda qué decía antes. Su QR no cambia (VAC-69)."""
+    cambios = c.model_dump(exclude_unset=True)
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT * FROM animales WHERE id = %s AND finca_id = %s FOR UPDATE", (animal_id, sesion.finca_id)
+        )
+        actual = cur.fetchone()
+        if not actual:
+            raise HTTPException(404, "Animal no encontrado")
+        _validar(Animal.model_construct(**(actual | cambios)))
+        try:
+            return corregir(cur, "animales", actual, cambios, sesion)
+        except UniqueViolation as error:
+            raise HTTPException(409, f"Ya existe un animal con arete '{c.arete}' en la finca.") from error
 
 
 @router.get("", responses=errores(401, 422))
