@@ -33,6 +33,9 @@ y se actualiza sola. GitHub no entra a AWS y no guarda credenciales.
 3. Al terminar de trabajar, lo mismo con `apagar`. Borra el balanceador y detiene las instancias y la base;
    se conservan los datos y la dirección.
 
+Un ambiente creado antes de cerrar el balanceador a internet debe estar apagado la primera vez que se use esta plantilla:
+AWS no deja que el balanceador viejo y el nuevo compartan las instancias.
+
 **Apagar siempre al terminar.** El balanceador cobra aunque el laboratorio esté cerrado.
 
 ## Solo la primera vez
