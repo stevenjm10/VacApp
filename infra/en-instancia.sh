@@ -84,7 +84,10 @@ if [[ -n "$actual" ]]; then
   docker stop vacapp-anterior >/dev/null
 fi
 # unless-stopped: vuelve sola al reiniciar el laboratorio, y la anterior sigue detenida.
-docker run -d --name vacapp --restart unless-stopped --env-file /etc/vacapp.env -p 80:8000 "$nueva" >/dev/null
+# Sin permisos de administrador ni escritura en el disco: /tmp es para las fotos mientras se suben.
+docker run -d --name vacapp --restart unless-stopped --env-file /etc/vacapp.env -p 80:8000 \
+  --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 1g \
+  "$nueva" >/dev/null
 if sana; then
   docker image prune -af >/dev/null
   echo "Publicada $IMAGEN ($nueva)"

@@ -23,14 +23,19 @@ Conditions:
   EstaEncendido: !Equals [!Ref Encendido, 'si']
 
 Resources:
-  # ---- Quién puede llegar a qué: internet -> balanceador -> instancias -> base
+  # ---- Quién puede llegar a qué: internet -> API Gateway (HTTPS) -> balanceador -> instancias -> base
+  RedEnlace:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: VacApp - enlace privado de API Gateway, nadie entra
+      VpcId: !Ref Vpc
   RedBalanceador:
     Type: AWS::EC2::SecurityGroup
     Properties:
-      GroupDescription: VacApp - balanceador, HTTP desde internet
+      GroupDescription: VacApp - balanceador, solo desde API Gateway
       VpcId: !Ref Vpc
       SecurityGroupIngress:
-        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0 }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, SourceSecurityGroupId: !Ref RedEnlace }
   RedInstancias:
     Type: AWS::EC2::SecurityGroup
     Properties:
@@ -87,6 +92,22 @@ Resources:
         BlockPublicPolicy: true
         IgnorePublicAcls: true
         RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+  SoloCifrado:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Archivos
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: SinHttps
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt Archivos.Arn, !Sub '${Archivos.Arn}/*']
+            Condition: { Bool: { 'aws:SecureTransport': 'false' } }
 
   # ---- Dos instancias. Sin grupo de autoescalado: al cerrar el laboratorio se apagan,
   # y el grupo las tomaría por caídas y crearía otras.
@@ -96,6 +117,8 @@ Resources:
       ImageId: !Ref Ami
       InstanceType: t3.small
       IamInstanceProfile: LabInstanceProfile
+      BlockDeviceMappings: # cifrado: en el disco quedan las claves que usa la app
+        - { DeviceName: /dev/xvda, Ebs: { Encrypted: true, VolumeType: gp3 } }
       NetworkInterfaces:
         - DeviceIndex: '0'
           SubnetId: !Select [0, !Ref Subredes]
@@ -113,6 +136,8 @@ Resources:
       ImageId: !Ref Ami
       InstanceType: t3.small
       IamInstanceProfile: LabInstanceProfile
+      BlockDeviceMappings: # cifrado: en el disco quedan las claves que usa la app
+        - { DeviceName: /dev/xvda, Ebs: { Encrypted: true, VolumeType: gp3 } }
       NetworkInterfaces:
         - DeviceIndex: '0'
           SubnetId: !Select [1, !Ref Subredes]
@@ -130,7 +155,7 @@ Resources:
     Type: AWS::ElasticLoadBalancingV2::LoadBalancer # NOSONAR sin registros de acceso: cuestan crédito
     Condition: EstaEncendido
     Properties:
-      Scheme: internet-facing
+      Scheme: internal
       Subnets: !Ref Subredes
       SecurityGroups: [!Ref RedBalanceador]
   Destinos:
@@ -154,7 +179,7 @@ Resources:
     Condition: EstaEncendido
     Properties:
       LoadBalancerArn: !Ref Balanceador
-      Protocol: HTTP # NOSONAR el HTTPS lo da API Gateway; el laboratorio no tiene dominio para un certificado
+      Protocol: HTTP # NOSONAR red privada: el HTTPS lo da API Gateway y el laboratorio no tiene dominio para un certificado
       Port: 80
       DefaultActions:
         - { Type: forward, TargetGroupArn: !Ref Destinos }
@@ -172,38 +197,30 @@ Resources:
       StageName: $default
       AutoDeploy: true
       DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 }
-  HaciaInicio:
+  Enlace:
+    Type: AWS::ApiGatewayV2::VpcLink
+    Properties:
+      Name: !Sub 'vacapp-${Ambiente}'
+      SubnetIds: !Ref Subredes
+      SecurityGroupIds: [!Ref RedEnlace]
+  HaciaBalanceador:
     Type: AWS::ApiGatewayV2::Integration
     Condition: EstaEncendido
     Properties:
       ApiId: !Ref Puerta
       IntegrationType: HTTP_PROXY
       IntegrationMethod: ANY
-      IntegrationUri: !Sub 'http://${Balanceador.DNSName}/'
+      IntegrationUri: !Ref Entrada
+      ConnectionType: VPC_LINK
+      ConnectionId: !Ref Enlace
       PayloadFormatVersion: '1.0'
-  RutaInicio:
+  Ruta:
     Type: AWS::ApiGatewayV2::Route
     Condition: EstaEncendido
     Properties:
       ApiId: !Ref Puerta
-      RouteKey: ANY /
-      Target: !Sub 'integrations/${HaciaInicio}'
-  HaciaResto:
-    Type: AWS::ApiGatewayV2::Integration
-    Condition: EstaEncendido
-    Properties:
-      ApiId: !Ref Puerta
-      IntegrationType: HTTP_PROXY
-      IntegrationMethod: ANY
-      IntegrationUri: !Sub 'http://${Balanceador.DNSName}/{proxy}'
-      PayloadFormatVersion: '1.0'
-  RutaResto:
-    Type: AWS::ApiGatewayV2::Route
-    Condition: EstaEncendido
-    Properties:
-      ApiId: !Ref Puerta
-      RouteKey: ANY /{proxy+}
-      Target: !Sub 'integrations/${HaciaResto}'
+      RouteKey: $default
+      Target: !Sub 'integrations/${HaciaBalanceador}'
 
 Outputs:
   Url: { Value: !GetAtt Puerta.ApiEndpoint }
