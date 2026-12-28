@@ -1,0 +1,262 @@
+.registro .cabecera {
+  min-height: 70px;
+  padding: 0 12px;
+  background: var(--blanco);
+}
+
+.registro .cabecera h1 {
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.registro-campos {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 20px 126px;
+}
+
+.registro-especies {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.registro-especies legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 700;
+  font-size: 17px;
+  line-height: 23px;
+}
+
+.registro-especies strong {
+  color: var(--arcilla);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.registro-especies label {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  place-content: center;
+  justify-items: center;
+  height: 78px;
+  border: 1px solid var(--piedra-oscura);
+  border-radius: 12px;
+  background: var(--blanco);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.registro-especies label:has(:checked) {
+  border: 2px solid var(--arena);
+  background: var(--rosa-arcilla);
+}
+
+.registro-especies label:has(:focus-visible) {
+  outline: 3px solid var(--arcilla);
+  outline-offset: 2px;
+}
+
+.registro-campos .campo[data-invalido],
+.registro-campos .campo[data-invalido] input {
+  border-color: var(--rojo);
+  color: var(--rojo);
+}
+
+.registro-repetido {
+  margin: 6px 0 12px;
+  color: var(--rojo);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.registro-campos .boton-borde {
+  width: 100%;
+}
+
+.registro-campos > .boton-texto {
+  justify-self: center;
+}
+
+.registro-acciones {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 16px 20px calc(30px + env(safe-area-inset-bottom));
+  background: var(--blanco);
+}
+
+.registro-acciones .boton {
+  display: flex;
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.registro-acciones .boton-texto,
+.registro-previa {
+  display: none;
+}
+
+.registro-listo {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 34px 24px;
+  border-radius: 24px;
+  background: var(--blanco);
+  text-align: center;
+}
+
+.registro:has(.registro-listo) {
+  padding: 15vh 16px 24px;
+}
+
+.registro-listo > span {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  background: var(--marfil);
+  color: var(--verde);
+}
+
+.registro-listo h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-weight: 900;
+  font-size: 26px;
+  line-height: 34px;
+}
+
+.registro-listo p {
+  margin: 0;
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 23px;
+}
+
+.registro-listo strong {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.registro-listo .boton {
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .registro {
+    padding: 32px 48px 40px;
+  }
+
+  .registro .cabecera {
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .registro .cabecera h1 {
+    font-size: 34px;
+    line-height: 40px;
+  }
+
+  .registro-columnas {
+    display: grid;
+    grid-template-columns: minmax(0, 686fr) minmax(0, 370fr);
+    max-width: 1080px;
+    gap: 24px;
+    align-items: start;
+    margin-top: 28px;
+  }
+
+  .registro form {
+    padding: 26px 30px 30px;
+    border-radius: 20px;
+    background: var(--blanco);
+  }
+
+  .registro-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+    max-width: none;
+    padding: 0;
+  }
+
+  .registro-campos > .selector,
+  .registro-especies {
+    grid-column: 1 / -1;
+    width: 410px;
+    max-width: 100%;
+  }
+
+  .registro-campos > :is(.boton-texto, .aviso) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .registro-acciones {
+    position: static;
+    display: flex;
+    gap: 16px;
+    margin-top: 24px;
+    padding: 0;
+  }
+
+  .registro-acciones .boton {
+    width: 246px;
+    margin: 0;
+  }
+
+  .registro-acciones .boton-texto {
+    display: inline-flex;
+    min-width: 138px;
+    font-size: 18px;
+  }
+
+  .registro-previa {
+    display: block;
+  }
+
+  .registro-previa h2 {
+    margin: 0 0 20px;
+    font-weight: 800;
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .registro-previa > div {
+    display: flex;
+    min-height: 112px;
+    padding: 20px;
+    border: 1px solid var(--arena);
+    border-radius: 16px;
+    background: var(--blanco);
+  }
+
+  .registro-previa .animal-texto {
+    font-weight: 700;
+  }
+
+  .registro-previa .animal-texto strong {
+    font-weight: 800;
+    font-size: 22px;
+    line-height: 28px;
+  }
+}

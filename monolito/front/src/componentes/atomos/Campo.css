@@ -1,0 +1,86 @@
+.campo {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  text-align: left;
+}
+
+.campo label {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.campo-caja {
+  position: relative;
+}
+
+.campo-caja :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 15px;
+  border: 1px solid var(--piedra-oscura);
+  border-radius: 12px;
+  background: var(--blanco);
+  color: var(--carbon);
+  font: 500 18px/24px 'Nunito Variable', system-ui, sans-serif;
+}
+
+.campo-caja textarea {
+  padding-block: 14px;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.campo-caja select {
+  padding-right: 44px;
+  appearance: none;
+  text-overflow: ellipsis;
+}
+
+.campo-caja > .icono {
+  position: absolute;
+  top: 0;
+  right: 15px;
+  height: 100%;
+  pointer-events: none;
+}
+
+.campo-caja button {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--carbon);
+  cursor: pointer;
+}
+
+.campo-caja button[aria-pressed='true'] {
+  color: var(--arcilla);
+}
+
+.campo-caja input:has(~ button) {
+  padding-right: 54px;
+}
+
+.campo[data-invalido] :is(input, select, textarea) {
+  padding-inline: 14px 48px;
+  border-width: 2px;
+  border-color: currentcolor;
+}
+
+.campo > p {
+  margin: 0;
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+}
