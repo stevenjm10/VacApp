@@ -4,7 +4,7 @@ from starlette.exceptions import HTTPException
 
 from app.errores import error_de_validacion, error_http
 from app.comun import archivos_service, usuarios_service
-from app.modulos import animales, voz_recordatorios
+from app.modulos import animales, vision, voz_recordatorios
 
 app = FastAPI(
     title="API de VacApp",
@@ -16,7 +16,7 @@ app = FastAPI(
 for router in (
     usuarios_service.router, animales.router, archivos_service.router, voz_recordatorios.dictados_router,
     animales.tratamientos_router, animales.bitacoras_router, voz_recordatorios.recordatorios_router,
-    animales.router_qr,
+    animales.router_qr, vision.router,
 ):
     app.include_router(router)
 

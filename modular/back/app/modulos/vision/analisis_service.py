@@ -1,0 +1,118 @@
+import logging
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, HTTPException
+from pydantic import AfterValidator, BaseModel, Field
+
+from app.comun.archivos_service import exigir_archivos
+from app.comun.usuarios_service import Sesion
+from app.database import almacen
+from app.database.db import get_conn
+from app.errores import errores
+from app.modulos.animales import exigir_animal
+from app.modulos.vision import modelos
+
+router = APIRouter(prefix="/analisis", tags=["análisis de fotos"])
+registro = logging.getLogger(__name__)
+
+Nivel = Literal["SIN_SENALES", "REVISAR", "VETERINARIO"]
+NIVELES: tuple[Nivel, ...] = ("SIN_SENALES", "REVISAR", "VETERINARIO")  # según cuántos modelos ven algo
+MOTIVOS = {
+    "SIN_SENALES": "Ninguno de los dos modelos ve algo fuera de lo normal. Eso no significa que el animal esté sano.",
+    "REVISAR": "Uno de los dos modelos ve algo fuera de lo normal. Puede ser una falsa alarma: mira al animal de cerca.",
+    "VETERINARIO": "Los dos modelos ven algo fuera de lo normal en la misma foto.",
+}
+
+
+def _sin_repetir(fotos: list[UUID]) -> list[UUID]:
+    return list(dict.fromkeys(fotos))
+
+
+class PedidoDeAnalisis(BaseModel):
+    animal_id: UUID
+    fotos: Annotated[list[UUID], AfterValidator(_sin_repetir)] = Field(min_length=1, max_length=3)
+    clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
+
+
+class Analisis(BaseModel):
+    id: UUID
+    animal_id: UUID
+    nivel: Nivel
+    motivo: str  # se muestra a la persona; nunca es un diagnóstico
+    fotos: list[UUID]
+    modelo: str
+    analizado_por: str
+    creado_en: datetime
+
+
+LEER = """SELECT e.*, u.nombre AS analizado_por,
+            ARRAY(SELECT archivo_id FROM estimacion_archivos WHERE estimacion_id = e.id ORDER BY orden_angulo) AS fotos
+          FROM estimaciones e JOIN usuarios u ON u.id = e.usuario_id
+          WHERE e.tipo = 'SALUD' AND u.finca_id = %s"""
+
+
+def _con_motivo(fila: dict) -> dict:
+    return fila | {"motivo": MOTIVOS[fila["nivel"]]}
+
+
+def _mirar(rutas: list[str]) -> tuple[Nivel, float]:
+    """El peor resultado entre las fotos: cuántos modelos ven algo y qué tan seguro está el que más."""
+    peor = (0, 0.0)
+    for numero, ruta in enumerate(rutas, 1):
+        datos = almacen.leer(ruta)
+        try:
+            foto = modelos.abrir(datos)
+        except (OSError, ValueError, SyntaxError):  # lo que lanza Pillow con una foto dañada
+            raise HTTPException(415, f"No se pudo leer la foto {numero}. Tómala otra vez.") from None
+        vistos = modelos.problemas(foto)
+        peor = max(peor, (sum(p > 0.5 for p in vistos), max(vistos)))
+    return NIVELES[peor[0]], round(peor[1] * 100, 2)
+
+
+@router.post("", responses=errores(401, 404, 409, 415, 422, 502))
+def analizar(pedido: PedidoDeAnalisis, sesion: Sesion) -> Analisis:
+    """Busca señales visibles en 1 a 3 fotos y guarda el resultado con el modelo usado (VAC-74)."""
+    guardado = LEER + " AND e.clave_idempotencia = %s"
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(guardado, (sesion.finca_id, pedido.clave_idempotencia))
+        if anterior := cur.fetchone():
+            return _con_motivo(anterior)
+        exigir_animal(cur, pedido.animal_id, sesion)
+        exigir_archivos(cur, "FOTO", pedido.fotos, sesion)
+        cur.execute("SELECT id, url_almacenamiento FROM archivos WHERE id = ANY(%s::uuid[])", (pedido.fotos,))
+        rutas = {fila["id"]: fila["url_almacenamiento"] for fila in cur.fetchall()}
+    # La conexión se suelta mientras se analiza: tarda cerca de un segundo por foto
+    try:
+        nivel, valor = _mirar([rutas[foto] for foto in pedido.fotos])
+    except HTTPException:
+        raise
+    except Exception:
+        registro.exception("Falló el análisis de fotos")
+        raise HTTPException(502, "No se pudieron analizar las fotos. Inténtalo otra vez.") from None
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """INSERT INTO estimaciones (animal_id, usuario_id, tipo, nivel, valor, modelo, clave_idempotencia)
+               VALUES (%s, %s, 'SALUD', %s, %s, %s, %s) ON CONFLICT (clave_idempotencia) DO NOTHING RETURNING id""",
+            (pedido.animal_id, sesion.usuario_id, nivel, valor, modelos.MODELO, pedido.clave_idempotencia),
+        )
+        if nuevo := cur.fetchone():
+            cur.executemany(
+                "INSERT INTO estimacion_archivos (estimacion_id, archivo_id, orden_angulo) VALUES (%s, %s, %s)",
+                [(nuevo["id"], foto, orden) for orden, foto in enumerate(pedido.fotos, 1)],
+            )
+        cur.execute(guardado, (sesion.finca_id, pedido.clave_idempotencia))
+        analisis = cur.fetchone()
+        if not analisis:
+            raise HTTPException(409, "Esa clave de idempotencia ya se usó")
+        return _con_motivo(analisis)
+
+
+@router.get("", responses=errores(401, 404, 422))
+def historial_de_analisis(animal_id: UUID, sesion: Sesion) -> list[Analisis]:
+    """Los análisis de un animal, del más reciente al más antiguo."""
+    with get_conn() as conn, conn.cursor() as cur:
+        exigir_animal(cur, animal_id, sesion)
+        cur.execute(LEER + " AND e.animal_id = %s ORDER BY e.creado_en DESC", (sesion.finca_id, animal_id))
+        return [_con_motivo(fila) for fila in cur.fetchall()]
