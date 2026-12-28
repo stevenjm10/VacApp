@@ -53,6 +53,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-69 | [Editar animales y corregir registros](VAC-69-editar-animales-y-registros.md) | En curso |
 | VAC-73 | [Probar los modelos de fotos y elegir](VAC-73-prueba-de-modelos.md) | En revisión |
 | VAC-81 | [Rediseñar la pantalla de Inicio](VAC-81-nuevo-inicio.md) | En revisión |
+| VAC-83 | [Poner el peso al registrar un animal](VAC-83-peso-al-registrar.md) | En revisión |
 
 Las del sprint 1 se escribieron al final, a partir del código y de las pruebas hechas. Las demás tareas las
 documenta su responsable.
