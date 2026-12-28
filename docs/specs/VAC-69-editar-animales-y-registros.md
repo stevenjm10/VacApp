@@ -4,7 +4,7 @@
 |---|---|
 | Estado | En curso |
 | Responsable | Steven Morales |
-| Revisa | Isis Altamirano |
+| Revisa | David Chalán |
 | Jira | [VAC-69](https://vacapp-uce.atlassian.net/browse/VAC-69) |
 | Requisitos | RF-02, RF-05, RN-06 |
 | Pull requests | [PR 52](https://github.com/stevenjm10/VacApp/pull/52) |
