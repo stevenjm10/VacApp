@@ -68,7 +68,7 @@ export default function Dictar({ animalId }) {
 
   function empezar() {
     setError('')
-    grabar(procesar, (fallo) => {
+    void grabar(procesar, (fallo) => { // avisa de sus propios errores
       setError(fallo.name === 'NotAllowedError' ? 'bloqueado' : 'ausente')
       setFase('sinmicro')
     })
