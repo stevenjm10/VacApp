@@ -73,6 +73,14 @@
   text-align: center;
 }
 
+/* Los cuatro destinos caben en los teléfonos más angostos sin achicar la letra */
+@media (max-width: 374px) {
+  .navegacion li a {
+    min-width: 60px;
+    padding-inline: 2px;
+  }
+}
+
 @media (min-width: 1024px) {
   .con-navegacion {
     padding: 0 0 0 264px;
