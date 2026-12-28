@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
-from pydantic import AfterValidator, BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
 from app.comun.archivos_service import exigir_archivos
 from app.comun.usuarios_service import Sesion
@@ -30,15 +30,31 @@ def _sin_repetir(fotos: list[UUID]) -> list[UUID]:
     return list(dict.fromkeys(fotos))
 
 
+Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+
+
 class PedidoDeAnalisis(BaseModel):
-    animal_id: UUID
+    animal_id: UUID | None = None
+    nombre: Nombre | None = Field(None, description="Nombre o nota, si el animal no es de la finca")
     fotos: Annotated[list[UUID], AfterValidator(_sin_repetir)] = Field(min_length=1, max_length=3)
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
+
+    @model_validator(mode="after")
+    def _uno_de_los_dos(self):
+        if bool(self.animal_id) == bool(self.nombre):
+            raise ValueError("Indica el animal de la finca o un nombre, no ambos")
+        return self
+
+
+class Compra(BaseModel):
+    nombre: Nombre  # con el que se guardaron sus análisis
+    animal_id: UUID  # el que se acaba de registrar
 
 
 class Analisis(BaseModel):
     id: UUID
-    animal_id: UUID
+    animal_id: UUID | None  # vacío: todavía no es de la finca
+    nombre: str | None
     nivel: Nivel
     motivo: str  # se muestra a la persona; nunca es un diagnóstico
     fotos: list[UUID]
@@ -79,7 +95,8 @@ def analizar(pedido: PedidoDeAnalisis, sesion: Sesion) -> Analisis:
         cur.execute(guardado, (sesion.finca_id, pedido.clave_idempotencia))
         if anterior := cur.fetchone():
             return _con_motivo(anterior)
-        exigir_animal(cur, pedido.animal_id, sesion)
+        if pedido.animal_id:
+            exigir_animal(cur, pedido.animal_id, sesion)
         exigir_archivos(cur, "FOTO", pedido.fotos, sesion)
         cur.execute("SELECT id, url_almacenamiento FROM archivos WHERE id = ANY(%s::uuid[])", (pedido.fotos,))
         rutas = {fila["id"]: fila["url_almacenamiento"] for fila in cur.fetchall()}
@@ -93,9 +110,9 @@ def analizar(pedido: PedidoDeAnalisis, sesion: Sesion) -> Analisis:
         raise HTTPException(502, "No se pudieron analizar las fotos. Inténtalo otra vez.") from None
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            """INSERT INTO estimaciones (animal_id, usuario_id, tipo, nivel, valor, modelo, clave_idempotencia)
-               VALUES (%s, %s, 'SALUD', %s, %s, %s, %s) ON CONFLICT (clave_idempotencia) DO NOTHING RETURNING id""",
-            (pedido.animal_id, sesion.usuario_id, nivel, valor, modelos.MODELO, pedido.clave_idempotencia),
+            """INSERT INTO estimaciones (animal_id, nombre, usuario_id, tipo, nivel, valor, modelo, clave_idempotencia)
+               VALUES (%s, %s, %s, 'SALUD', %s, %s, %s, %s) ON CONFLICT (clave_idempotencia) DO NOTHING RETURNING id""",
+            (pedido.animal_id, pedido.nombre, sesion.usuario_id, nivel, valor, modelos.MODELO, pedido.clave_idempotencia),
         )
         if nuevo := cur.fetchone():
             cur.executemany(
@@ -110,9 +127,24 @@ def analizar(pedido: PedidoDeAnalisis, sesion: Sesion) -> Analisis:
 
 
 @router.get("", responses=errores(401, 404, 422))
-def historial_de_analisis(animal_id: UUID, sesion: Sesion) -> list[Analisis]:
-    """Los análisis de un animal, del más reciente al más antiguo."""
+def historial_de_analisis(sesion: Sesion, animal_id: UUID | None = None) -> list[Analisis]:
+    """Los análisis de un animal o, sin él, los de animales que no son de la finca. Primero el más reciente."""
     with get_conn() as conn, conn.cursor() as cur:
-        exigir_animal(cur, animal_id, sesion)
-        cur.execute(LEER + " AND e.animal_id = %s ORDER BY e.creado_en DESC", (sesion.finca_id, animal_id))
+        if animal_id:
+            exigir_animal(cur, animal_id, sesion)
+        cur.execute(LEER + " AND e.animal_id IS NOT DISTINCT FROM %s ORDER BY e.creado_en DESC", (sesion.finca_id, animal_id))
+        return [_con_motivo(fila) for fila in cur.fetchall()]
+
+
+@router.post("/compras", responses=errores(401, 404, 422))
+def pasar_a_la_finca(compra: Compra, sesion: Sesion) -> list[Analisis]:
+    """El animal de fuera ya se registró: sus análisis pasan a su ficha (VAC-76). Repetirlo no cambia nada."""
+    with get_conn() as conn, conn.cursor() as cur:
+        exigir_animal(cur, compra.animal_id, sesion)
+        cur.execute(
+            """UPDATE estimaciones e SET animal_id = %s FROM usuarios u
+               WHERE u.id = e.usuario_id AND u.finca_id = %s AND e.animal_id IS NULL AND e.nombre = %s""",
+            (compra.animal_id, sesion.finca_id, compra.nombre),
+        )
+        cur.execute(LEER + " AND e.animal_id = %s ORDER BY e.creado_en DESC", (sesion.finca_id, compra.animal_id))
         return [_con_motivo(fila) for fila in cur.fetchall()]

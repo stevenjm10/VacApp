@@ -73,6 +73,33 @@
   object-fit: cover;
 }
 
+.analizar-anteriores {
+  display: grid;
+  gap: 8px;
+}
+
+.analizar-anteriores h2,
+.analizar-anteriores h3 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.analizar-anteriores ul {
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 24px;
+  list-style: none;
+}
+
+.analizar-anteriores .boton-texto {
+  justify-self: start;
+  padding: 0;
+}
+
 .analizar .estado {
   margin-top: 0;
 }

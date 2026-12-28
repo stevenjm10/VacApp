@@ -1889,7 +1889,7 @@
           "análisis de fotos"
         ],
         "summary": "Historial De Analisis",
-        "description": "Los análisis de un animal, del más reciente al más antiguo.",
+        "description": "Los análisis de un animal o, sin él, los de animales que no son de la finca. Primero el más reciente.",
         "operationId": "historial_de_analisis",
         "security": [
           {
@@ -1900,10 +1900,17 @@
           {
             "name": "animal_id",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
-              "format": "uuid",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Animal Id"
             }
           }
@@ -1954,6 +1961,77 @@
             }
           }
         }
+      }
+    },
+    "/analisis/compras": {
+      "post": {
+        "tags": [
+          "análisis de fotos"
+        ],
+        "summary": "Pasar A La Finca",
+        "description": "El animal de fuera ya se registró: sus análisis pasan a su ficha (VAC-76). Repetirlo no cambia nada.",
+        "operationId": "pasar_a_la_finca",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Compra"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Analisis"
+                  },
+                  "type": "array",
+                  "title": "Response Pasar A La Finca"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/health": {
@@ -2007,9 +2085,27 @@
             "title": "Id"
           },
           "animal_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Animal Id"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre"
           },
           "nivel": {
             "type": "string",
@@ -2050,6 +2146,7 @@
         "required": [
           "id",
           "animal_id",
+          "nombre",
           "nivel",
           "motivo",
           "fotos",
@@ -2865,6 +2962,27 @@
           "lote"
         ],
         "title": "Candidato"
+      },
+      "Compra": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre",
+          "animal_id"
+        ],
+        "title": "Compra"
       },
       "CorreccionAnimal": {
         "properties": {
@@ -3945,9 +4063,30 @@
       "PedidoDeAnalisis": {
         "properties": {
           "animal_id": {
-            "type": "string",
-            "format": "uuid",
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Animal Id"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre",
+            "description": "Nombre o nota, si el animal no es de la finca"
           },
           "fotos": {
             "items": {
@@ -3967,7 +4106,6 @@
         },
         "type": "object",
         "required": [
-          "animal_id",
           "fotos"
         ],
         "title": "PedidoDeAnalisis"

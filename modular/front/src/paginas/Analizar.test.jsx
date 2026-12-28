@@ -19,7 +19,7 @@ beforeEach(() => {
     if (ruta === '/api/archivos') return responder({ id: `f${(subidas += 1)}` })
     if (ruta === '/api/analisis' && method === 'POST') {
       pedidos.push(JSON.parse(body))
-      return fallo ? responder({ mensaje: fallo }, 502) : responder({ id: 'z1', nivel: 'VETERINARIO', motivo: 'Los dos modelos ven algo.', fotos: ['f1'] })
+      return fallo ? responder({ mensaje: fallo }, 502) : responder({ id: 'z1', nivel: 'VETERINARIO', motivo: 'Los dos modelos ven algo.', fotos: ['f1'], nombre: JSON.parse(body).nombre ?? null })
     }
     return responder(ruta === '/api/animales' ? [mora] : [])
   }))
@@ -76,4 +76,18 @@ test('las fotos del dictado llegan listas y no pasan de 3', async () => {
   fireEvent.click(boton())
   await screen.findByText('Llama al veterinario')
   expect(pedidos[0].fotos).toEqual(['f7', 'f8', 'f9'])
+})
+
+test('un animal de otra finca se guarda con un nombre y luego se puede registrar', async () => {
+  abrir('/analizar')
+  fireEvent.click(await screen.findByText('De otra finca'))
+  tomar('Tomar o elegir la foto')
+  expect(await screen.findByText(/Escribe un nombre o una nota/)).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('Nombre o nota'), { target: { value: 'Toro de Pérez' } })
+  await waitFor(() => expect(boton().disabled).toBe(false))
+  fireEvent.click(boton())
+  const registrar = await screen.findByText('Registrarlo en mi finca')
+  expect(registrar.getAttribute('href')).toBe('/animales/registrar?analizado=Toro+de+P%C3%A9rez')
+  expect(pedidos[0]).toMatchObject({ nombre: 'Toro de Pérez', fotos: ['f1'] })
+  expect(pedidos[0].animal_id).toBeUndefined()
 })
