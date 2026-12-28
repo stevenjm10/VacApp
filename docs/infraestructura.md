@@ -16,7 +16,7 @@ flowchart TB
   D -.-> PG
   subgraph AWS["AWS Academy · us-east-1"]
     direction LR
-    subgraph PROD["Producción · creada y apagada, falta la versión final"]
+    subgraph PROD["Producción · versión v1-monolito, apagada"]
       direction TB
       PG["<b>API Gateway</b><br/>Dirección con HTTPS"]
       PL["<b>Balanceador</b><br/>Application Load Balancer"]
