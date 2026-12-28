@@ -1,200 +1,391 @@
-.dictar {
-  display: grid;
-  gap: 16px;
-}
-
-.dictar-animal {
+.dictado {
   display: flex;
-  gap: 12px;
-  align-items: center;
-  margin: 8px 0 0;
-  font-size: 20px;
+  flex-direction: column;
+  min-height: 100dvh;
 }
 
-.dictar-grabadora {
+.dictado h2,
+.dictado p {
+  margin: 0;
+}
+
+.dictado-columnas,
+.dictado-principal {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Lo del menú no se toca mientras se graba: se perdería la grabación */
+.con-navegacion:has(.dictado[data-ocupado]) .navegacion {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.dictado-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  padding: 24px 24px calc(24px + env(safe-area-inset-bottom));
+  background: var(--blanco);
+}
+
+.dictado-panel > p {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* Listo para grabar, grabando y esperando */
+.dictado-captura {
+  gap: 20px;
+  align-items: center;
+  padding-top: 20px;
+  text-align: center;
+}
+
+.dictado-captura h2 {
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.dictado-captura > img {
+  margin-bottom: -8px; /* la sombra del dibujo */
+}
+
+.dictado-captura > p {
+  max-width: 330px;
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.dictado-captura > .boton {
+  width: calc(100% - 48px);
+  max-width: 400px;
+}
+
+.dictado-captura .dictado-panel {
+  width: 100%;
+}
+
+.dictado-captura .dictado-pastilla {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 20px;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--ocre-oscuro);
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.dictado-pastilla::before {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: currentcolor;
+  content: '';
+}
+
+.dictado-captura .dictado-pastilla[data-etapa='grabando'] {
+  color: var(--rojo);
+}
+
+.dictado-captura .dictado-tiempo {
+  color: var(--carbon);
+  font-weight: 900;
+  font-size: 48px;
+  font-variant-numeric: tabular-nums;
+  line-height: 56px;
+}
+
+.dictado-onda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 200px;
+  height: 49px;
+}
+
+.dictado-onda span {
+  width: 5px;
+  border-radius: 999px;
+  background: var(--arcilla);
+  animation: onda 0.9s ease-in-out infinite alternate;
+}
+
+.dictado-onda span:nth-child(3n) {
+  animation-delay: -0.3s;
+}
+
+.dictado-onda span:nth-child(3n + 1) {
+  animation-delay: -0.6s;
+}
+
+.dictado-captura[data-quieto] .dictado-onda,
+.dictado-captura[data-quieto] > img {
+  opacity: 0.5;
+}
+
+.dictado-captura[data-quieto] .dictado-onda span {
+  animation: none;
+}
+
+@keyframes onda {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dictado-onda span {
+    animation: none;
+  }
+}
+
+.dictado-arena {
+  display: none;
+}
+
+/* Un solo mensaje: permiso, fallo o resultado */
+.dictado-momento {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 46px 24px calc(32px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.dictado-momento > [role],
+.dictado-momento > :first-child {
   display: grid;
   gap: 16px;
   justify-items: center;
-  text-align: center;
 }
 
-.dictar-grabadora p {
-  margin: 0;
-}
-
-.dictar-grabadora > .boton,
-.dictar > .boton {
-  width: 100%;
-  max-width: 420px;
-  justify-self: center;
-}
-
-.dictar .boton:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-.dictar-microfono {
-  display: grid;
-  place-items: center;
-  width: 144px;
-  height: 144px;
-  border: 18px solid var(--arena);
-  border-radius: 50%;
-  background: var(--arcilla);
-  color: var(--blanco);
-  cursor: pointer;
-}
-
-.dictar-microfono.grabando,
-.dictar-microfono.pausa {
-  cursor: default;
-}
-
-.dictar-microfono.pausa .icono {
-  opacity: 0.6;
-}
-
-.dictar-reloj {
-  font-weight: 900;
-  font-size: 40px;
-  font-variant-numeric: tabular-nums;
-}
-
-.dictar-espera {
-  padding: 64px 0;
-  text-align: center;
-  font-weight: 700;
-  font-size: 18px;
-}
-
-.dictar-error,
-.propuesta [role='alert'] {
-  margin: 0;
-  padding: 12px 16px;
-  border-radius: 12px;
-  background: var(--rosa-arcilla);
-  font-weight: 700;
-}
-
-.dictar-texto {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  text-align: left;
-  font-weight: 700;
-}
-
-.dictar-texto summary {
-  min-height: 48px;
-  color: var(--arcilla);
-  line-height: 48px;
-  cursor: pointer;
-}
-
-.dictar input,
-.dictar select,
-.dictar textarea {
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  padding: 10px 12px;
-  border: 1px solid var(--piedra-oscura);
-  border-radius: 10px;
-  background: var(--blanco);
-  color: var(--carbon);
-  font: 600 17px/24px 'Nunito Variable', system-ui, sans-serif;
-}
-
-.propuesta {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  min-width: 0;
-  margin: 0;
-  padding: 16px;
-  border: 1px solid var(--arena);
-  border-radius: 16px;
-  background: var(--blanco);
-  box-shadow: var(--sombra);
-}
-
-.propuesta legend {
-  padding: 4px 12px;
-  border-radius: 999px;
-  background: var(--rosa-arcilla);
+.dictado-momento h2 {
   font-weight: 800;
+  font-size: 28px;
+  line-height: 34px;
 }
 
-.propuesta label {
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  min-width: 0;
+.dictado-momento p {
+  max-width: 34ch;
   color: var(--pizarra);
-  font-weight: 700;
-}
-
-.propuesta > label:first-of-type,
-.propuesta .propuesta-ancha {
-  grid-column: 1 / -1;
-}
-
-.propuesta-resumen {
-  margin: 0;
-  font-weight: 700;
+  font-weight: 500;
   font-size: 18px;
   line-height: 26px;
 }
 
-.propuesta .propuesta-foto {
-  position: relative;
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 48px;
+/* Con el permiso ya dado, esta pantalla pasa tan rápido que no se muestra */
+.dictado-permiso {
+  animation: aparecer 0.2s 0.5s backwards;
+}
+
+.dictado-circulo {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  background: var(--arena);
   color: var(--arcilla);
-  cursor: pointer;
 }
 
-.propuesta .propuesta-foto input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.propuesta-foto:focus-within {
-  outline: 3px solid var(--arcilla);
-  outline-offset: 2px;
-}
-
-.propuesta button {
-  min-height: 48px;
-  border: 0;
-  background: none;
-  color: var(--arcilla);
-  font: 700 17px/23px 'Nunito Variable', system-ui, sans-serif;
-  cursor: pointer;
-}
-
-.propuesta-aviso {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin: 0;
+.dictado-circulo[data-tono='aviso'],
+.dictado-circulo[data-tono='error'] {
+  background: var(--rosa-arcilla);
   color: var(--ocre-oscuro);
-  font-weight: 700;
 }
 
-.propuesta-guardada,
-.propuesta-descartada {
-  display: flex;
+.dictado-circulo[data-tono='error'] {
+  color: var(--rojo);
+}
+
+.dictado-circulo[data-tono='hecho'] {
+  color: var(--verde);
+}
+
+.dictado-lista,
+.dictado-acciones {
+  display: grid;
+  gap: 10px;
+}
+
+.dictado-acciones .boton-texto {
+  font-size: 18px;
+}
+
+.animal-texto .dictado-detalle {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* Texto antes de leerlo */
+.dictado-texto {
+  gap: 16px;
+}
+
+.dictado-texto > :not(.dictado-panel) {
+  margin-inline: 24px;
+}
+
+.dictado-animal {
+  padding: 0 24px 16px;
+}
+
+/* Revisión: todo lo entendido, junto */
+.dictado-revision {
+  gap: 16px;
+}
+
+.dictado-revision > :not(.dictado-panel) {
+  margin-inline: 24px;
+}
+
+.dictado-arena.dictado-dicho {
+  display: grid;
   gap: 8px;
-  align-items: center;
-  justify-content: space-between;
+  justify-items: start;
+  order: -1; /* en el teléfono va antes: recuerda qué se dijo */
+  margin: 0 24px 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--arena);
 }
 
-.propuesta-guardada {
-  justify-content: flex-start;
+.dictado-dicho h2 {
+  font-size: 16px;
+}
+
+.dictado-dicho p {
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+@media (min-width: 1024px) {
+  .dictado {
+    padding: 32px 48px 40px;
+  }
+
+  .dictado-columnas {
+    display: grid;
+    grid-template-columns: minmax(0, 660fr) minmax(0, 392fr);
+    max-width: 1080px;
+    gap: 28px;
+    align-items: start;
+    margin-top: 28px;
+  }
+
+  .dictado-principal,
+  .dictado-momento {
+    padding: 32px 48px;
+    border-radius: 24px;
+    background: var(--blanco);
+  }
+
+  .dictado-captura {
+    justify-content: center;
+    min-height: 640px;
+    padding: 32px 40px;
+  }
+
+  .dictado-captura h2 {
+    font-size: 30px;
+    line-height: 38px;
+  }
+
+  .dictado-captura .dictado-pastilla {
+    background: var(--marfil);
+  }
+
+  .dictado-momento {
+    grid-column: 1;
+    justify-content: center;
+    min-height: 560px;
+    margin: 0;
+  }
+
+  .dictado-momento .dictado-acciones {
+    width: 100%;
+    max-width: 370px;
+    margin: 0 auto;
+  }
+
+  .dictado-panel {
+    margin-top: 8px;
+    padding: 0;
+  }
+
+  .dictado-captura .dictado-panel {
+    max-width: 400px;
+  }
+
+  .dictado-texto > :not(.dictado-panel),
+  .dictado-revision > :not(.dictado-panel) {
+    margin-inline: 0;
+  }
+
+  .dictado-arena {
+    display: grid;
+    gap: 14px;
+    padding: 28px 24px;
+    border-radius: 20px;
+    background: var(--blanco);
+  }
+
+  .dictado-columnas .dictado-arena {
+    background: var(--arena);
+  }
+
+  .dictado-arena h2 {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .dictado-arena p {
+    font-weight: 500;
+    font-size: 17px;
+    line-height: 23px;
+  }
+
+  .dictado-arena .dictado-cita {
+    overflow-wrap: anywhere;
+    font-weight: 800;
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .dictado-animal {
+    padding: 16px 0 0;
+  }
+
+  .dictado-arena.dictado-dicho {
+    order: 0;
+    gap: 14px;
+    margin: 0;
+    padding: 28px 24px;
+  }
 }

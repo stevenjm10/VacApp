@@ -35,6 +35,7 @@ Que al dictar desde la ficha de un animal lo dicho quede en ese animal: vacunas,
 
 ## Cómo está hecho
 
+- Usa el diseño de Figma que Julián programó en VAC-59: grabar, pausar, permiso, fallo y salir. La revisión cambia: se ve todo junto y se guarda de una vez, no una novedad por pantalla.
 - La IA copia lo dicho. Las fechas y los kilos los calcula el servidor.
 - El peso se puede decir en kilos, libras, arrobas (25 libras) o quintales (100 libras).
 - El peso dicho junto con una vacuna se separa y va a la bitácora.

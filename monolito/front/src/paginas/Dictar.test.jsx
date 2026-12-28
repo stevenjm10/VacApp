@@ -57,7 +57,7 @@ const abrir = (ruta) => {
 }
 async function dictar(ruta = '/animales/a1/dictar') {
   abrir(ruta)
-  fireEvent.click(await screen.findByLabelText('Grabar'))
+  fireEvent.click(await screen.findByText('Grabar dictado', { selector: 'main button' }))
   fireEvent.click(await screen.findByText('Detener y revisar'))
 }
 const escribir = (etiqueta, value) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value } })
@@ -67,9 +67,8 @@ test('desde la ficha se dicta para ese animal y al guardar vuelve a ella', async
   abrir('/animales/a1')
   fireEvent.click(await screen.findByText('Dictar novedad'))
   expect(window.location.pathname).toBe('/animales/a1/dictar')
+  expect(window.location.search).toBe('') // al recargar no vuelve a grabar
   expect(await screen.findByText('Mora')).toBeTruthy()
-  expect(screen.queryByText('Registrar animal')).toBeNull()
-  fireEvent.click(screen.getByLabelText('Grabar'))
   fireEvent.click(await screen.findByText('Detener y revisar'))
   await screen.findByText('Guardar todo')
   expect(enviado('/api/dictados/interpretar')).toEqual([{ texto: 'un dictado', hoy: hoy(), animal_id: 'a1' }]) // sola, sin otro botón
@@ -128,7 +127,7 @@ test('si una parte falla, lo guardado no se repite y se puede reintentar', async
   fireEvent.click(await screen.findByText('Guardar todo'))
   expect(await screen.findByText('Sin servicio')).toBeTruthy()
   expect(screen.getByText(/^Guardado: Vacuna/)).toBeTruthy()
-  expect(screen.queryByText('Volver a interpretar')).toBeNull()
+  expect(screen.queryByText('Corregir el texto')).toBeNull()
   respuestas.bitacoras = {}
   fireEvent.click(guardarTodo())
   await screen.findByText('Todo quedó guardado')
@@ -166,10 +165,14 @@ test('corregir el texto y volver a interpretar cambia lo propuesto', async () =>
   await dictar('/dictar')
   await screen.findByText('Guardar todo')
   respuestas.interpretar = { novedades: [vacuna], recordatorios: [] }
+  fireEvent.click(screen.getByText('Corregir el texto'))
+  fireEvent.click(screen.getByText('Continuar'))
+  expect(enviado('/api/dictados/interpretar')).toHaveLength(1) // sin cambios no se lee otra vez
+  fireEvent.click(screen.getByText('Corregir el texto'))
   escribir('Texto del dictado', 'la vacuné')
-  fireEvent.click(screen.getByText('Volver a interpretar'))
+  fireEvent.click(screen.getByText('Continuar'))
   const tarjeta = await screen.findByText('Vacuna · Mora · 027')
-  expect(within(tarjeta.closest('fieldset')).getByText(/Aftosa · 2 ml/)).toBeTruthy()
+  expect(within(tarjeta.closest('fieldset')).getByText('Aftosa')).toBeTruthy()
   expect(enviado('/api/dictados/interpretar').at(-1).texto).toBe('la vacuné')
 })
 
@@ -186,37 +189,76 @@ test('una propuesta completa se resume y se puede corregir', async () => {
   expect(enviado('/api/bitacoras')[0].peso_real_kg).toBe(455.5)
 })
 
-test('se puede pausar, y al salir el micrófono se apaga', async () => {
-  vi.stubGlobal('confirm', vi.fn(() => true))
-  abrir('/dictar')
-  fireEvent.click(await screen.findByLabelText('Grabar'))
+test('pausa, continúa y pregunta antes de perder la grabación', async () => {
+  abrir('/dictar?grabar')
   fireEvent.click(await screen.findByText('Pausar'))
-  expect(screen.getByText('En pausa')).toBeTruthy()
+  expect(screen.getByText('En pausa', { selector: '[role=status]' })).toBeTruthy()
   fireEvent.click(screen.getByText('Continuar'))
-  expect(screen.getByText('Grabando')).toBeTruthy()
-  fireEvent.click(screen.getByText('Volver'))
+  fireEvent.click(screen.getByLabelText('Volver'))
+  fireEvent.click(screen.getByText('Seguir grabando'))
+  expect(screen.queryByText('¿Salir del dictado?')).toBeNull()
+  fireEvent.click(screen.getByLabelText('Volver'))
+  fireEvent.click(screen.getByText('Descartar grabación'))
   await waitFor(() => expect(window.location.pathname).toBe('/'))
-  expect(window.confirm).toHaveBeenCalled()
   expect(detenidas).toHaveBeenCalled()
   expect(enviado('/api/dictados/transcribir')).toEqual([])
+})
+
+test('avisa antes de salir sin guardar lo revisado', async () => {
+  await dictar('/dictar')
+  await screen.findByText('Guardar todo')
+  fireEvent.click(screen.getByLabelText('Volver'))
+  fireEvent.click(screen.getByText('Seguir en el dictado'))
+  expect(guardarTodo()).toBeTruthy()
+})
+
+test('suelta el micrófono al salir, aunque el permiso llegue tarde', async () => {
+  let permitir
+  micro.mockReturnValue(new Promise((resolver) => (permitir = resolver)))
+  abrir('/dictar?grabar')
+  await screen.findByText('Activa tu micrófono')
+  cleanup()
+  permitir({ getTracks: () => [{ stop: detenidas }] })
+  await waitFor(() => expect(detenidas).toHaveBeenCalledOnce())
+})
+
+test('si el animal no existe suelta el micrófono y lo dice', async () => {
+  const responder = fetch.getMockImplementation()
+  fetch.mockImplementation(async (ruta, opciones) => (
+    ruta.includes('/ficha/') ? { ok: false, status: 404, json: async () => ({ mensaje: 'No' }) } : responder(ruta, opciones)
+  ))
+  abrir('/animales/zz/dictar?grabar')
+  expect(await screen.findByText('No encontramos este animal')).toBeTruthy()
+  await waitFor(() => expect(detenidas).toHaveBeenCalled())
 })
 
 test('si falla la conversión, el audio se conserva para reintentar', async () => {
   respuestas.transcribir = new Error('No se pudo convertir el audio.')
   await dictar('/dictar')
-  expect(await screen.findByText('No se pudo convertir el audio.')).toBeTruthy()
+  expect(await screen.findByText(/No se pudo convertir el audio\./)).toBeTruthy()
   respuestas.transcribir = { texto: 'pesa 450' }
-  fireEvent.click(screen.getByText('Intentar otra vez con el mismo audio'))
+  fireEvent.click(screen.getByText('Volver a intentar'))
   expect(await screen.findByText('Guardar todo')).toBeTruthy()
+})
+
+test('al grabar otra vez se guarda el último audio', async () => {
+  await dictar('/dictar')
+  fireEvent.click(await screen.findByText('Corregir el texto'))
+  respuestas.archivos = { id: 'audio2' }
+  fireEvent.click(screen.getByText('Grabar otra vez'))
+  fireEvent.click(await screen.findByText('Detener y revisar'))
+  fireEvent.click(await screen.findByText('Guardar todo'))
+  await screen.findByText('Todo quedó guardado')
+  expect(enviado('/api/dictados').map((d) => d.referencia_audio)).toEqual(['audio2'])
 })
 
 test('sin micrófono se puede escribir', async () => {
   micro.mockRejectedValue(new Error('denegado'))
-  abrir('/dictar')
-  fireEvent.click(await screen.findByLabelText('Grabar'))
-  expect((await screen.findByRole('alert')).textContent).toContain('No se pudo usar el micrófono')
-  escribir('O escríbelo', 'Mora pesa 450 kilos')
-  fireEvent.click(screen.getByText('Revisar'))
+  abrir('/dictar?grabar')
+  expect(await screen.findByText('No pudimos usar el micrófono')).toBeTruthy()
+  fireEvent.click(screen.getByText('Prefiero escribirlo'))
+  escribir('Texto del dictado', 'Mora pesa 450 kilos')
+  fireEvent.click(screen.getByText('Continuar'))
   fireEvent.click(await screen.findByText('Guardar todo'))
   await screen.findByText('Todo quedó guardado')
   expect(enviado('/api/dictados')).toEqual([]) // sin audio no hay dictado que enlazar

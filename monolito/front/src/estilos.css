@@ -6,7 +6,9 @@
   --arena: #efe5da; /* agrupado y borde suave */
   --rosa-arcilla: #f4e0d4; /* pendiente o elegido */
   --ambar: #e0a030; /* arete */
-  --ocre-oscuro: #825000;
+  --ocre-oscuro: #825000; /* advertencia */
+  --verde: #216644; /* hecho */
+  --rojo: #a52a2a; /* error o borrar */
   --carbon: #1f1c1a;
   --pizarra: #6b6560; /* texto secundario */
   --piedra: #d3cdc6;
@@ -71,6 +73,125 @@ body {
   color: var(--arcilla);
 }
 
+.boton:disabled {
+  opacity: 0.5;
+  filter: none;
+  cursor: default;
+}
+
+.boton-grande {
+  min-height: 56px;
+  font-size: 20px;
+}
+
+.boton-grande.boton-borde {
+  border-width: 2px;
+}
+
+/* Acción secundaria, solo con texto */
+.boton-texto {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--arcilla);
+  font: 800 16px/20px 'Nunito Variable', system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton-texto:hover {
+  text-decoration: underline;
+}
+
+.boton-peligro {
+  color: var(--rojo);
+}
+
+/* Qué tipo de registro es: vacuna, recordatorio… */
+.etiqueta {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--rosa-arcilla);
+  color: var(--arcilla);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+/* Símbolo, dos líneas de texto y flecha: lleva a otra pantalla */
+.tarjeta-enlace {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 80px;
+  padding: 12px;
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
+  color: var(--carbon);
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.tarjeta-enlace > span:nth-child(2) {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--pizarra);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.tarjeta-enlace strong {
+  color: var(--carbon);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.tarjeta-enlace > .icono {
+  color: var(--arcilla);
+}
+
+.tarjeta-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--arena);
+  color: var(--arcilla);
+}
+
+.cabecera-marca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 84px;
+  padding-left: 27px;
+  background: var(--blanco);
+}
+
+.cabecera-marca img {
+  align-self: flex-start;
+}
+
 .pagina {
   max-width: 640px;
   margin: 0 auto;
@@ -98,6 +219,16 @@ body {
   cursor: pointer;
 }
 
+.sin-conexion {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--rosa-arcilla);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+  text-align: center;
+}
+
 .logotipo {
   display: block;
   width: 127px;
@@ -107,6 +238,10 @@ body {
 }
 
 @media (min-width: 1024px) {
+  .cabecera-marca {
+    display: none;
+  }
+
   .pagina {
     max-width: 1176px;
     padding: 42px 48px;

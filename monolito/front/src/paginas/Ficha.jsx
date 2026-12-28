@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { hoy, pedir } from '../api.js'
 import { cuantos, especieDe, mayuscula } from '../especies.js'
 import { armarHistorial, CATEGORIAS, cuandoVence, diaYMes, edad, ultimos } from '../historial.js'
-import { Enlace, volver } from '../rutas.jsx'
+import { Enlace, useRuta, volver } from '../rutas.jsx'
 import Arete from '../componentes/atomos/Arete.jsx'
 import Especie from '../componentes/atomos/Especie.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
@@ -24,6 +24,7 @@ async function leerFicha(id) {
 }
 
 export default function Ficha({ id }) {
+  const recien = useRuta().parametros.has('nuevo') // se acaba de registrar
   const [datos, setDatos] = useState(null)
   const [control, setControl] = useState(undefined) // undefined: cargando o sin control; null: no se pudo leer
   const [error, setError] = useState(null)
@@ -81,14 +82,15 @@ export default function Ficha({ id }) {
         </div>
       </header>
       <aside className="ficha-datos">
+        {recien && <p className="ficha-nueva" role="status"><Icono nombre="confirmar" /> {nombre} ya tiene su ficha</p>}
         {!sinRegistros && resumen}
-        <Enlace a={`/animales/${id}/dictar`} className="boton ficha-dictar">
+        <Enlace a={`/animales/${id}/dictar?grabar`} className="boton ficha-dictar">
           <Icono nombre="microfono" /> {animal.lote ? 'Dictar para el lote' : 'Dictar novedad'}
         </Enlace>
         {sinRegistros && resumen}
         {control && (
-          <Enlace a="/recordatorios" className="ficha-tarjeta ficha-control">
-            <span className="ficha-icono"><Icono nombre="calendario" /></span>
+          <Enlace a="/recordatorios" className="tarjeta-enlace ficha-control">
+            <span className="tarjeta-icono"><Icono nombre="calendario" /></span>
             <span>
               <strong>{control.descripcion}</strong>
               <span>{diaYMes(control.vence)} · {cuandoVence(control.vence, hoy())}</span>
@@ -140,8 +142,8 @@ function CodigoQr({ animal }) {
   const [abierto, setAbierto] = useState(false)
   return (
     <section className="ficha-qr">
-      <button type="button" className="ficha-tarjeta" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
-        <span className="ficha-icono"><Icono nombre="codigoqr" /></span>
+      <button type="button" className="tarjeta-enlace" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        <span className="tarjeta-icono"><Icono nombre="codigoqr" /></span>
         <span><strong>Ver QR</strong><span>Descargar o imprimir</span></span>
         <Icono nombre="avanzar" tamano={22} />
       </button>

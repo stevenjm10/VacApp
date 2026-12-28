@@ -1,12 +1,8 @@
 // Lo que propone la IA, lo que le falta y cómo se guarda. Nada se guarda sin que la persona confirme (RN-08)
 import { hoy, pedir } from './api.js'
 
-export async function subir(archivo, nombre) {
-  const cuerpo = new FormData()
-  cuerpo.append('archivo', archivo, nombre)
-  cuerpo.append('clave_idempotencia', crypto.randomUUID())
-  return (await pedir('/api/archivos', cuerpo, null)).id // sin tipo: el navegador pone el del formulario
-}
+export const TIPOS = { '': 'Observación', vacuna: 'Vacuna', medicamento: 'Medicamento', desparasitante: 'Desparasitante', vitamina: 'Vitamina' }
+export const AVISOS = { VACUNA: 'Vacuna', DESPARASITANTE: 'Desparasitante', REFUERZO: 'Refuerzo', OTRO: 'Otro' }
 
 // Los campos vacíos van como texto para poder escribir en ellos
 export function preparar(propuesta, origen) {
@@ -15,6 +11,8 @@ export function preparar(propuesta, origen) {
 }
 
 export const esRecordatorio = (p) => 'vence' in p
+
+export const tituloDe = (p) => (esRecordatorio(p) ? p.descripcion : p.tipo ? p.producto || 'Producto sin dato' : p.nota) || 'Sin indicar'
 
 export function falta(p, motivo) {
   if (!p.animal_id) return p.candidatos.length ? 'Elige el animal.' : 'Primero registra el animal.'

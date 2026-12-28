@@ -26,5 +26,13 @@ export async function pedirImagen(ruta) {
   return respuesta.blob()
 }
 
+// Sube una foto o un audio y devuelve su id
+export async function subir(archivo, nombre = archivo.name) {
+  const cuerpo = new FormData()
+  cuerpo.append('archivo', archivo, nombre)
+  cuerpo.append('clave_idempotencia', crypto.randomUUID())
+  return (await pedir('/api/archivos', cuerpo, null)).id // sin tipo: el navegador pone el separador
+}
+
 // AAAA-MM-DD en la hora del teléfono
 export const hoy = () => new Date().toLocaleDateString('en-CA')

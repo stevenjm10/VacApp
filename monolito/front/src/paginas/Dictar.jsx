@@ -1,56 +1,64 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { hoy, pedir } from '../api.js'
-import { esRecordatorio, falta, guardar, preparar, subir } from '../dictado.js'
-import { Enlace, volver } from '../rutas.jsx'
-import Arete from '../componentes/atomos/Arete.jsx'
+import { useEffect, useRef, useState } from 'react'
+import { useAnimales } from '../animales.js'
+import { hoy, pedir, subir } from '../api.js'
+import { esRecordatorio, falta, guardar, preparar, tituloDe } from '../dictado.js'
+import { useGrabadora } from '../grabadora.js'
+import { fechaCorta } from '../historial.js'
+import { Enlace, ir, useRuta, volver } from '../rutas.jsx'
+import Campo from '../componentes/atomos/Campo.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
+import Animal from '../componentes/moleculas/Animal.jsx'
+import Aviso from '../componentes/moleculas/Aviso.jsx'
+import Cabecera from '../componentes/moleculas/Cabecera.jsx'
 import Estado from '../componentes/moleculas/Estado.jsx'
+import Panel from '../componentes/moleculas/Panel.jsx'
 import Propuesta from '../componentes/organismos/Propuesta.jsx'
 import './Dictar.css'
 
-const PASOS = { convirtiendo: 'Pasando tu voz a texto…', interpretando: 'Organizando lo que dijiste…' }
-const reloj = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+const TITULOS = {
+  listo: 'Dictar una novedad', pidiendo: 'Grabar dictado', sinmicro: 'Grabar dictado', grabando: 'Grabando', pausado: 'En pausa',
+  convirtiendo: 'Guardar dictado', fallo: 'Guardar dictado', texto: 'Revisar texto', interpretando: 'Revisar dictado', revisar: 'Revisar dictado',
+  guardando: 'Revisar dictado', hecho: 'Dictado guardado',
+}
+const PASTILLAS = { grabando: 'Grabando', pausado: 'En pausa', convirtiendo: 'Convirtiendo tu voz en texto…', interpretando: 'Leyendo tu dictado…' }
+const ONDA = [20, 35, 55, 75, 45, 90, 65, 30, 50, 85, 100, 70, 40, 60, 80, 45, 25, 55, 70, 35, 20] // alto de cada barra, en %
+const reloj = (segundos) => [Math.floor(segundos / 60), segundos % 60].map((parte) => String(parte).padStart(2, '0')).join(':')
 
-// Grabar, revisar y guardar. Con «animalId» se dicta para ese animal, sin nombrarlo
+// Grabar o escribir, revisar y guardar todo. Con «animalId» se dicta para ese animal, sin nombrarlo
 export default function Dictar({ animalId }) {
   const regreso = animalId ? `/animales/${animalId}` : '/'
-  const grabadora = useRef(null)
-  const audio = useRef(null) // se conserva para reintentar si falla la conexión
+  const { ruta, parametros } = useRuta()
+  const animales = useAnimales()
+  const { estado, segundos, grabar, pausar, continuar, detener, descartar } = useGrabadora()
+  const audio = useRef(null) // se conserva por si hay que enviarlo otra vez
   const [animal, setAnimal] = useState(null)
   const [noExiste, setNoExiste] = useState(false)
-  const [fase, setFase] = useState('listo') // listo, grabando, pausa, convirtiendo, interpretando, revisar, guardando, hecho
-  const [segundos, setSegundos] = useState(0)
+  const [fase, setFase] = useState('listo')
   const [texto, setTexto] = useState('')
+  const [leido, setLeido] = useState(null) // el texto del que salieron las propuestas
   const [referencia, setReferencia] = useState(null)
   const [propuestas, setPropuestas] = useState([])
   const [motivo, setMotivo] = useState('Foto pendiente')
   const [error, setError] = useState('')
+  const [saliendo, setSaliendo] = useState(false)
 
   useEffect(() => {
     if (!animalId) return
     pedir(`/api/tratamientos/ficha/${encodeURIComponent(animalId)}`, undefined, undefined, 'GET')
       .then((ficha) => setAnimal(ficha.animal))
-      .catch((fallo) => ([404, 422].includes(fallo.estado) ? setNoExiste(true) : setError(fallo.message)))
-  }, [animalId])
+      .catch((fallo) => {
+        if (![404, 422].includes(fallo.estado)) return // sin sus datos igual se puede dictar
+        descartar()
+        setNoExiste(true)
+      })
+  }, [animalId, descartar])
 
-  useEffect(() => {
-    if (fase !== 'grabando') return
-    const cada = setInterval(() => setSegundos((s) => s + 1), 1000)
-    return () => clearInterval(cada)
-  }, [fase])
-
-  const apagar = useCallback(() => {
-    const actual = grabadora.current
-    grabadora.current = null
-    if (!actual) return
-    actual.onstop = null
-    actual.stop()
-    actual.pistas.forEach((pista) => pista.stop())
-  }, [])
-  useEffect(() => apagar, [apagar]) // al salir de la pantalla el micrófono no queda abierto
-
+  const etapa = estado ?? fase
   const porGuardar = propuestas.filter((p) => p.estado === 'pendiente')
-  const sinTerminar = ['grabando', 'pausa', 'convirtiendo', 'interpretando', 'guardando'].includes(fase) || porGuardar.length > 0
+  const guardadas = propuestas.filter((p) => p.estado === 'guardado')
+  const sinTerminar = ['grabando', 'pausado', 'convirtiendo', 'interpretando', 'fallo', 'guardando'].includes(etapa)
+    || porGuardar.length > 0 || (etapa === 'texto' && texto.trim() !== '')
+
   useEffect(() => {
     if (!sinTerminar) return
     const avisar = (evento) => evento.preventDefault()
@@ -58,9 +66,22 @@ export default function Dictar({ animalId }) {
     return () => window.removeEventListener('beforeunload', avisar)
   }, [sinTerminar])
 
-  function salir() {
-    if (!sinTerminar || window.confirm('Lo que no has guardado se perderá. ¿Quieres salir?')) volver(regreso)
+  function empezar() {
+    setError('')
+    grabar(procesar, (fallo) => {
+      setError(fallo.name === 'NotAllowedError' ? 'bloqueado' : 'ausente')
+      setFase('sinmicro')
+    })
   }
+
+  // El micrófono de Inicio, del menú y de la ficha empieza a grabar de una vez; al recargar ya no
+  const pedido = parametros.has('grabar')
+  useEffect(() => {
+    if (!pedido) return
+    ir(ruta, { reemplazar: true })
+    if (sinTerminar) setSaliendo(true)
+    else empezar()
+  }, [pedido])
 
   async function interpretar(dicho, referencia_audio) {
     setError('')
@@ -69,66 +90,48 @@ export default function Dictar({ animalId }) {
       const datos = await pedir('/api/dictados/interpretar', JSON.stringify({ texto: dicho, hoy: hoy(), animal_id: animalId ?? null }))
       const lista = [...datos.novedades, ...(datos.recordatorios ?? [])].map((p) => preparar(p, { referencia_audio, texto: dicho }))
       setPropuestas(lista)
+      setLeido(dicho)
       if (!lista.length) setError('No encontramos nada que anotar. Corrige el texto o graba otra vez.')
-      setFase(lista.length ? 'revisar' : 'listo')
+      setFase(lista.length ? 'revisar' : 'texto')
     } catch (fallo) {
       setError(fallo.message)
-      setFase('listo')
+      setFase('texto')
     }
   }
 
-  async function procesar() {
+  // Lo anterior se reemplaza al terminar de grabar: si se arrepiente antes, no pierde nada
+  async function procesar(grabado) {
+    audio.current = grabado
+    setPropuestas([])
+    setLeido(null)
+    setReferencia(null) // cada grabación estrena audio
     setError('')
     setFase('convirtiendo')
     let dicho
     try {
-      dicho = (await pedir('/api/dictados/transcribir', audio.current, audio.current.type)).texto
+      dicho = (await pedir('/api/dictados/transcribir', grabado, grabado.type)).texto
     } catch (fallo) {
       setError(fallo.message)
-      setFase('listo')
+      setFase('fallo')
       return
     }
     setTexto(dicho)
-    const id = await subir(audio.current, 'dictado.webm').catch(() => null)
-    audio.current = null
-    setReferencia(id)
-    if (dicho.trim()) await interpretar(dicho, id)
-    else setFase('listo')
-    if (!id) setError((previo) => previo || 'El texto está listo, pero el audio no se guardó. Puedes seguir.')
-    if (!dicho.trim()) setError('No se escuchó nada. Graba otra vez más cerca del micrófono.')
-  }
-
-  async function grabar() {
-    setError('')
-    let microfono
-    try {
-      microfono = await navigator.mediaDevices.getUserMedia({ audio: true })
-    } catch {
-      setError('No se pudo usar el micrófono. Permítelo en el navegador o escribe lo que pasó.')
+    if (!dicho.trim()) {
+      setError('No se escuchó nada. Graba otra vez más cerca del micrófono.')
+      setFase('texto')
       return
     }
-    const trozos = []
-    const nueva = new MediaRecorder(microfono)
-    nueva.pistas = microfono.getTracks()
-    nueva.ondataavailable = (evento) => trozos.push(evento.data)
-    nueva.onstop = () => {
-      nueva.pistas.forEach((pista) => pista.stop())
-      grabadora.current = null
-      audio.current = new Blob(trozos, { type: nueva.mimeType })
-      void procesar() // avisa de sus propios errores
-    }
-    audio.current = null
-    setReferencia(null) // cada grabación estrena audio
-    setSegundos(0)
-    nueva.start()
-    grabadora.current = nueva
-    setFase('grabando')
+    const id = await subir(grabado, 'dictado.webm').catch(() => null)
+    setReferencia(id)
+    await interpretar(dicho, id)
+    if (!id) setError((previo) => previo || 'El texto está listo, pero el audio no se guardó. Puedes seguir.')
   }
 
-  function pausar() {
-    if (fase === 'grabando') grabadora.current.pause()
-    else grabadora.current.resume()
-    setFase(fase === 'grabando' ? 'pausa' : 'grabando')
+  function revisarTexto(evento) {
+    evento.preventDefault()
+    setError('')
+    if (texto === leido && propuestas.length) setFase('revisar') // no se lee dos veces lo mismo
+    else void interpretar(texto, referencia) // avisa de sus propios errores
   }
 
   const cambiar = (clave) => (cambios) => setPropuestas((lista) => lista.map((p) => (p.clave === clave ? { ...p, ...cambios } : p)))
@@ -146,6 +149,7 @@ export default function Dictar({ animalId }) {
         cambiar(p.clave)({ error: fallo.message })
       }
     }
+    window.dispatchEvent(new Event('recordatorio-guardado')) // el menú cuenta otra vez
     if (fallos) {
       setError(`${fallos === 1 ? 'Un registro no se guardó' : `${fallos} registros no se guardaron`}. Lo demás ya está guardado.`)
       setFase('revisar')
@@ -163,78 +167,199 @@ export default function Dictar({ animalId }) {
     )
   }
 
-  const nombre = animal && (animal.nombre ?? animal.lote ?? `Arete ${animal.arete}`)
-  const revisando = ['revisar', 'guardando'].includes(fase)
-  const grabando = ['grabando', 'pausa'].includes(fase)
-  const guardadas = propuestas.filter((p) => p.estado === 'guardado')
-  return (
-    <main className="pagina dictar">
-      <header>
-        <button type="button" className="volver" onClick={salir}><Icono nombre="volver" /> <span>Volver</span></button>
-        <h1>{revisando ? 'Revisar dictado' : fase === 'hecho' ? 'Todo quedó guardado' : 'Grabar dictado'}</h1>
-        {nombre && <p className="dictar-animal">{animal.arete && <Arete numero={animal.arete} />} <strong>{nombre}</strong></p>}
-      </header>
-      {error && <p role="alert" className="dictar-error">{error}</p>}
+  const ejemplo = (
+    <aside className="dictado-arena">
+      <h2>Puedes decir algo así</h2>
+      <p className="dictado-cita">{animalId ? '«Pesa 450 kilos y la vacuné contra la aftosa, 2 mililitros».' : '«Vacuné a Mora y el viernes reviso a Luna».'}</p>
+      <p>{animalId ? 'No hace falta decir su nombre ni su arete.' : 'Menciona el nombre o el arete de cada animal.'}</p>
+    </aside>
+  )
 
-      {grabando && (
-        <section className="dictar-grabadora">
-          <p role="status">{fase === 'pausa' ? 'En pausa' : 'Grabando'}</p>
-          <span className={`dictar-microfono ${fase}`}><Icono nombre="microfono" tamano={48} /></span>
-          <p className="dictar-reloj" role="timer">{reloj(segundos)}</p>
-          <button type="button" className="boton boton-borde" onClick={pausar}>{fase === 'pausa' ? 'Continuar' : 'Pausar'}</button>
-          <button type="button" className="boton" onClick={() => grabadora.current.stop()}>Detener y revisar</button>
-        </section>
-      )}
-
-      {fase in PASOS && <p role="status" className="dictar-espera">{PASOS[fase]}</p>}
-
-      {fase === 'listo' && (
-        <section className="dictar-grabadora">
-          <button type="button" className="dictar-microfono" onClick={grabar} aria-label="Grabar"><Icono nombre="microfono" tamano={48} /></button>
-          <p>{animalId ? 'Cuenta qué pasó: peso, comida, vacunas o lo que le diste.' : 'Di el nombre o el arete y cuenta qué pasó con cada animal.'}</p>
-          {audio.current && <button type="button" className="boton" onClick={procesar}>Intentar otra vez con el mismo audio</button>}
-          <label className="dictar-texto">
-            {texto ? 'Lo que dijiste (puedes corregirlo)' : 'O escríbelo'}
-            <textarea rows="4" maxLength="4000" value={texto} onChange={(evento) => setTexto(evento.target.value)} />
-          </label>
-          <button type="button" className="boton boton-borde" disabled={!texto.trim()} onClick={() => interpretar(texto, referencia)}>Revisar</button>
-        </section>
-      )}
-
-      {revisando && (
+  function contenido() {
+    if (etapa === 'listo') {
+      return (
         <>
-          <details className="dictar-texto">
-            <summary>Lo que dijiste</summary>
-            <textarea aria-label="Texto del dictado" rows="4" maxLength="4000" value={texto} onChange={(evento) => setTexto(evento.target.value)} />
-            {/* Con algo ya guardado, interpretar de nuevo lo duplicaría */}
-            {!guardadas.length && (
-              <button type="button" className="boton boton-borde" disabled={!texto.trim() || fase === 'guardando'} onClick={() => interpretar(texto, referencia)}>Volver a interpretar</button>
-            )}
-          </details>
-          {propuestas.map((p) => <Propuesta key={p.clave} propuesta={p} motivo={motivo} bloqueada={fase === 'guardando'} alCambiar={cambiar(p.clave)} />)}
-          {porGuardar.some((p) => !esRecordatorio(p) && !p.fotos.length) && (
-            <label className="dictar-texto">
-              Si no hay foto, ¿por qué?
-              <input value={motivo} onChange={(evento) => setMotivo(evento.target.value)} />
-            </label>
-          )}
-          {porGuardar.length > 0
-            ? (
-              <button type="button" className="boton" disabled={fase === 'guardando' || porGuardar.some((p) => falta(p, motivo))} onClick={guardarTodo}>
-                {fase === 'guardando' ? 'Guardando…' : 'Guardar todo'}
+          <section className="dictado-principal dictado-captura">
+            <h2>{animalId ? '¿Qué pasó con tu animal?' : '¿Qué pasó en la finca?'}</h2>
+            <img src="/dictar.svg" alt="" width="176" height="184" onClick={empezar} />
+            <p>{animalId ? 'Cuenta su peso, su comida, vacunas o lo que le diste.' : 'Puedes nombrar a varios animales en un solo dictado.'}</p>
+            <button type="button" className="boton boton-grande" onClick={empezar}><Icono nombre="microfono" /> Grabar dictado</button>
+            <button type="button" className="boton-texto" onClick={() => setFase('texto')}>Prefiero escribirlo</button>
+          </section>
+          {ejemplo}
+        </>
+      )
+    }
+    if (etapa === 'pidiendo') {
+      return (
+        <Momento
+          className="dictado-permiso" icono="microfono" titulo="Activa tu micrófono"
+          texto="Para contar lo que pasó con tus animales, permite que VacApp use el micrófono."
+        >
+          <button type="button" className="boton-texto" onClick={descartar}>Ahora no</button>
+        </Momento>
+      )
+    }
+    if (etapa === 'sinmicro') {
+      const bloqueado = error === 'bloqueado'
+      return (
+        <Momento
+          role="alert" tono="aviso" icono="aviso" titulo={bloqueado ? 'Micrófono bloqueado' : 'No pudimos usar el micrófono'}
+          texto={bloqueado
+            ? 'Abre los permisos de este sitio en tu navegador. En Micrófono, elige Permitir y vuelve aquí.'
+            : 'Revisa que tu equipo tenga micrófono y que otra aplicación no lo esté usando.'}
+        >
+          <button type="button" className="boton boton-grande" onClick={empezar}><Icono nombre="reintentar" /> Intentar de nuevo</button>
+          <button type="button" className="boton-texto" onClick={() => { setError(''); setFase('texto') }}>Prefiero escribirlo</button>
+        </Momento>
+      )
+    }
+    if (etapa === 'fallo') {
+      return (
+        <Momento
+          role="alert" tono="error" icono="aviso" titulo="No se guardó el audio"
+          texto={`${error} Tu grabación (${reloj(segundos)}) sigue aquí: vuelve a intentar sin cerrar esta pantalla.`}
+        >
+          <button type="button" className="boton boton-grande" onClick={() => procesar(audio.current)}><Icono nombre="reintentar" /> Volver a intentar</button>
+          <button type="button" className="boton-texto boton-peligro" onClick={() => { setError(''); setFase('listo') }}><Icono nombre="eliminar" tamano={20} /> Descartar audio</button>
+        </Momento>
+      )
+    }
+    if (etapa === 'texto') {
+      return (
+        <>
+          <form className="dictado-principal dictado-texto" onSubmit={revisarTexto}>
+            {error && <Aviso>{error}</Aviso>}
+            <Campo
+              etiqueta="Texto del dictado" como="textarea" rows="5" maxLength={4000} value={texto} onChange={(evento) => setTexto(evento.target.value)}
+              ayuda={audio.current ? 'Esto entendimos. Corrígelo si algo no está bien.' : 'Escribe qué pasó.'}
+            />
+            <div className="dictado-panel">
+              <button type="submit" className="boton boton-grande" disabled={!texto.trim()}>Continuar</button>
+              <button type="button" className="boton boton-grande boton-borde" onClick={empezar}>
+                <Icono nombre="microfono" /> {audio.current ? 'Grabar otra vez' : 'Grabar dictado'}
               </button>
-            )
-            : <button type="button" className="boton" onClick={() => volver(regreso)}>Terminar</button>}
+            </div>
+          </form>
+          {ejemplo}
         </>
-      )}
+      )
+    }
+    if (etapa === 'revisar' || etapa === 'guardando') return revision()
+    if (etapa === 'hecho') return resultado()
+    const grabando = etapa === 'grabando' || etapa === 'pausado'
+    return (
+      <>
+        <section className="dictado-principal dictado-captura" data-quieto={etapa !== 'grabando' || undefined}>
+          <p className="dictado-pastilla" role="status" data-etapa={etapa}>{PASTILLAS[etapa]}</p>
+          <img src="/dictar.svg" alt="" width="176" height="184" />
+          {(grabando || audio.current) && <p className="dictado-tiempo" role="timer">{reloj(segundos)}</p>}
+          <div className="dictado-onda" aria-hidden="true">{ONDA.map((alto, barra) => <span key={barra} style={{ height: `${alto}%` }} />)}</div>
+          <p>{consejo()}</p>
+          {grabando && (
+            <div className="dictado-panel">
+              <button type="button" className="boton boton-grande boton-borde" onClick={etapa === 'grabando' ? pausar : continuar}>
+                <Icono nombre={etapa === 'grabando' ? 'pausar' : 'reproducir'} /> {etapa === 'grabando' ? 'Pausar' : 'Continuar'}
+              </button>
+              <button type="button" className="boton boton-grande" onClick={detener}><Icono nombre="detener" /> Detener y revisar</button>
+            </div>
+          )}
+        </section>
+        {ejemplo}
+      </>
+    )
+  }
 
-      {fase === 'hecho' && (
-        <>
-          {guardadas.map((p) => <Propuesta key={p.clave} propuesta={p} motivo={motivo} />)}
-          <Enlace a="/animales" className="boton">Ver mis animales</Enlace>
-          <button type="button" className="boton boton-borde" onClick={() => { setPropuestas([]); setTexto(''); setReferencia(null); setFase('listo') }}>Grabar otro dictado</button>
-        </>
+  function consejo() {
+    if (etapa === 'pausado') return 'El micrófono está en pausa. Puedes continuar o revisar lo grabado.'
+    if (etapa !== 'grabando') return 'Mantén la pantalla abierta hasta que termine.'
+    return animalId ? 'Cuenta qué pasó. No hace falta decir su nombre.' : 'Di el nombre o el arete y cuenta qué pasó con cada animal.'
+  }
+
+  function revision() {
+    const guardando = fase === 'guardando'
+    return (
+      <>
+        <section className="dictado-principal dictado-revision">
+          {error && <Aviso>{error}</Aviso>}
+          {propuestas.map((p) => (
+            <Propuesta key={p.clave} propuesta={p} animales={animales} motivo={motivo} bloqueada={guardando} alCambiar={cambiar(p.clave)} />
+          ))}
+          {porGuardar.some((p) => !esRecordatorio(p) && !p.fotos.length) && (
+            <Campo etiqueta="Si no hay foto, ¿por qué?" value={motivo} onChange={(evento) => setMotivo(evento.target.value)} />
+          )}
+          <div className="dictado-panel">
+            {porGuardar.length > 0 ? (
+              <button type="button" className="boton boton-grande" disabled={guardando || porGuardar.some((p) => falta(p, motivo))} onClick={guardarTodo}>
+                <Icono nombre="confirmar" /> {guardando ? 'Guardando…' : 'Guardar todo'}
+              </button>
+            ) : <button type="button" className="boton boton-grande" onClick={() => volver(regreso)}>Terminar</button>}
+          </div>
+        </section>
+        <aside className="dictado-arena dictado-dicho">
+          <h2>Lo que dijiste</h2>
+          <p className="dictado-cita">«{leido}»</p>
+          {/* Con algo ya guardado, leerlo de nuevo lo duplicaría */}
+          {!guardadas.length && !guardando && (
+            <button type="button" className="boton-texto" onClick={() => { setError(''); setFase('texto') }}><Icono nombre="editar" tamano={20} /> Corregir el texto</button>
+          )}
+        </aside>
+      </>
+    )
+  }
+
+  function resultado() {
+    return (
+      <Momento
+        role="status" tono="hecho" icono="confirmar" titulo="Todo quedó guardado" texto="Ya está en la ficha de cada animal."
+        lista={guardadas.map((p) => (
+          <Enlace key={p.clave} a={`/animales/${p.animal_id}`} className="tarjeta-enlace">
+            <Animal animal={{ ...p.candidatos.find(({ id }) => id === p.animal_id), ...animales[p.animal_id] }}>
+              <strong className="dictado-detalle">{tituloDe(p)} · {fechaCorta(p.vence ?? p.fecha)}</strong>
+            </Animal>
+            <Icono nombre="avanzar" />
+          </Enlace>
+        ))}
+      >
+        <Enlace a="/" className="boton boton-grande">Volver a Inicio</Enlace>
+        {guardadas.some(esRecordatorio) && <Enlace a="/recordatorios" className="boton-texto">Ver recordatorios</Enlace>}
+      </Momento>
+    )
+  }
+
+  return (
+    <main className="dictado" data-ocupado={sinTerminar || undefined}>
+      <Cabecera titulo={TITULOS[etapa]} alVolver={etapa === 'hecho' ? undefined : () => (sinTerminar ? setSaliendo(true) : volver(regreso))} />
+      {animal && <div className="dictado-animal"><Animal animal={animal} /></div>}
+      <div className="dictado-columnas">{contenido()}</div>
+      {saliendo && (
+        <Panel etiqueta="Salir del dictado" alCerrar={() => setSaliendo(false)}>
+          <h2>¿Salir del dictado?</h2>
+          <p>{estado ? 'Si sales ahora, la grabación se pierde.' : 'Lo que no has guardado se perderá.'}</p>
+          <button type="button" className="boton boton-grande" onClick={() => setSaliendo(false)}>{estado === 'grabando' ? 'Seguir grabando' : 'Seguir en el dictado'}</button>
+          {estado && (
+            <button type="button" className="boton boton-grande boton-borde" onClick={() => { setSaliendo(false); detener() }}>
+              <Icono nombre="detener" /> Detener y revisar
+            </button>
+          )}
+          <button type="button" className="boton-texto boton-peligro" onClick={() => volver(regreso)}>{estado ? 'Descartar grabación' : 'Salir sin guardar'}</button>
+        </Panel>
       )}
     </main>
+  )
+}
+
+// Un solo mensaje con lo que se puede hacer: permiso, fallo o resultado
+function Momento({ icono, tono, titulo, texto, lista, children, className = '', ...resto }) {
+  return (
+    <section className={`dictado-momento ${className}`}>
+      <div {...resto}>
+        <span className="dictado-circulo" data-tono={tono}><Icono nombre={icono} tamano={48} /></span>
+        <h2>{titulo}</h2>
+        <p>{texto}</p>
+      </div>
+      {lista?.length > 0 && <div className="dictado-lista">{lista}</div>}
+      <div className="dictado-acciones">{children}</div>
+    </section>
   )
 }

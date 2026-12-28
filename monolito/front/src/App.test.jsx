@@ -17,5 +17,5 @@ test('avisa cuando la API responde', async () => {
 test('avisa cuando no hay conexión', async () => {
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('sin red')))
   render(<App />)
-  expect(await screen.findByText('No se pudo conectar con la API')).toBeTruthy()
+  expect(await screen.findByText(/No pudimos conectar con VacApp/)).toBeTruthy()
 })

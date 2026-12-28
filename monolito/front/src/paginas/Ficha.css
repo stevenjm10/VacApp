@@ -48,17 +48,24 @@
   padding: 16px 16px 0;
 }
 
-.ficha-resumen,
-.ficha-tarjeta {
-  border: 1px solid var(--arena);
-  border-radius: 16px;
-  background: var(--blanco);
+.ficha-nueva {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: var(--verde);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 24px;
 }
 
 .ficha-resumen {
   display: grid;
   gap: 8px;
   padding: 12px 16px;
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
 }
 
 .ficha-resumen dl,
@@ -135,56 +142,8 @@
   font-size: 20px;
 }
 
-.ficha-tarjeta {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  width: 100%;
-  min-height: 80px;
-  padding: 12px;
-  color: var(--carbon);
-  font-family: inherit;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.ficha-tarjeta > span:nth-child(2) {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--pizarra);
-  font-weight: 700;
-  font-size: 16px;
-  line-height: 22px;
-}
-
-.ficha-tarjeta strong {
-  color: var(--carbon);
-  font-weight: 800;
-  font-size: 18px;
-  line-height: 24px;
-}
-
-.ficha-tarjeta > .icono {
-  color: var(--arcilla);
-}
-
-.ficha-tarjeta[aria-expanded='true'] > .icono {
+.tarjeta-enlace[aria-expanded='true'] > .icono {
   rotate: 90deg;
-}
-
-.ficha-icono {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: var(--arena);
-  color: var(--arcilla);
 }
 
 .ficha-qr .qr {
