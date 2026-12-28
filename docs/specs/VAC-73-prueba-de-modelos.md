@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En revisión |
+| Estado | En curso |
 | Responsable | Steven Morales |
 | Revisa | David Chalán |
 | Jira | [VAC-73](https://vacapp-uce.atlassian.net/browse/VAC-73) |
@@ -10,62 +10,50 @@
 
 ## Para qué
 
-Saber, antes de programar, si los modelos públicos sirven para estimar el peso y ver señales en la piel. De aquí salen VAC-26, VAC-27, VAC-28 y VAC-82.
+Saber, antes de programar, si los modelos públicos sirven para ver problemas de salud en las fotos. De aquí sale VAC-28.
 
 ## Decisión
 
-- **Peso:** seguimos con VETRA, solo con la foto de lado y sumando la distancia que mide el celular (VAC-82). No se pide tarjeta, hoja ni cinta.
-- **Foto:** de lado, vaca completa, entre 2 y 3 metros. La de atrás es opcional: mejora poco.
-- **Resultado:** siempre «peso aproximado», con un rango. Nunca un número exacto.
-- **Piel:** no usamos EfficientNet-B3. VAC-28 empieza con una revisión guiada por preguntas.
+- **Peso (28/12/2026):** no se calcula con fotos. Falla demasiado y una foto no dice el tamaño del animal. El peso de balanza que se dicta o escribe se mantiene.
+- **Salud:** la foto busca problemas visibles, sin diagnosticar. Unas preguntas cortas (VAC-27) cubren lo que no se ve.
+- **EfficientNet-B3:** no se usa, por sus falsas alarmas.
+- **Modelo de salud:** por elegir, después de la prueba pendiente.
 
 ## Criterios y comprobación
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Se prueban VETRA y EfficientNet-B3 con fotos que no usaron para entrenar | 143 fotos de 72 vacas con peso de balanza. Se compararon 48 muestras del entrenamiento de VETRA con ellas | **En parte.** VETRA ya conocía estas fotos: 37 de 48 muestras coinciden. EfficientNet-B3 usó otro conjunto |
-| 2 | Se anotan el error del peso, el acierto en piel, la memoria y el tiempo | Tablas de abajo | **En parte.** No hay fotos de vacas enfermas para medir cuántas detecta |
-| 3 | Se decide qué fotos se piden y con qué modelos seguimos, con sus licencias | Decisión y licencias | Cumple |
+| 1 | Se prueban al menos dos modelos de salud con fotos que no usaron para entrenar | EfficientNet-B3 con 143 fotos de otro conjunto | **En parte.** Falta el segundo |
+| 2 | Se anotan los problemas encontrados, las falsas alarmas, la memoria y el tiempo | Sección «Salud» | **En parte.** Faltan fotos de vacas con problemas |
+| 3 | Se decide qué fotos se piden y con qué modelo seguimos, con su licencia | | Pendiente |
 
-## Error del peso
+## Salud
 
-Son 71 vacas. Cada una se calcula con una fórmula ajustada con las demás. La distancia es simulada: sale de la altura real de la vaca, con un error añadido.
+EfficientNet-B3 marcó dermatosis nodular en 79 de 143 fotos (55 %) de vacas que el conjunto no describe como enfermas. Tarda 0,5 s por foto y usa 894 MB, medido en una computadora sin tarjeta gráfica.
 
-| Con qué | Error medio | 9 de 10 vacas, dentro de |
-|---|---|---|
-| Decir siempre el promedio | 73 kg | 135 kg |
-| VETRA sin distancia | 74 kg | 134 kg |
-| VETRA y distancia a ojo, con 10 % de error | 65 kg | 120 kg |
-| VETRA y distancia del celular, con 5 % de error | 57 kg | 107 kg |
-| Lo mismo, promediando 3 tomas | 52 kg | 96 kg |
-| VETRA y distancia del celular, con 3 % de error | 52 kg | 96 kg |
+Lo que falta comparar. Los aciertos son los que publica cada autor, no los nuestros:
 
-- El promedio de 3 tomas solo ayuda si el error cambia de una toma a otra.
-- Con vacas nuevas será algo peor: moviendo los puntos un 4 %, 52 kg pasan a 58.
-- Sumar la foto de atrás baja el error entre 3 y 5 kg.
+| Modelo | Qué reconoce | Acierto según el autor | Licencia |
+|---|---|---|---|
+| [HerdHealthVision](https://github.com/harunkor/HerdHealthVision) | Aftosa, dermatosis nodular, mastitis y sana | 89,4 % | MIT |
+| IA general de imágenes en [Groq](https://console.groq.com/docs/vision) | Lo que se le pida describir | Sin dato | Servicio externo, el mismo de los dictados |
 
-## Piel, tiempo y memoria
+Fotos para la prueba: [1.683 fotos de campo](https://doi.org/10.17632/ggpwpscjvm.1), con 723 de vacas enfermas (aftosa y dermatosis nodular) y 960 sanas. Licencia CC BY 4.0. Hay que confirmar que HerdHealthVision no se entrenó con ellas.
 
-- EfficientNet-B3 marcó dermatosis nodular en 79 de 143 fotos (55 %) de vacas que el conjunto no describe como enfermas.
+## Por qué se descartó el peso
 
-| Modelo | Tiempo por foto | Memoria |
-|---|---|---|
-| VETRA de lado y de atrás, en ONNX | 0,07 s | 164 MB |
-| EfficientNet-B3, en PyTorch | 0,5 s | 894 MB |
+Se probó [VETRA](https://github.com/rupeshbharambe24/VETRA---App) con [fotos de 71 vacas pesadas en balanza](https://doi.org/10.17632/h2s22wr5py.3).
 
-Medido en una computadora, sin tarjeta gráfica. Falta medirlo en el servidor.
+| Con qué | Error medio |
+|---|---|
+| Decir siempre el promedio | 73 kg |
+| VETRA solo | 74 kg |
+| VETRA y la distancia medida por el celular (simulada) | 52 a 57 kg |
+| Medidas perfectas con cinta | 23 kg |
 
-## Licencias
-
-| Pieza | Licencia | Qué implica |
-|---|---|---|
-| [VETRA](https://github.com/rupeshbharambe24/VETRA---App) | MIT | Citar al autor. Él aclara que es un prototipo y que no comparó sus medidas con una cinta |
-| Ultralytics, con lo que se entrenó VETRA | AGPL-3.0 | Obliga a publicar el código que la use. Hay que revisar si alcanza al modelo exportado |
-| [EfficientNet-B3](https://huggingface.co/xprotocol/EfficientNet-B3-Cattle-Disease) | Apache-2.0 | No se usa |
-| [Fotos con peso real](https://doi.org/10.17632/h2s22wr5py.3) | CC BY 4.0 | Citar a los autores |
+Además, VETRA ya conocía esas fotos: 37 de 48 muestras de su entrenamiento coinciden. Con vacas nuevas sería peor.
 
 ## Pendiente
 
-- Probar VETRA con fotos nuevas. Bastan unas 10 vacas, mejor si se conoce algún peso.
-- Medir con un metro cuánto se equivoca la distancia en un celular real (VAC-82).
-- La fórmula sale de vacas adultas: no vale para terneros ni otras especies.
+- Comparar los dos modelos con las mismas fotos y elegir.
+- Quitar el cálculo del peso de los requisitos (RF-12 y RF-17), del alcance y de los diagramas.
