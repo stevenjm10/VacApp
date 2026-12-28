@@ -105,7 +105,8 @@
   margin-left: auto;
 }
 
-.corregir-acciones {
+.corregir-acciones,
+.aplicado-acciones {
   display: grid;
   grid-column: 1 / -1;
   gap: 8px;
