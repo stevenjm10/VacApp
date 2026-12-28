@@ -51,6 +51,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
 | VAC-68 | [Dictar novedades desde la ficha del animal](VAC-68-dictado-desde-la-ficha.md) | En revisión |
 | VAC-69 | [Editar animales y corregir registros](VAC-69-editar-animales-y-registros.md) | En revisión |
+| VAC-70 | [Ver la bitácora de la finca](VAC-70-bitacora.md) | En revisión |
 | VAC-71 | [Registrar lo aplicado al completar un recordatorio](VAC-71-registrar-lo-aplicado.md) | En revisión |
 | VAC-73 | [Probar los modelos de fotos y elegir](VAC-73-prueba-de-modelos.md) | En revisión |
 | VAC-81 | [Rediseñar la pantalla de Inicio](VAC-81-nuevo-inicio.md) | En revisión |
