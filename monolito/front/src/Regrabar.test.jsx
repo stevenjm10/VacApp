@@ -2,7 +2,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import Dictado from './Dictado.jsx'
-test('un borrador pendiente conserva su audio al grabar otro', async () => {
+test('al grabar otra vez se guarda el último audio con su texto', async () => {
   let n = 0, t = 0
   const dictados = []
   const ok = (d) => ({ ok: true, status: 200, json: async () => d })
@@ -17,18 +17,17 @@ test('un borrador pendiente conserva su audio al grabar otro', async () => {
   vi.stubGlobal('MediaRecorder', class { mimeType = 'audio/webm'; start() {} stop() { this.ondataavailable({ data: 'x' }); this.onstop() } })
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => ({ getTracks: () => [] }) }, configurable: true })
   render(<Dictado />)
-  const grabar = async (i) => {
-    fireEvent.click(await screen.findByText('Grabar'))
-    fireEvent.click(await screen.findByText('Detener'))
+  const grabar = async (boton, i) => {
+    fireEvent.click(screen.getByText(boton))
+    fireEvent.click(await screen.findByText('Detener y guardar'))
     await screen.findByDisplayValue(`texto${i}`)
-    await screen.findByText('Grabar')
   }
-  await grabar(1)
-  fireEvent.click(screen.getByText('Interpretar'))
-  await screen.findByText('Confirmar y guardar')
-  await grabar(2)
+  await grabar('Grabar dictado', 1)
+  await grabar('Grabar otra vez', 2)
+  fireEvent.click(screen.getByText('Continuar'))
+  await screen.findByText('Confirmar y continuar')
   fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: 'Sin cámara' } })
-  fireEvent.click(screen.getByText('Confirmar y guardar'))
-  await screen.findByText(/Guardado/)
-  expect(dictados[0]).toMatchObject({ referencia_audio: 'audio1', texto: 'texto1' })
+  fireEvent.click(screen.getByText('Confirmar y continuar'))
+  await screen.findByText('Todo quedó guardado')
+  expect(dictados[0]).toMatchObject({ referencia_audio: 'audio2', texto: 'texto2' })
 })

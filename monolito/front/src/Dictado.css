@@ -1,0 +1,580 @@
+.dictado {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.dictado h2,
+.dictado p {
+  margin: 0;
+}
+
+.dictado-columnas,
+.dictado-principal {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Lo del menú no se toca mientras se graba: se perdería la grabación */
+.con-navegacion:has(.dictado[data-ocupado]) .navegacion {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.dictado-panel {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  padding: 24px 24px calc(24px + env(safe-area-inset-bottom));
+  background: var(--blanco);
+}
+
+.dictado-panel > p {
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* Listo para grabar, grabando y esperando */
+.dictado-captura {
+  gap: 20px;
+  align-items: center;
+  padding-top: 20px;
+  text-align: center;
+}
+
+.dictado-captura h2 {
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.dictado-captura > img {
+  margin-bottom: -8px; /* la sombra del dibujo */
+}
+
+.dictado-captura > p {
+  max-width: 330px;
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.dictado-captura > .boton {
+  width: calc(100% - 48px);
+  max-width: 400px;
+}
+
+.dictado-captura .dictado-panel {
+  width: 100%;
+}
+
+.dictado-captura .dictado-pastilla {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 20px;
+  border-radius: 999px;
+  background: var(--blanco);
+  color: var(--ocre-oscuro);
+  font-weight: 700;
+  line-height: 26px;
+}
+
+.dictado-pastilla::before {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: currentcolor;
+  content: '';
+}
+
+.dictado-captura .dictado-pastilla[data-etapa='grabando'] {
+  color: var(--rojo);
+}
+
+.dictado-captura .dictado-tiempo {
+  color: var(--carbon);
+  font-weight: 900;
+  font-size: 48px;
+  font-variant-numeric: tabular-nums;
+  line-height: 56px;
+}
+
+.dictado-onda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 200px;
+  height: 49px;
+}
+
+.dictado-onda span {
+  width: 5px;
+  border-radius: 999px;
+  background: var(--arcilla);
+  animation: onda 0.9s ease-in-out infinite alternate;
+}
+
+.dictado-onda span:nth-child(3n) {
+  animation-delay: -0.3s;
+}
+
+.dictado-onda span:nth-child(3n + 1) {
+  animation-delay: -0.6s;
+}
+
+.dictado-captura[data-quieto] .dictado-onda,
+.dictado-captura[data-quieto] > img {
+  opacity: 0.5;
+}
+
+.dictado-captura[data-quieto] .dictado-onda span {
+  animation: none;
+}
+
+@keyframes onda {
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dictado-onda span {
+    animation: none;
+  }
+}
+
+.dictado-arena {
+  display: none;
+}
+
+/* Un solo mensaje: permiso, fallo o resultado */
+.dictado-momento {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 32px;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 46px 24px calc(32px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+
+.dictado-momento > [role],
+.dictado-momento > :first-child {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.dictado-momento h2 {
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.dictado-momento p {
+  max-width: 34ch;
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 26px;
+}
+
+/* Con el permiso ya dado, esta pantalla pasa tan rápido que no se muestra */
+.dictado-permiso {
+  animation: aparecer 0.2s 0.5s backwards;
+}
+
+.dictado-circulo {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  margin-bottom: 6px;
+  border-radius: 999px;
+  background: var(--arena);
+  color: var(--arcilla);
+}
+
+.dictado-circulo[data-tono='aviso'],
+.dictado-circulo[data-tono='error'] {
+  background: var(--rosa-arcilla);
+  color: var(--ocre-oscuro);
+}
+
+.dictado-circulo[data-tono='error'] {
+  color: var(--rojo);
+}
+
+.dictado-circulo[data-tono='hecho'] {
+  color: var(--verde);
+}
+
+.dictado-lista,
+.dictado-acciones {
+  display: grid;
+  gap: 10px;
+}
+
+.dictado-acciones .boton-texto {
+  font-size: 18px;
+}
+
+.animal-texto .dictado-detalle {
+  font-size: 16px;
+  line-height: 22px;
+}
+
+/* Texto antes de leerlo */
+.dictado-texto {
+  gap: 16px;
+}
+
+.dictado-texto > :not(.dictado-panel) {
+  margin-inline: 24px;
+}
+
+/* Revisión, una propuesta a la vez */
+.dictado-avance {
+  display: grid;
+  gap: 8px;
+  padding: 0 24px;
+}
+
+.dictado-avance p {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  outline: 0; /* recibe el foco para el lector de pantalla; no es un control */
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.dictado-avance p span {
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 16px;
+}
+
+.dictado-barras {
+  display: flex;
+  gap: 6px;
+}
+
+.dictado-barras span {
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--arena);
+}
+
+.dictado-barras span[data-lista] {
+  background: var(--arcilla);
+}
+
+.dictado-guardado {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 16px !important;
+  padding: 0 24px;
+  color: var(--verde);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.dictado-principal > div:has(> .revision) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.dictado-principal > div[hidden] {
+  display: none;
+}
+
+.revision {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+}
+
+.revision > :not(.dictado-panel) {
+  margin-inline: 24px;
+}
+
+.revision-estado {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--arcilla);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.revision-tarjeta {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  padding: 20px;
+  border: 1px solid var(--arena);
+  border-radius: 20px;
+  background: var(--blanco);
+}
+
+.revision-animal {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--arena);
+}
+
+.revision-animal .animal-texto strong {
+  font-weight: 900;
+  font-size: 26px;
+  line-height: 34px;
+}
+
+.revision-tarjeta h2 {
+  overflow-wrap: anywhere;
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 30px;
+}
+
+.revision-tarjeta p {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.revision-tarjeta .revision-fecha {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.revision-tarjeta > :is(.campo, .boton, .revision-pareja) {
+  width: 100%;
+}
+
+.revision-tarjeta .revision-error {
+  color: var(--rojo);
+  font-weight: 700;
+}
+
+.revision-pareja {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.revision-foto {
+  position: relative;
+}
+
+.revision-foto:has(:focus-visible) {
+  outline: 3px solid var(--arcilla);
+  outline-offset: 2px;
+}
+
+.revision-otras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  justify-content: center;
+}
+
+.revision-elegir {
+  display: grid;
+  gap: 10px;
+}
+
+.revision-elegir h2 {
+  font-weight: 800;
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.revision-elegir p {
+  margin-bottom: 14px;
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.dictado-lado {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .dictado {
+    padding: 32px 48px 40px;
+  }
+
+  .dictado-columnas {
+    display: grid;
+    grid-template-columns: minmax(0, 660fr) minmax(0, 392fr);
+    max-width: 1080px;
+    gap: 28px;
+    align-items: start;
+    margin-top: 28px;
+  }
+
+  .dictado-principal,
+  .dictado-momento {
+    padding: 32px 48px;
+    border-radius: 24px;
+    background: var(--blanco);
+  }
+
+  .dictado-captura {
+    justify-content: center;
+    min-height: 640px;
+    padding: 32px 40px;
+  }
+
+  .dictado-captura h2 {
+    font-size: 30px;
+    line-height: 38px;
+  }
+
+  .dictado-captura .dictado-pastilla {
+    background: var(--marfil);
+  }
+
+  .dictado-momento {
+    grid-column: 1;
+    justify-content: center;
+    min-height: 560px;
+    margin: 0;
+  }
+
+  .dictado-momento .dictado-acciones {
+    width: 100%;
+    max-width: 370px;
+    margin: 0 auto;
+  }
+
+  .dictado-panel {
+    margin-top: 8px;
+    padding: 0;
+  }
+
+  .dictado-captura .dictado-panel {
+    max-width: 400px;
+  }
+
+  .dictado-avance {
+    padding: 0;
+  }
+
+  .dictado-texto > :not(.dictado-panel),
+  .revision > :not(.dictado-panel) {
+    margin-inline: 0;
+  }
+
+  .dictado-lado {
+    display: grid;
+    gap: 20px;
+  }
+
+  .dictado-lado > section,
+  .dictado-arena {
+    display: grid;
+    gap: 14px;
+    padding: 28px 24px;
+    border-radius: 20px;
+    background: var(--blanco);
+  }
+
+  .dictado-columnas .dictado-arena {
+    background: var(--arena);
+  }
+
+  .dictado-lado h2,
+  .dictado-arena h2 {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .dictado-lado h2 span {
+    color: var(--pizarra);
+    font-size: 16px;
+  }
+
+  .dictado-arena p {
+    font-weight: 500;
+    font-size: 17px;
+    line-height: 23px;
+  }
+
+  .dictado-arena .dictado-cita {
+    overflow-wrap: anywhere;
+    font-weight: 800;
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .dictado-lado ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .dictado-lado li {
+    padding: 12px 14px;
+    border: 1px solid var(--arena);
+    border-radius: 12px;
+    color: var(--pizarra);
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .dictado-lado li[aria-current] {
+    border-color: var(--arcilla);
+  }
+
+  .dictado-lado li strong {
+    display: block;
+    overflow: hidden;
+    color: var(--carbon);
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 26px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

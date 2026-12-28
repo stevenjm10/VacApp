@@ -3,7 +3,7 @@ async function enviar(ruta, cuerpo, tipo, metodo) {
   try {
     respuesta = await fetch(ruta, {
       method: metodo,
-      headers: { 'Content-Type': tipo, Authorization: `Bearer ${localStorage.getItem('token')}` },
+      headers: { ...(tipo && { 'Content-Type': tipo }), Authorization: `Bearer ${localStorage.getItem('token')}` },
       body: cuerpo,
     })
   } catch {
@@ -24,6 +24,14 @@ export async function pedir(ruta, cuerpo, tipo = 'application/json', metodo = 'P
 export async function pedirImagen(ruta) {
   const respuesta = await enviar(ruta, undefined, 'application/json', 'GET')
   return respuesta.blob()
+}
+
+// Sube una foto o un audio y devuelve su id
+export async function subir(archivo, nombre = archivo.name) {
+  const cuerpo = new FormData()
+  cuerpo.append('archivo', archivo, nombre)
+  cuerpo.append('clave_idempotencia', crypto.randomUUID())
+  return (await pedir('/api/archivos', cuerpo, null)).id // sin tipo: el navegador pone el separador
 }
 
 // AAAA-MM-DD en la hora del teléfono

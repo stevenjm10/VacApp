@@ -1,24 +1,35 @@
 import { useState } from 'react'
 import Tarjeta from './Tarjeta.jsx'
-import { hoy, pedir } from './api.js'
+import { hoy, pedir, subir } from './api.js'
+import Campo from './componentes/atomos/Campo.jsx'
+import Icono from './componentes/atomos/Icono.jsx'
 
-export default function Borrador({ novedad }) {
+const TIPOS = { '': 'Nota', vacuna: 'Vacuna', medicamento: 'Medicamento', desparasitante: 'Desparasitante', vitamina: 'Vitamina' }
+
+// Una novedad del dictado: aplicación (vacuna, medicamento…) o nota de bitácora
+export default function Borrador({ propuesta, ...resto }) {
   const [datos, setDatos] = useState({
-    animal_id: novedad.animal_id ?? '',
-    tipo: novedad.tipo ?? '',
-    producto: novedad.producto ?? '',
-    dosis: novedad.dosis ?? '',
-    nota: novedad.nota,
+    animal_id: propuesta.animal_id ?? '',
+    tipo: propuesta.tipo ?? '',
+    producto: propuesta.producto ?? '',
+    dosis: propuesta.dosis ?? '',
+    nota: propuesta.nota,
     fotos: [],
-    motivo_sin_foto: novedad.motivo_sin_foto ?? '',
+    motivo_sin_foto: propuesta.motivo_sin_foto ?? '',
   })
   const [subiendoFoto, setSubiendoFoto] = useState(false)
   const [errorFoto, setErrorFoto] = useState('')
-  const cambiar = (campo) => (evento) => setDatos({ ...datos, [campo]: evento.target.value })
+  const [vacios] = useState({ producto: !datos.producto, dosis: !datos.dosis, nota: !datos.nota }) // el dictado no los dijo: se piden
+  const campo = (nombre) => ({ value: datos[nombre], onChange: (evento) => setDatos({ ...datos, [nombre]: evento.target.value }) })
   const aplicacion = datos.tipo !== ''
-  const sinEvidencia = !datos.fotos.length && !datos.motivo_sin_foto.trim()
-  const incompleto = sinEvidencia
-    || (aplicacion ? !datos.producto.trim() || !datos.dosis.trim() : !datos.nota.trim())
+  const vacio = (nombre) => !datos[nombre].trim()
+
+  const faltan = [
+    aplicacion && vacio('producto') && 'el producto',
+    aplicacion && vacio('dosis') && 'la dosis',
+    !aplicacion && vacio('nota') && 'la nota',
+    subiendoFoto ? 'que termine de subir la foto' : !datos.fotos.length && vacio('motivo_sin_foto') && 'la foto o el motivo',
+  ].filter(Boolean)
 
   async function seleccionarFoto(evento) {
     const archivo = evento.target.files?.[0]
@@ -26,17 +37,8 @@ export default function Borrador({ novedad }) {
     setErrorFoto('')
     setSubiendoFoto(true)
     try {
-      const multipart = new FormData()
-      multipart.append('archivo', archivo)
-      multipart.append('clave_idempotencia', crypto.randomUUID())
-      const respuesta = await fetch('/api/archivos', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-        body: multipart,
-      })
-      const subida = await respuesta.json()
-      if (!respuesta.ok) throw new Error(subida.mensaje || 'No se pudo subir la foto')
-      setDatos((anteriores) => ({ ...anteriores, fotos: [...anteriores.fotos, subida.id], motivo_sin_foto: '' }))
+      const id = await subir(archivo)
+      setDatos((anteriores) => ({ ...anteriores, fotos: [...anteriores.fotos, id], motivo_sin_foto: '' }))
     } catch (fallo) {
       setErrorFoto(fallo.message)
     } finally {
@@ -46,19 +48,19 @@ export default function Borrador({ novedad }) {
 
   async function guardar() {
     // Con la misma clave, reintentar no duplica el registro
-    const comun = { animal_id: datos.animal_id, clave_idempotencia: novedad.clave }
+    const comun = { animal_id: datos.animal_id, clave_idempotencia: propuesta.clave }
     if (datos.fotos.length) {
       comun.fotos = datos.fotos
     } else {
       comun.motivo_sin_foto = datos.motivo_sin_foto.trim()
     }
     // Si la propuesta nació de un dictado de voz, guardamos el dictado y lo vinculamos
-    if (novedad.referencia_audio) {
+    if (propuesta.referencia_audio) {
       const guardado = await pedir('/api/dictados', JSON.stringify({
         animal_id: datos.animal_id,
-        referencia_audio: novedad.referencia_audio,
-        texto: novedad.texto ?? datos.nota,
-        clave_idempotencia: novedad.clave,
+        referencia_audio: propuesta.referencia_audio,
+        texto: propuesta.texto ?? datos.nota,
+        clave_idempotencia: propuesta.clave,
       }))
       comun.dictado_id = guardado.dictado.id
     }
@@ -72,52 +74,31 @@ export default function Borrador({ novedad }) {
 
   return (
     <Tarjeta
-      titulo={novedad.mencion || 'Animal sin nombrar'}
-      propuesta={novedad}
-      animalId={datos.animal_id}
-      onAnimal={(animal_id) => setDatos({ ...datos, animal_id })}
-      incompleto={incompleto || subiendoFoto}
-      guardar={guardar}
-      resumen={`Guardado: ${datos.nota}`}
+      {...resto} propuesta={propuesta} animalId={datos.animal_id} alElegir={(animal_id) => setDatos({ ...datos, animal_id })}
+      etiqueta={TIPOS[datos.tipo]} titulo={(aplicacion ? datos.producto : datos.nota) || 'Sin indicar'} dia={hoy()}
+      detalle={aplicacion && [datos.dosis && `Dosis: ${datos.dosis}`, datos.nota].filter(Boolean).join(' · ')}
+      faltan={faltan} guardar={guardar} confirmar="Confirmar y continuar" corregir="Corregir"
     >
-      <label>
-        Tipo{' '}
-        <select value={datos.tipo} onChange={cambiar('tipo')}>
-          <option value="">Nota de bitácora</option>
-          <option value="vacuna">Vacuna</option>
-          <option value="medicamento">Medicamento</option>
-          <option value="desparasitante">Desparasitante</option>
-          <option value="vitamina">Vitamina</option>
-        </select>
-      </label>
-      {aplicacion && (
+      {(corrigiendo) => (
         <>
-          <label>
-            Producto <input value={datos.producto} onChange={cambiar('producto')} />
+          {corrigiendo && (
+            <Campo etiqueta="Tipo" como="select" {...campo('tipo')}>
+              {Object.entries(TIPOS).map(([tipo, texto]) => <option key={tipo} value={tipo}>{tipo ? texto : 'Nota de bitácora'}</option>)}
+            </Campo>
+          )}
+          {aplicacion && (corrigiendo || vacios.producto) && <Campo etiqueta="Producto" {...campo('producto')} />}
+          {aplicacion && (corrigiendo || vacios.dosis) && <Campo etiqueta="Dosis" {...campo('dosis')} />}
+          {(corrigiendo || (!aplicacion && vacios.nota)) && <Campo etiqueta="Nota" como="textarea" rows="2" {...campo('nota')} />}
+          <label className="boton boton-borde revision-foto">
+            <Icono nombre="camara" /> {subiendoFoto ? 'Subiendo foto…' : `Foto ${aplicacion ? 'del envase' : 'del animal'}`}
+            <input type="file" className="solo-lector" accept="image/jpeg,image/png,image/webp" onChange={seleccionarFoto} disabled={subiendoFoto} />
           </label>
-          <label>
-            Dosis <input value={datos.dosis} onChange={cambiar('dosis')} />
-          </label>
+          {errorFoto && <p role="alert" className="revision-error">{errorFoto}</p>}
+          {datos.fotos.length > 0
+            ? <p role="status">Foto adjuntada ({datos.fotos.length})</p>
+            : <Campo etiqueta="Motivo si no hay foto" {...campo('motivo_sin_foto')} />}
         </>
       )}
-      <label>
-        Nota <textarea value={datos.nota} onChange={cambiar('nota')} />
-      </label>
-      <label>
-        Foto {aplicacion ? 'del envase' : 'del animal'}
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={seleccionarFoto} disabled={subiendoFoto} />
-      </label>
-      {subiendoFoto && <p>Subiendo foto…</p>}
-      {datos.fotos.length > 0 && <p>Foto adjuntada ({datos.fotos.length})</p>}
-      {errorFoto && <p role="alert">{errorFoto}</p>}
-      <label>
-        Motivo si no hay foto
-        <input
-          value={datos.motivo_sin_foto}
-          onChange={cambiar('motivo_sin_foto')}
-          disabled={datos.fotos.length > 0}
-        />
-      </label>
     </Tarjeta>
   )
 }

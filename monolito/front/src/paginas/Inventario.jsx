@@ -4,9 +4,11 @@ import { ESPECIES, especieDe, mayuscula } from '../especies.js'
 import { Enlace, ir, useRuta } from '../rutas.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
 import Buscador from '../componentes/moleculas/Buscador.jsx'
+import CabeceraMarca from '../componentes/moleculas/CabeceraMarca.jsx'
 import Cargando from '../componentes/moleculas/Cargando.jsx'
 import Estado from '../componentes/moleculas/Estado.jsx'
 import FiltroEspecies from '../componentes/moleculas/FiltroEspecies.jsx'
+import Selector from '../componentes/moleculas/Selector.jsx'
 import ListaAnimales from '../componentes/organismos/ListaAnimales.jsx'
 import './Inventario.css'
 
@@ -86,10 +88,10 @@ export default function Inventario({ finca }) {
     }
     return (
       <>
-        <div className="inventario-tipo" role="group" aria-label="Tipo de registro">
-          <button type="button" aria-pressed={!verLotes} onClick={() => cambiar({ ver: '' })}>Animales</button>
-          <button type="button" aria-pressed={verLotes} onClick={() => cambiar({ ver: 'lotes', buscar: '', especie: '' })}>Lotes</button>
-        </div>
+        <Selector
+          etiqueta="Tipo de registro" opciones={['Animales', 'Lotes']} elegida={verLotes ? 1 : 0}
+          alElegir={(lotes) => cambiar(lotes ? { ver: 'lotes', buscar: '', especie: '' } : { ver: '' })}
+        />
         {!verLotes && (
           <div className="inventario-filtros">
             <div className="inventario-buscar">
@@ -130,10 +132,7 @@ export default function Inventario({ finca }) {
 
   return (
     <main className="inventario">
-      <header className="cabecera-marca">
-        <span className="logotipo" role="img" aria-label="VacApp" />
-        <img src="/mancha.svg" alt="" width="80" height="64" />
-      </header>
+      <CabeceraMarca />
       <div className="pagina">
         <div className="inventario-titulo">
           <div>

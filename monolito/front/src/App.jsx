@@ -8,7 +8,15 @@ import AbrirQr from './paginas/AbrirQr.jsx'
 import Escanear from './paginas/Escanear.jsx'
 import Ficha from './paginas/Ficha.jsx'
 import Inventario from './paginas/Inventario.jsx'
-import { Enlace, useRuta } from './rutas.jsx'
+import Inicio from './paginas/Inicio.jsx'
+import { hoy } from './api.js'
+import { useRecordatorios } from './recordatorios.js'
+import { useRuta } from './rutas.jsx'
+
+const FICHA = /^\/animales\/(?!registrar$)([^/]+)$/
+const QR = /^\/qr\/([^/]+)$/
+const SIN_BARRA = new RegExp(`${FICHA.source}|${QR.source}|^/(escanear|dictar|animales/registrar)$`)
+const SIN_API = 'No pudimos conectar con VacApp. Revisa tu internet e inténtalo otra vez.'
 
 const textoSeguro = (valor) => {
   const texto = String(valor ?? '')
@@ -21,13 +29,13 @@ const idSeguro = (valor) => {
 
 export default function App() {
   const { ruta } = useRuta()
-  const [estado, setEstado] = useState('Conectando con la API…')
+  const [estado, setEstado] = useState('Conectando…')
   const [sesion, setSesion] = useState(() => JSON.parse(localStorage.getItem('sesion')))
 
   useEffect(() => {
     fetch('/api/health')
-      .then((r) => setEstado(r.ok ? 'API conectada' : 'La API respondió con un error'))
-      .catch(() => setEstado('No se pudo conectar con la API'))
+      .then((r) => setEstado(r.ok ? 'API conectada' : SIN_API))
+      .catch(() => setEstado(SIN_API))
   }, [])
 
   const [vencida, setVencida] = useState(false)
@@ -59,54 +67,46 @@ export default function App() {
     setVencida(true)
   }, [salir])
 
-  const inicio = (
-    <main style={{ fontFamily: 'system-ui, sans-serif', textAlign: 'center', padding: '4rem 1rem' }}>
-      <h1>
-        <img src="/logo.svg" alt="VacApp" width="280" />
-      </h1>
-      <p>Seguimiento de los animales de tu hacienda.</p>
-      <p role="status">{estado}</p>
-      {sesion ? (
-        <>
-          <p>
-            {sesion.nombre} · {sesion.finca_nombre} <button type="button" onClick={salir}>Salir</button>
-          </p>
-          <p>Código para invitar a tu finca: {sesion.finca_id}</p>
-          <RegistroAnimal />
-          <Dictado />
-          <Recordatorios />
-        </>
-      ) : (
-        <>
-          {vencida && <p role="alert">Tu sesión venció. Entra otra vez para abrir la ficha.</p>}
-          {!vencida && QR.test(ruta) && <p>Ingresa para ver la ficha. Se abrirá el animal que escaneaste.</p>}
-          <Acceso alEntrar={entrar} />
-        </>
-      )}
-    </main>
-  )
-  if (!sesion) return inicio // primero se entra; la dirección pedida se conserva
+  const conexion = <p role="status" className={estado === SIN_API ? 'sin-conexion' : 'solo-lector'}>{estado}</p>
+  if (!sesion) { // primero se entra; la dirección pedida se conserva
+    return <>{conexion}<Acceso alEntrar={entrar} porQr={QR.test(ruta)} vencida={vencida} /></>
+  }
   return (
     <div className={`con-navegacion ${SIN_BARRA.test(ruta) ? 'sin-barra' : ''}`}>
-      {pantalla(ruta, sesion, vencer) ?? inicio}
-      <Navegacion ruta={ruta} sesion={sesion} />
+      {conexion}
+      <Finca ruta={ruta} sesion={sesion} alSalir={salir} alVencer={vencer} />
     </div>
   )
 }
 
-const FICHA = /^\/animales\/(?!registrar$)([^/]+)$/
-const QR = /^\/qr\/([^/]+)$/
-const SIN_BARRA = new RegExp(`${FICHA.source}|${QR.source}|^/escanear$`)
+// Las pantallas de quien ya entró
+function Finca({ ruta, sesion, alSalir, alVencer }) {
+  const recordatorios = useRecordatorios(ruta)
+  const { lista, error } = recordatorios
+  const vencida = error?.estado === 401
+  useEffect(() => {
+    if (vencida) alVencer() // sin esto se dictaría para perderlo al guardar
+  }, [vencida, alVencer])
+  const porHacer = lista?.filter((r) => !r.completado && r.vence <= hoy()).length
 
-function pantalla(ruta, sesion, vencer) {
-  if (ruta === '/animales') return <Inventario finca={sesion.finca_nombre} />
-  if (ruta === '/animales/registrar') {
-    return <main className="pagina"><Enlace a="/animales" className="volver">Volver a tus animales</Enlace><RegistroAnimal /></main>
+  function pantalla() {
+    if (ruta === '/animales') return <Inventario finca={sesion.finca_nombre} />
+    if (ruta === '/animales/registrar') return <RegistroAnimal finca={sesion.finca_nombre} />
+    const ficha = FICHA.exec(ruta)
+    if (ficha) return <Ficha id={ficha[1]} />
+    const qr = QR.exec(ruta)
+    if (qr) return <AbrirQr codigo={qr[1]} alVencer={alVencer} />
+    if (ruta === '/escanear') return <Escanear />
+    if (ruta === '/dictar') return <Dictado />
+    if (ruta === '/recordatorios') return <Recordatorios {...recordatorios} />
+    return <Inicio sesion={sesion} recordatorios={recordatorios} alSalir={alSalir} />
   }
-  const ficha = FICHA.exec(ruta)
-  if (ficha) return <Ficha id={ficha[1]} />
-  const qr = QR.exec(ruta)
-  if (qr) return <AbrirQr codigo={qr[1]} alVencer={vencer} />
-  if (ruta === '/escanear') return <Escanear />
-  if (ruta === '/recordatorios') return <main className="pagina"><Recordatorios /></main>
+
+  if (vencida) return null
+  return (
+    <>
+      {pantalla()}
+      <Navegacion ruta={ruta} sesion={sesion} porHacer={porHacer} alSalir={alSalir} />
+    </>
+  )
 }
