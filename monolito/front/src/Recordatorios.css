@@ -1,0 +1,176 @@
+.recordatorios {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px 24px;
+}
+
+.recordatorios .cabecera {
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 24px 0 8px;
+}
+
+.recordatorios .cabecera h1 {
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.recordatorios .cabecera p {
+  display: block;
+  margin: 0;
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.recordatorios .cabecera .volver,
+.recordatorios .cabecera-fecha,
+.recordatorios-otros {
+  display: none;
+}
+
+.recordatorios-grupos,
+.recordatorios-grupos > div {
+  display: grid;
+  gap: 24px;
+}
+
+.recordatorios-grupos {
+  padding-top: 12px;
+}
+
+.grupo-recordatorios h2 {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.grupo-recordatorios[data-vencidos] h2 {
+  color: var(--ocre-oscuro);
+}
+
+.grupo-recordatorios > p {
+  margin: 0;
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.detalle-cerrar {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--arena);
+  color: var(--carbon);
+  cursor: pointer;
+}
+
+.panel-en-pagina .animal {
+  padding-right: 60px;
+}
+
+.panel-en-pagina .etiqueta {
+  justify-self: start;
+}
+
+.panel-en-pagina .boton {
+  margin-top: 4px;
+}
+
+.panel-en-pagina .boton-texto {
+  text-decoration: underline;
+}
+
+.detalle-hecho {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  padding: 28px 0 8px;
+  text-align: center;
+}
+
+.detalle-hecho .estado-circulo {
+  background: var(--arena);
+  color: var(--verde);
+}
+
+@media (min-width: 1024px) {
+  .recordatorios {
+    max-width: none;
+    padding: 32px 40px 40px;
+  }
+
+  .recordatorios .cabecera {
+    padding: 0;
+  }
+
+  .recordatorios .cabecera .volver {
+    display: inline-flex;
+  }
+
+  .recordatorios .cabecera p {
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .recordatorios-columnas {
+    padding-top: 24px;
+  }
+
+  .recordatorios-grupos {
+    grid-template-columns: 1fr 1fr;
+    gap: 24px 32px;
+    align-items: start;
+    padding: 0;
+  }
+
+  .recordatorios-grupos .grupo-recordatorios h2 {
+    color: var(--pizarra);
+    font-size: 16px;
+    line-height: 20px;
+  }
+
+  .recordatorios-grupos h2 .icono {
+    display: none;
+  }
+
+  .recordatorios-columnas[data-detalle] {
+    display: grid;
+    grid-template-columns: minmax(0, 600fr) minmax(0, 464fr);
+    max-width: 1096px;
+    gap: 32px;
+    align-items: start;
+  }
+
+  .recordatorios-columnas[data-detalle] .recordatorios-grupos {
+    display: none;
+  }
+
+  .recordatorios-otros {
+    display: grid;
+    gap: 12px;
+  }
+
+  .recordatorios-otros h2 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .panel-en-pagina:not(:modal) {
+    position: relative;
+  }
+}

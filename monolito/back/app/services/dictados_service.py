@@ -45,6 +45,7 @@ class Transcripcion(BaseModel):
 class TextoDictado(BaseModel):
     texto: str = Field(min_length=1, max_length=4000)
     hoy: date | None = Field(None, description="Fecha del teléfono, para calcular «el lunes»")
+    animal_id: UUID | None = Field(None, description="Si se dicta desde una ficha: lo que no nombra animal es de este")
 
 
 class Candidato(BaseModel):
@@ -59,9 +60,16 @@ class NovedadPropuesta(BaseModel):
     animal_id: UUID | None  # vacío = la persona elige entre los candidatos
     candidatos: list[Candidato]
     tipo: Tipo | None  # vacío = nota de bitácora
-    producto: str | None
-    dosis: str | None
+    producto: str | None = None
+    dosis: str | None = None
     nota: str
+    fecha: date | None  # vacío = fue antes, pero no se dijo cuándo: la persona la elige
+    fecha_fin: date | None = None
+    frecuencia_cantidad: int | None = None
+    frecuencia_unidad: Unidad | None = None
+    indicado_por: str | None = None
+    peso_real_kg: float | None
+    alimentacion: str | None
 
 
 class RecordatorioPropuesto(BaseModel):
@@ -127,17 +135,20 @@ async def transcribir(request: Request, sesion: Sesion) -> Transcripcion:
     return {"texto": await run_in_threadpool(voz_service.transcribir, audio, tipo)}
 
 
-@router.post("/interpretar", responses=errores(401, 422, 502, 503))
+@router.post("/interpretar", responses=errores(401, 404, 422, 502, 503))
 def interpretar(d: TextoDictado, sesion: Sesion) -> Interpretacion:
     """Propone las novedades y recordatorios de un dictado. No guarda nada."""
     hoy = d.hoy or date.today()
+    if d.animal_id:  # antes de llamar a la IA
+        with get_conn() as conn, conn.cursor() as cur:
+            exigir_animal(cur, d.animal_id, sesion)
     propuestas, pendientes = interprete_service.extraer(d.texto, hoy)
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute("SELECT id, nombre, arete, lote FROM animales WHERE finca_id = %s ORDER BY creado_en", (sesion.finca_id,))
         animales = cur.fetchall()
 
     def con_animal(p: dict) -> dict:
-        animal_id, posibles = interprete_service.candidatos(p["animal"], animales)
+        animal_id, posibles = interprete_service.candidatos(p["animal"], animales, d.animal_id)
         return p | {"mencion": p["animal"], "animal_id": animal_id, "candidatos": posibles}
 
     recordatorios = []
@@ -149,7 +160,7 @@ def interpretar(d: TextoDictado, sesion: Sesion) -> Interpretacion:
             "repetir_unidad": p["cada_unidad"] if repite else None,
         })
     return {
-        "novedades": [con_animal(p) | {"tipo": None if p["tipo"] == "novedad" else p["tipo"]} for p in propuestas],
+        "novedades": [con_animal(p) for p in interprete_service.aplicaciones_y_novedades(propuestas, hoy)],
         "recordatorios": recordatorios,
     }
 

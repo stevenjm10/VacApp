@@ -7,7 +7,7 @@
 | Revisa | David Chalán |
 | Jira | [VAC-59](https://vacapp-uce.atlassian.net/browse/VAC-59) |
 | Requisitos | RF-01 a RF-09, RF-11, RF-13, RF-14, RF-16, RNF-09, RNF-10 |
-| Pull requests | [35](https://github.com/stevenjm10/VacApp/pull/35), [38](https://github.com/stevenjm10/VacApp/pull/38), [39](https://github.com/stevenjm10/VacApp/pull/39) |
+| Pull requests | [35](https://github.com/stevenjm10/VacApp/pull/35), [38](https://github.com/stevenjm10/VacApp/pull/38), [39](https://github.com/stevenjm10/VacApp/pull/39), [51](https://github.com/stevenjm10/VacApp/pull/51) |
 | Página del expediente | [03 · Requisitos](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/753665) |
 
 ## Para qué
@@ -56,13 +56,39 @@ Revisado en el archivo de Figma y en modo presentación el 25/12/2026.
 - El escaneo desde Animales abre la ficha directamente y Volver conserva el filtro del inventario. Sin sesión, primero se ingresa y después se abre la ficha escaneada.
 - La pantalla se llama «Ficha», como en el glosario. Ya no se usa «carné».
 
+## En la aplicación
+
+Inventario, ficha y QR se programaron con su diseño en VAC-12 a VAC-15. Entrar, Inicio, registrar, dictado y recordatorios ya funcionaban, pero sin diseño: se les da en esta tarea, acordado con Steven Morales. La API no cambia.
+
+| Pantalla | Archivo | Pruebas |
+|---|---|---|
+| Entrar y crear cuenta | `Acceso.jsx` | `Acceso.test.jsx` |
+| Inicio | `paginas/Inicio.jsx` | `paginas/Inicio.test.jsx` |
+| Registrar animal o lote | `RegistroAnimal.jsx` | `RegistroAnimal.test.jsx` |
+| Dictado | `paginas/Dictar.jsx`, `componentes/organismos/Propuesta.jsx` ([VAC-68](VAC-68-dictado-desde-la-ficha.md)) | `paginas/Dictar.test.jsx` |
+| Recordatorios | `Recordatorios.jsx` | `Recordatorios.test.jsx` |
+
+Se recorrieron el 27/12/2026 en este equipo, con la API y la base reales y la voz simulada, en anchos de 320 a 1440 px. Falta probarlas en un teléfono real.
+
+La aplicación se aparta de Figma en esto:
+
+| Diferencia | Por qué |
+|---|---|
+| «Tu cuenta», con el código de la finca y «Salir de la cuenta» | Figma no les da un lugar y la aplicación los necesita (VAC-1) |
+| «Tengo el código de una finca» al crear la cuenta | Es la única forma de unirse a una finca que ya existe (VAC-1) |
+| Después de grabar se revisa el texto | Se puede corregir lo que la voz entendió mal antes de interpretarlo (VAC-20) |
+| «Prefiero escribirlo» | Permite registrar sin micrófono |
+| La foto o su motivo se piden en la misma tarjeta | La API los exige (RN-05) |
+| No aparecen recuperar contraseña, análisis de fotos, reportes, dictados guardados ni los avisos de uso sin internet | Todavía no existen en la aplicación |
+
 ## Pendiente
 
+- Que QA pruebe las pantallas en un teléfono real.
 - Revisión del equipo, con fecha y quiénes estuvieron.
 - Decidir qué es un lote. Hoy es un registro colectivo: un nombre y una cantidad. Falta definir si un animal con arete también puede pertenecer a un grupo. Hasta entonces no se añade ninguna restricción a la base.
 
 ## Fuera de esta tarea
 
-- Programar las pantallas: cada una va en la tarea de su requisito.
+- Programar las pantallas de funciones que aún no existen: cada una va en la tarea de su requisito.
 - Editar un animal: Figma muestra «Editar», pero la API no lo permite. Queda como función futura, sin tarea en Jira.
 - Estimar el peso con fotos (RF-12): sus pantallas se diseñan en VAC-27.

@@ -18,11 +18,11 @@ Saber exactamente qué producto se aplicó a cada animal, con foto del envase o 
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Pide producto, dosis, fecha y foto del envase | `Tratamiento` y `Borrador.jsx` (botón «Foto del envase»); `test_aplicacion_vac17.py` | Cumple |
+| 1 | Pide producto, dosis, fecha y foto del envase | `Tratamiento` y `Propuesta.jsx` (botón «Foto del envase»); `test_aplicacion_vac17.py` | Cumple |
 | 2 | Queda en el carné del animal | `GET /tratamientos/ficha/{animal_id}` devuelve los tratamientos con `fotos` y `foto_pendiente` | Cumple |
 | 3 | Si no hay foto, pide el motivo y deja la foto pendiente | `motivo_sin_foto` en `aplicaciones`, `foto_pendiente: true` en la respuesta; 400 si faltan foto y motivo o van ambos | Cumple |
 | 4 | Producto y dosis obligatorios | `if not t.producto.strip() or not t.dosis.strip()` → 400 | Cumple |
-| 5 | Registro manual y por dictado de voz | `dictado_id` validado contra `dictados` del mismo animal; `BorradorDictado.test.jsx` | Cumple |
+| 5 | Registro manual y por dictado de voz | `dictado_id` validado contra `dictados` del mismo animal; `Dictar.test.jsx` | Cumple |
 | 6 | Tratamiento con frecuencia y sin fecha de fin sale en activos | `GET /tratamientos/activos` incluye `fecha_fin IS NULL AND frecuencia_cantidad IS NOT NULL` | Cumple en CI; falta probar en QA |
 
 ## Qué ve el resto del sistema
@@ -31,7 +31,7 @@ Saber exactamente qué producto se aplicó a cada animal, con foto del envase o 
 |---|---|
 | `POST /tratamientos` | `animal_id`, `tipo`, `producto`, `dosis`, `fecha_inicio`, `fecha_fin`, `frecuencia_*`, `fotos`, `motivo_sin_foto`, `dictado_id`; devuelve `foto_pendiente` |
 | `GET /tratamientos/ficha/{animal_id}`, `/activos`, `/reportes` | Tratamientos con fotos, `motivo_sin_foto` y `foto_pendiente` |
-| `Borrador.jsx` | Botón de foto del envase, motivo «Foto pendiente» y enlace al dictado |
+| `Propuesta.jsx` | Botón de foto del envase, motivo si no hay foto y enlace al dictado |
 
 ## Cómo está hecho
 

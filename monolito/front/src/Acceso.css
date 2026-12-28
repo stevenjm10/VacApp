@@ -1,0 +1,204 @@
+.acceso {
+  min-height: 100dvh;
+  background: url('/mancha-durazno.svg') top right / 100px 80px no-repeat, url('/onda.svg') top / 100% 238px no-repeat;
+}
+
+.acceso-marca {
+  display: grid;
+  gap: 24px;
+  justify-items: center;
+  height: 238px;
+  padding: 31px 24px 0;
+  align-content: start;
+  color: var(--blanco);
+}
+
+.acceso-marca .logotipo {
+  width: 173px;
+  height: 50px;
+}
+
+.acceso-animales {
+  width: 176px;
+  height: 100px;
+  background: currentcolor;
+  mask: url('/animales.svg') center / contain no-repeat;
+}
+
+.acceso-marca p,
+.acceso-marca ul {
+  display: none;
+}
+
+.acceso-formulario {
+  display: grid;
+  gap: 16px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 20px 24px 24px;
+}
+
+.acceso-formulario h1 {
+  margin: 0;
+  font-weight: 900;
+  font-size: 34px;
+  line-height: 40px;
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+.acceso-formulario .campo {
+  gap: 8px;
+}
+
+.acceso-formulario .campo label {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.acceso-formulario .campo-caja input {
+  font-size: 20px;
+}
+
+.acceso-formulario .boton-texto {
+  justify-self: center;
+  font-size: 20px;
+  line-height: 24px;
+  text-decoration: underline;
+}
+
+.acceso-nota {
+  margin: 0;
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+  text-align: center;
+}
+
+@media (max-width: 1199px) {
+  .acceso[data-registro] {
+    background-size: 100px 80px, 100% 132px;
+    background-image: url('/mancha-durazno.svg'), url('/onda-baja.svg');
+  }
+
+  .acceso[data-registro] .acceso-marca {
+    justify-items: start;
+    height: 140px;
+    padding-top: 30px;
+  }
+
+  .acceso[data-registro] .acceso-marca .logotipo {
+    width: 144px;
+    height: 42px;
+  }
+
+  .acceso[data-registro] .acceso-animales {
+    display: none;
+  }
+
+  .acceso[data-registro] h1 {
+    text-align: left;
+  }
+}
+
+/* Con menos ancho la curva taparía el formulario */
+@media (min-width: 1200px) {
+  .acceso {
+    --marca: 560px;
+
+    display: grid;
+    grid-template-columns: var(--marca) 1fr;
+    align-items: center;
+    background:
+      url('/mancha-durazno.svg') calc(var(--marca) - 176px) 0 / 176px 141px no-repeat,
+      url('/curva.svg') 0 0 / calc(var(--marca) + 50px) 100% no-repeat;
+  }
+
+  .acceso-marca {
+    justify-items: start;
+    height: auto;
+    padding: 80px 64px;
+  }
+
+  .acceso-marca .logotipo {
+    width: 288px;
+    height: 84px;
+  }
+
+  .acceso-animales {
+    width: 360px;
+    height: 204px;
+  }
+
+  .acceso-marca p {
+    display: block;
+    margin: 0;
+    font-weight: 900;
+    font-size: 34px;
+    line-height: 40px;
+  }
+
+  .acceso-marca ul {
+    display: grid;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .acceso-marca li {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 22px;
+  }
+
+  .acceso-marca li > span {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 999px;
+    background: var(--arena);
+    color: var(--arcilla);
+  }
+
+  .acceso-marca strong {
+    display: block;
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 26px;
+  }
+
+  .acceso-formulario {
+    width: 460px;
+    max-width: none;
+    margin: 32px auto;
+    padding: 32px;
+    border-radius: 24px;
+    background: var(--blanco);
+    box-shadow: var(--sombra);
+  }
+
+  .acceso-formulario h1 {
+    font-weight: 800;
+    font-size: 28px;
+    line-height: 34px;
+    text-align: left;
+  }
+
+  .acceso-nota {
+    text-align: left;
+  }
+}
+
+@media (min-width: 1400px) {
+  .acceso[data-registro] {
+    --marca: 660px;
+
+    background-image: url('/mancha-durazno.svg'), url('/curva-ancha.svg');
+  }
+}
