@@ -11,7 +11,7 @@ from app.modulos.animales.animales_service import Texto
 from app.comun.archivos_service import exigir_archivos
 from app.comun.cambios import corregir
 from app.modulos.animales.tratamientos_service import FOTOS, TratamientoConAnimal
-from app.comun.usuarios_service import Sesion, exigir_animal
+from app.comun.usuarios_service import Sesion
 
 router = APIRouter(tags=["bitacoras y reportes"])
 
@@ -104,16 +104,14 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
         raise HTTPException(400, "Adjunta al menos una foto o escribe el motivo por el que falta")
     with get_conn() as conn, conn.cursor() as cur:
         if b.animal_id:
+            from app.modulos.animales import exigir_animal
             exigir_animal(cur, b.animal_id, sesion)
         if b.dictado_id:
             if not b.animal_id:
                 raise HTTPException(400, "Un dictado necesita el animal al que pertenece")
-            cur.execute(
-                """SELECT 1 FROM dictados d JOIN usuarios u ON u.id = d.usuario_id
-                   WHERE d.id = %s AND d.animal_id = %s AND u.finca_id = %s""",
-                (b.dictado_id, b.animal_id, sesion.finca_id),
-            )
-            if not cur.fetchone():
+            from app.modulos.voz_recordatorios import existe_dictado_en_finca
+
+            if not existe_dictado_en_finca(cur, b.dictado_id, b.animal_id, sesion.finca_id):
                 raise HTTPException(404, "Dictado no encontrado")
         exigir_archivos(cur, "FOTO", fotos, sesion)
         origen = "DICTADO_VOZ" if b.dictado_id else "MANUAL"

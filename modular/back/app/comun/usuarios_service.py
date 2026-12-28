@@ -59,11 +59,7 @@ def sesion_actual(
 Sesion = Annotated[SesionFinca, Depends(sesion_actual)]
 
 
-def exigir_animal(cur, animal_id: UUID, sesion: SesionFinca):
-    """404 también si es de otra finca: no se revela que existe."""
-    cur.execute("SELECT 1 FROM animales WHERE id = %s AND finca_id = %s", (animal_id, sesion.finca_id))
-    if not cur.fetchone():
-        raise HTTPException(404, "Animal no encontrado")
+
 
 
 @router.post("/usuarios", responses=errores(400, 409, 422))

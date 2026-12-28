@@ -89,7 +89,7 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 - **De `dev` a `qa`** se pasa con un pull request que revisa el Tech Lead.
 - **De `qa` a `main`** se pasa al final del sprint: QA prueba y aprueba, y DevOps integra y pone la etiqueta.
 - Para empezar la siguiente arquitectura, se lleva el `main` de la anterior a su `dev`
-  (por ejemplo, `modular/main` → `modular/dev`).
+  (por ejemplo, `monolito/main` → `modular/dev`).
 - `main` y `develop`, sin prefijo, son las ramas del inicio y ya no reciben trabajo nuevo.
 
 ## Trabajar una tarea
@@ -130,7 +130,7 @@ cambia una ruta o una pantalla, cambia también su prueba.
 
 [`docs/api/openapi.json`](docs/api/openapi.json) es el contrato entre la API y la app: qué recibe y qué
 devuelve cada ruta, y qué errores puede dar. Se lee mejor en http://localhost:8000/docs. Sale del código,
-así que no se edita a mano. Si cambias la API, con la app encendida, en `monolito`:
+así que no se edita a mano. Si cambias la API, con la app encendida, en modular:
 
 ```
 docker compose exec back python -m app.contrato
