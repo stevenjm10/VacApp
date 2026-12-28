@@ -54,6 +54,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-69 | [Editar animales y corregir registros](VAC-69-editar-animales-y-registros.md) | En curso |
 | VAC-74 | [Conectar los modelos con la API y guardar los análisis](VAC-74-analizar-fotos.md) | En revisión |
 | VAC-70 | [Ver la bitácora de la finca](VAC-70-bitacora.md) | En revisión |
+| VAC-77 | [Agregar fotos al dictar una novedad](VAC-77-fotos-al-dictar.md) | En revisión |
 
 Las del sprint 1 se escribieron al final, a partir del código y de las pruebas hechas. Las demás tareas las
 documenta su responsable.

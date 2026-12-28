@@ -81,6 +81,44 @@
   padding: 0;
 }
 
+/* El botón de quitar mide 48 px: se toca bien con una mano */
+.propuesta-fotos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.propuesta-fotos li {
+  position: relative;
+}
+
+.propuesta-fotos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: var(--arena);
+  object-fit: cover;
+}
+
+.propuesta-fotos button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 0 12px;
+  background: rgb(31 28 26 / 70%);
+  color: var(--blanco);
+  cursor: pointer;
+}
+
 .propuesta-foto {
   position: relative;
 }
