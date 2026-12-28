@@ -31,7 +31,7 @@ Saber exactamente qué producto se aplicó a cada animal, con foto del envase o 
 |---|---|
 | `POST /tratamientos` | `animal_id`, `tipo`, `producto`, `dosis`, `fecha_inicio`, `fecha_fin`, `frecuencia_*`, `fotos`, `motivo_sin_foto`, `dictado_id`; devuelve `foto_pendiente` |
 | `GET /tratamientos/ficha/{animal_id}`, `/activos`, `/reportes` | Tratamientos con fotos, `motivo_sin_foto` y `foto_pendiente` |
-| `Borrador.jsx` | Botón de foto del envase, motivo «Foto pendiente» y enlace al dictado |
+| `Borrador.jsx` | Botón de foto del envase, motivo si no hay foto y enlace al dictado |
 
 ## Cómo está hecho
 

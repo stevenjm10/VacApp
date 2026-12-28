@@ -31,14 +31,14 @@ Dejar constancia de cómo está el animal cada día, con texto, fecha, quién lo
 |---|---|
 | `POST /bitacoras` | `nota`, `fecha`, `animal_id`, `dictado_id`, `fotos`, `motivo_sin_foto`, `peso_real_kg`, `alimentacion`; devuelve `registrada_por`, `foto_pendiente` y `origen` |
 | `GET /bitacoras`, `/reportes` | Incluyen `registrada_por`, `fotos`, `motivo_sin_foto` y `foto_pendiente` |
-| `Borrador.jsx` | Botón de foto (cámara o galería), motivo por defecto y enlace al dictado |
+| `Borrador.jsx` | Botón de foto (cámara o galería), motivo si no hay foto y enlace al dictado |
 
 ## Cómo está hecho
 
 - `bitacoras_service.py` aplica RN-05 antes de insertar, deduplica fotos y guarda `motivo_sin_foto` en `novedades`; `peso_real_kg` se limita a `<= 99999` y actualiza `animales.ultimo_peso_real_kg` con el pesaje más reciente.
 - `exigir_archivos` comprueba que cada foto exista, sea `FOTO` y pertenezca a la finca (404 si no).
 - Idempotencia con `clave_idempotencia`; reintentar no duplica la bitácora ni sus fotos.
-- `Dictado.jsx` congela `referencia_audio` y `texto` en cada propuesta y limpia el audio anterior al grabar de nuevo.
+- `Dictado.jsx` congela `referencia_audio` y `texto` en cada propuesta y reemplaza el audio anterior al terminar una grabación nueva.
 
 ## Pendiente
 

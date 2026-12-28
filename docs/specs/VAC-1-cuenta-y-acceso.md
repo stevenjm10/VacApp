@@ -18,7 +18,7 @@ Que cada persona entre con su cuenta y se sepa quién registró cada cosa, sin q
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Pide nombre de la finca, nombre, correo o teléfono y contraseña | Pantalla `Acceso.jsx`: modos «Entrar», «Crear una finca nueva» y «Unirme a una finca»; tests `Acceso.test.jsx` | Cumple |
+| 1 | Pide nombre de la finca, nombre, correo o teléfono y contraseña | Pantalla `Acceso.jsx`: «Ingresar», «Crear cuenta» y «Tengo el código de una finca»; tests `Acceso.test.jsx` | Cumple |
 | 2 | Las contraseñas se guardan cifradas con hash | `auth_service.py` usa `bcrypt`; `clave_hash` nunca se devuelve en `/usuarios` | Cumple |
 | 3 | No hay roles: todos ven y hacen todo dentro de su finca | `SesionFinca` sin roles; `test_cuentas.py` | Cumple |
 | 4 | Solo se ven los datos de la propia finca | `WHERE finca_id = %s` en todos los servicios; `test_otra_finca_no_ve_ni_escribe_en_mis_animales` | Cumple |
@@ -32,7 +32,8 @@ Que cada persona entre con su cuenta y se sepa quién registró cada cosa, sin q
 | `POST /usuarios` | Crea cuenta; `finca_nombre` para finca nueva o `codigo_finca` para unirse; devuelve `token` y `sesion` |
 | `POST /sesiones` | Entra con `identificador` (correo o teléfono) y `password` |
 | `GET /usuarios` | Personas de la finca, sin `clave_hash` |
-| `Acceso.jsx` | Pantalla de entrada y creación de cuenta, con el código de invitación visible al entrar |
+| `Acceso.jsx` | Pantalla de entrada y creación de cuenta |
+| `Cuenta.jsx` | «Tu cuenta»: el código para invitar a la finca y «Salir de la cuenta» |
 
 ## Cómo está hecho
 
