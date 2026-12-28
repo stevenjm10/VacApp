@@ -1,9 +1,23 @@
 """La app como se publica en QA y producción: la web en / y la API en /api."""
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from app.main import app as api
+
+
+CABECERAS = {
+    "Strict-Transport-Security": "max-age=31536000",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(self), microphone=(self), geolocation=()",
+}
+# Solo para la web: /api/docs carga archivos de otro sitio
+CONTENIDO = (
+    "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self' data:; "
+    "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
 
 
 class Web(StaticFiles):
@@ -17,5 +31,16 @@ class Web(StaticFiles):
 
 
 app = FastAPI(openapi_url=None)
+
+
+@app.middleware("http")
+async def proteger(request: Request, call_next):
+    respuesta = await call_next(request)
+    respuesta.headers.update(CABECERAS)
+    if not request.url.path.startswith("/api/"):
+        respuesta.headers["Content-Security-Policy"] = CONTENIDO
+    return respuesta
+
+
 app.mount("/api", api)
 app.mount("/", Web(directory="web", html=True, check_dir=False))

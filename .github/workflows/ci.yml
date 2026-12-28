@@ -116,6 +116,7 @@ jobs:
         run: |
           docker build -t vacapp-publicada .
           docker run -d --name publicada --network vacapp-monolito_default -p 8080:8000 \
+            --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 1g \
             -e DATABASE_URL=postgresql://vacapp@db:5432/vacapp -e PGPASSWORD=vacapp \
             -e JWT_SECRET=solo-para-las-pruebas-del-ci-no-usar-en-aws vacapp-publicada
           docker exec publicada python -m app.database.preparar
