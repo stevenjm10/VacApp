@@ -109,7 +109,7 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
         if b.dictado_id:
             if not b.animal_id:
                 raise HTTPException(400, "Un dictado necesita el animal al que pertenece")
-            from app.modulos.voz_recordatorios import existe_dictado_en_finca
+            from app.modulos.animales.dependencias import existe_dictado_en_finca
 
             if not existe_dictado_en_finca(cur, b.dictado_id, b.animal_id, sesion.finca_id):
                 raise HTTPException(404, "Dictado no encontrado")
