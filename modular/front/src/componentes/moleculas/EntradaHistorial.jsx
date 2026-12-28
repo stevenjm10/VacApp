@@ -3,7 +3,7 @@ import { CATEGORIAS, diaMesYAnio } from '../../historial.js'
 import { useImagen } from '../../imagen.js'
 import './EntradaHistorial.css'
 
-export default function EntradaHistorial({ entrada }) {
+export default function EntradaHistorial({ entrada, alCorregir }) {
   const [conFotos, setConFotos] = useState(false) // se piden al tocar: en el campo los datos cuestan
   const { fotos, detalle } = entrada
   return (
@@ -20,6 +20,9 @@ export default function EntradaHistorial({ entrada }) {
         </button>
       )}
       {conFotos && fotos.map((id, n) => <Foto key={id} id={id} texto={`Foto ${n + 1} de ${entrada.titulo}`} />)}
+      {entrada.registro && (
+        <button type="button" className="entrada-fotos" aria-label={`Corregir ${entrada.titulo}`} onClick={() => alCorregir(entrada)}>Corregir</button>
+      )}
     </li>
   )
 }
