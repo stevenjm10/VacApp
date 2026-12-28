@@ -1,0 +1,76 @@
+.cabecera {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 76px;
+  padding: 0 16px;
+}
+
+.cabecera h1 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+
+.cabecera .volver {
+  flex: none;
+  justify-content: center;
+  width: 48px;
+}
+
+.cabecera .volver span,
+.cabecera p,
+.cabecera-fecha {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .cabecera {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 24px;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .cabecera h1 {
+    grid-column: 1;
+    font-weight: 900;
+    font-size: 34px;
+    line-height: 40px;
+    letter-spacing: 0;
+  }
+
+  .cabecera .volver {
+    justify-self: start;
+    width: auto;
+    font-size: 18px;
+  }
+
+  .cabecera .volver span,
+  .cabecera p,
+  .cabecera-fecha {
+    display: block;
+  }
+
+  .cabecera p {
+    grid-column: 1;
+    margin: 0;
+    color: var(--pizarra);
+    font-weight: 500;
+    font-size: 18px;
+    line-height: 24px;
+  }
+
+  .cabecera-fecha {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    color: var(--pizarra);
+    font-weight: 700;
+    font-size: 18px;
+    line-height: 26px;
+  }
+}

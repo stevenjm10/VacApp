@@ -28,7 +28,7 @@ Saber qué toca hacer.
 |---|---|
 | `GET /recordatorios` | Pendientes y últimos 10 completados |
 | `PATCH /recordatorios` | Completa o deshace; el `id` va en el cuerpo |
-| Sección Recordatorios | Cuatro grupos, con botones Completar y Deshacer |
+| `Recordatorios.jsx` | Cuatro grupos. Al abrir uno se ve su detalle, con «Marcar como completada» y «Deshacer» |
 
 ## Cómo está hecho
 

@@ -1,4 +1,4 @@
-"""Cuentas de fechas de los recordatorios. Las hace el servidor, no la IA."""
+"""Cuentas de fechas de lo dictado. Las hace el servidor, no la IA."""
 from calendar import monthrange
 from datetime import date, timedelta
 
@@ -27,3 +27,30 @@ def vencimiento(dicho: dict, hoy: date) -> date | None:
     except (ValueError, OverflowError):
         return None
     return None
+
+
+def ocurrio(dicho: dict, hoy: date) -> date | None:
+    """Día en que pasó algo. None si fue antes y no se dijo cuándo: la persona lo elige."""
+    if dicho.get("cuando") != "antes":
+        return hoy
+    try:
+        if dicho.get("fecha"):
+            dia = date.fromisoformat(dicho["fecha"])
+        elif dicho.get("dia_semana"):
+            # "el lunes" ya pasado es el último lunes, nunca hoy
+            dia = hoy - timedelta(days=(hoy.weekday() - DIAS.index(dicho["dia_semana"]) - 1) % 7 + 1)
+        elif dicho.get("hace_cantidad") and dicho.get("hace_unidad"):
+            dia = sumar(hoy, -dicho["hace_cantidad"], dicho["hace_unidad"])
+        else:
+            return None
+    except (ValueError, OverflowError):
+        return None
+    return dia if dia <= hoy else None
+
+
+def ultimo_dia(inicio: date, cantidad: int, unidad: str) -> date | None:
+    """«Por 5 días» desde el lunes termina el viernes: el primer día cuenta."""
+    try:
+        return max(inicio, sumar(inicio, cantidad, unidad) - timedelta(days=1))
+    except (ValueError, OverflowError):
+        return None

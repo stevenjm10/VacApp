@@ -21,9 +21,9 @@ Dejar constancia de cómo está el animal cada día, con texto, fecha, quién lo
 | 1 | Guarda texto, fecha, quién lo registró y al menos una foto | `POST /bitacoras` guarda `nota`, `fecha`, `usuario_id` y `novedad_archivos`; devuelve `registrada_por`; `test_bitacora_vac16.py` | Cumple |
 | 2 | Si no hay foto, pide el motivo y deja la foto pendiente | `motivo_sin_foto`, `foto_pendiente: true`; la pantalla no deja confirmar sin foto ni motivo y pide escribirlo | Cumple |
 | 3 | API responde 400 si faltan foto y motivo, o si se envían ambos | `test_bitacora_vac16.py` y `test_api.py` | Cumple |
-| 4 | Registro manual y por dictado de voz | `dictado_id` validado (mismo animal y finca); `origen = DICTADO_VOZ` cuando hay dictado, `MANUAL` si no; `BorradorDictado.test.jsx` | Cumple |
+| 4 | Registro manual y por dictado de voz | `dictado_id` validado (mismo animal y finca); `origen = DICTADO_VOZ` cuando hay dictado, `MANUAL` si no; `Dictar.test.jsx` | Cumple |
 | 5 | Peso real y alimentación opcionales | `peso_real_kg > 0`, `alimentacion` en `novedades`; `test_guarda_peso_y_alimentacion` | Cumple |
-| 6 | Botón para tomar o elegir foto y subirla a `/api/archivos` | `Borrador.jsx` (`image/jpeg,image/png,image/webp`), `Regrabar.test.jsx` | Cumple en CI; falta prueba en teléfono |
+| 6 | Botón para tomar o elegir foto y subirla a `/api/archivos` | `Propuesta.jsx` (`image/jpeg,image/png,image/webp`), `Dictar.test.jsx` | Cumple en CI; falta prueba en teléfono |
 
 ## Qué ve el resto del sistema
 
@@ -31,14 +31,14 @@ Dejar constancia de cómo está el animal cada día, con texto, fecha, quién lo
 |---|---|
 | `POST /bitacoras` | `nota`, `fecha`, `animal_id`, `dictado_id`, `fotos`, `motivo_sin_foto`, `peso_real_kg`, `alimentacion`; devuelve `registrada_por`, `foto_pendiente` y `origen` |
 | `GET /bitacoras`, `/reportes` | Incluyen `registrada_por`, `fotos`, `motivo_sin_foto` y `foto_pendiente` |
-| `Borrador.jsx` | Botón de foto (cámara o galería), motivo por defecto y enlace al dictado |
+| `Propuesta.jsx` | Botón de foto (cámara o galería), motivo si no hay foto y enlace al dictado |
 
 ## Cómo está hecho
 
 - `bitacoras_service.py` aplica RN-05 antes de insertar, deduplica fotos y guarda `motivo_sin_foto` en `novedades`; `peso_real_kg` se limita a `<= 99999` y actualiza `animales.ultimo_peso_real_kg` con el pesaje más reciente.
 - `exigir_archivos` comprueba que cada foto exista, sea `FOTO` y pertenezca a la finca (404 si no).
 - Idempotencia con `clave_idempotencia`; reintentar no duplica la bitácora ni sus fotos.
-- `Dictado.jsx` congela `referencia_audio` y `texto` en cada propuesta y limpia el audio anterior al grabar de nuevo.
+- `Dictar.jsx` congela `referencia_audio` y `texto` en cada propuesta y reemplaza el audio anterior al terminar una grabación nueva.
 
 ## Pendiente
 

@@ -1,0 +1,106 @@
+.propuesta {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--arena);
+  border-radius: 20px;
+  background: var(--blanco);
+}
+
+.propuesta h2 {
+  overflow-wrap: anywhere;
+  font-weight: 800;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.propuesta p {
+  overflow-wrap: anywhere;
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.propuesta-animal {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--arena);
+}
+
+.propuesta-animal .etiqueta {
+  flex: none;
+  padding: 0 12px;
+}
+
+.propuesta-campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* En media tarjeta de un teléfono la fecha no cabe con el margen normal */
+.propuesta-campos [type='date'] {
+  min-width: 0;
+  padding-inline: 8px;
+  font-size: 16px;
+}
+
+.propuesta-campos > :is(:first-child, :has(textarea)) {
+  grid-column: 1 / -1;
+}
+
+.propuesta .propuesta-fecha,
+.propuesta .propuesta-aviso {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 700;
+}
+
+.propuesta .propuesta-aviso {
+  color: var(--ocre-oscuro);
+}
+
+.propuesta .propuesta-error {
+  color: var(--rojo);
+  font-weight: 700;
+}
+
+.propuesta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  justify-content: space-between;
+}
+
+.propuesta-acciones .boton-texto {
+  padding: 0;
+}
+
+.propuesta-foto {
+  position: relative;
+}
+
+.propuesta-foto:has(:focus-visible) {
+  outline: 3px solid var(--arcilla);
+  outline-offset: 2px;
+}
+
+.propuesta-linea {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
+  font-weight: 700;
+}
+
+.propuesta-linea .boton-texto {
+  margin-left: auto;
+}

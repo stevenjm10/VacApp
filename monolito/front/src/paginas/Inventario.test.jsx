@@ -143,6 +143,6 @@ test('si fallan los recordatorios el inventario se ve igual', async () => {
 test('sin sesión primero pide entrar', () => {
   localStorage.clear()
   render(<App />)
-  expect(screen.getByText('Entrar')).toBeTruthy()
+  expect(screen.getByText('Ingresar')).toBeTruthy()
   expect(fetch).not.toHaveBeenCalledWith('/api/animales', expect.anything())
 })

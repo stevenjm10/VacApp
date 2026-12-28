@@ -1,3 +1,5 @@
+import { mayuscula } from './especies.js'
+
 // Une los datos de la ficha en una sola línea de tiempo, de lo más reciente al nacimiento
 export const CATEGORIAS = {
   vacuna: ['Vacuna', 'Vacunas'],
@@ -7,7 +9,7 @@ export const CATEGORIAS = {
   nacimiento: ['Nacimiento', 'Nacimiento'],
 }
 
-const UNIDADES = { dias: 'días' } // las demás se escriben igual
+const UNIDADES = { horas: 'hora', dias: 'día', semanas: 'semana', meses: 'mes' }
 const local = (dia) => new Date(`${dia}T12:00`)
 
 // Una fecha escrita por la persona llega como medianoche UTC: en Ecuador sería el día anterior
@@ -19,8 +21,18 @@ export function diaDe(fecha) {
 export const diaYMes = (dia) => new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(local(dia)).replace('.', '')
 export const diaMesYAnio = (dia) => `${diaYMes(dia)} · ${dia.slice(0, 4)}`
 
+const conDiaDeSemana = (dia, weekday, month) => local(dia).toLocaleDateString('es', { weekday, day: 'numeric', month }).replace(',', '')
+export const fechaLarga = (dia) => mayuscula(conDiaDeSemana(dia, 'long', 'long')) // Sábado 12 de diciembre
+export const fechaMedia = (dia) => mayuscula(conDiaDeSemana(dia, 'long', 'short')) // Sábado 12 dic
+export const fechaCorta = (dia) => conDiaDeSemana(dia, 'short', 'short') // sáb 12 dic
+
 const kilos = (peso) => `${peso.toLocaleString('es')} kg`
-const contar = (numero, uno, varios) => `${numero} ${numero === 1 ? uno : varios}`
+export const contar = (numero, uno, varios) => `${numero} ${numero === 1 ? uno : varios}`
+
+// cada semana, cada 15 días
+export function cadaCuanto(cantidad, unidad) {
+  return cantidad === 1 ? `cada ${UNIDADES[unidad]}` : `cada ${cantidad} ${unidad === 'dias' ? 'días' : unidad}`
+}
 
 export function edad(nacimiento, hoy) {
   const [a, m, d] = nacimiento.split('-').map(Number)
@@ -40,7 +52,7 @@ export function cuandoVence(vence, hoy) {
 }
 
 function deTratamiento(t) {
-  const frecuencia = t.frecuencia_cantidad && `cada ${t.frecuencia_cantidad} ${UNIDADES[t.frecuencia_unidad] ?? t.frecuencia_unidad}`
+  const frecuencia = t.frecuencia_cantidad && cadaCuanto(t.frecuencia_cantidad, t.frecuencia_unidad)
   return {
     id: t.id,
     fotos: t.fotos ?? [],

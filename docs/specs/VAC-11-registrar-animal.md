@@ -31,7 +31,7 @@ Tener la ficha de cada animal desde su nacimiento, con un arete que no se repite
 | `POST /animales` | Registra animal con arete o lote con cantidad; devuelve `id`, `qr` y `registrado_por` (`usuario_id`) |
 | `GET /animales` | Inventario de la finca, con filtro opcional por `especie` |
 | `GET /animales/{animal_id}/qr` | Imagen PNG del QR para imprimir (VAC-12) |
-| `RegistroAnimal.jsx` | Formulario con casilla «Es un lote sin aretes» y fecha máxima de hoy |
+| `RegistroAnimal.jsx` | Formulario de animal o de lote, con fecha máxima de hoy. Si el arete ya existe, abre la ficha de ese animal |
 
 ## Cómo está hecho
 
