@@ -13,6 +13,11 @@ app = FastAPI(
     exception_handlers={HTTPException: error_http, RequestValidationError: error_de_validacion},
 )
 
+# Aquí se conectan los módulos, para que animales no importe voz_recordatorios
+animales.registrar_verificadores_dictado(
+    voz_recordatorios.existe_dictado_en_finca, voz_recordatorios.existe_dictado_de_animal
+)
+
 for router in (
     usuarios_service.router, animales.router, archivos_service.router, voz_recordatorios.dictados_router,
     animales.tratamientos_router, animales.bitacoras_router, voz_recordatorios.recordatorios_router,
