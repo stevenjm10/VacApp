@@ -12,6 +12,7 @@ import Cargando from './componentes/moleculas/Cargando.jsx'
 import Estado from './componentes/moleculas/Estado.jsx'
 import FilaRecordatorio from './componentes/moleculas/FilaRecordatorio.jsx'
 import Panel from './componentes/moleculas/Panel.jsx'
+import Aplicado, { seAplica } from './componentes/organismos/Aplicado.jsx'
 import './Recordatorios.css'
 
 const VACIOS = { Vencidos: 'No tienes recordatorios vencidos.', Hoy: 'No quedan recordatorios para hoy.', Próximos: 'No tienes próximos recordatorios.' }
@@ -92,6 +93,7 @@ export default function Recordatorios({ lista, error, cargar }) {
 function Detalle({ recordatorio, animal = {}, alCerrar, cargar }) {
   const [enviando, setEnviando] = useState(false)
   const [fallo, setFallo] = useState('')
+  const [aplicado, setAplicado] = useState('') // '', 'llenando' o 'guardado'
   const { completado, descripcion, vence, repetir_cantidad, repetir_unidad } = recordatorio
   const deQuien = animal.nombre ?? animal.lote ?? recordatorio.animal
 
@@ -115,6 +117,7 @@ function Detalle({ recordatorio, animal = {}, alCerrar, cargar }) {
           <span className="estado-circulo"><Icono nombre="confirmar" tamano={40} /></span>
           <h2>Recordatorio completado</h2>
           <p>«{descripcion}» quedó como hecho.</p>
+          {aplicado === 'guardado' && <p>Lo aplicado ya está en la ficha de {deQuien}.</p>}
         </div>
       ) : (
         <>
@@ -126,8 +129,13 @@ function Detalle({ recordatorio, animal = {}, alCerrar, cargar }) {
         </>
       )}
       {fallo && <Aviso titulo="No se guardó el cambio">{fallo}</Aviso>}
-      {completado ? (
+      {completado && aplicado === 'llenando' ? (
+        <Aplicado recordatorio={recordatorio} alCerrar={() => setAplicado('')} alGuardar={() => setAplicado('guardado')} />
+      ) : completado ? (
         <>
+          {seAplica(recordatorio) && !aplicado && (
+            <button type="button" className="boton boton-grande" onClick={() => setAplicado('llenando')}><Icono nombre="agregar" /> Registrar lo aplicado</button>
+          )}
           <button type="button" className="boton boton-grande boton-borde" onClick={alCerrar}>Volver a recordatorios</button>
           <button type="button" className="boton-texto" disabled={enviando} onClick={() => marcar(false)}>Deshacer</button>
         </>
