@@ -6,6 +6,7 @@ import './Navegacion.css'
 const DESTINOS = [
   ['/', 'Inicio', 'inicio'],
   ['/animales', 'Animales', 'animales'],
+  ['/bitacora', 'Bitácora', 'bitacora'],
   ['/recordatorios', 'Recordatorios', 'recordatorios'],
 ]
 
