@@ -88,7 +88,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: monolito
+        working-directory: modular
     steps:
       - uses: actions/checkout@v7
       - run: docker compose up -d --build --wait
@@ -100,14 +100,14 @@ jobs:
       - name: Trivy, imagen de la API
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: vacapp-monolito-back
+          image-ref: vacapp-modular-back
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: '1'
       - name: Trivy, imagen de la web
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: vacapp-monolito-front
+          image-ref: vacapp-modular-front
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: '1'
@@ -115,7 +115,7 @@ jobs:
       - name: La imagen que se publica sirve la web y la API
         run: |
           docker build -t vacapp-publicada .
-          docker run -d --name publicada --network vacapp-monolito_default -p 8080:8000 \
+          docker run -d --name publicada --network vacapp-modular_default -p 8080:8000 \
             -e DATABASE_URL=postgresql://vacapp@db:5432/vacapp -e PGPASSWORD=vacapp \
             -e JWT_SECRET=solo-para-las-pruebas-del-ci-no-usar-en-aws vacapp-publicada
           docker exec publicada python -m app.database.preparar

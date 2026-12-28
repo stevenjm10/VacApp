@@ -19,7 +19,7 @@ Mostrar VacApp, sus usuarios y los servicios externos, para explicar la arquitec
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
 | 1 | Contexto, contenedores y componentes del monolito | Los tres diagramas de [arquitectura.md](../arquitectura.md) | Cumple |
-| 2 | Muestra los servicios de voz, visión y notificaciones | Comparación con el código de `modular/dev`, 24/12/2026 | Cumple |
+| 2 | Muestra los servicios de voz, visión y notificaciones | Comparación con el código de `monolito/dev`, 24/12/2026 | Cumple |
 
 ## Cómo está hecho
 

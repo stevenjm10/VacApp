@@ -39,7 +39,7 @@ Acordar los nombres de las clases y las llamadas antes de programar, para que el
 
 ## Pendiente
 
-- Revisión de Steven en el PR de `modular/dev` a `modular/qa` (#41).
+- Revisión de Steven en el PR de `monolito/dev` a `monolito/qa` (#41).
 
 ## Fuera de esta tarea
 

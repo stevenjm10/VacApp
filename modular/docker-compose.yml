@@ -1,4 +1,4 @@
-name: vacapp-monolito
+name: vacapp-modular
 
 services:
   db:

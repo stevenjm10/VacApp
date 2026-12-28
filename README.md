@@ -33,7 +33,7 @@ Necesitas [Git](https://git-scm.com/) y [Docker Desktop](https://www.docker.com/
 git clone https://github.com/stevenjm10/VacApp.git
 cd VacApp
 git switch modular/dev
-cd monolito
+cd modular
 docker compose up --build
 ```
 
@@ -80,7 +80,7 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 
 | Arquitectura | Desarrollo | Pruebas | Producción |
 |---|---|---|---|
-| Monolito | `modular/dev` | `modular/qa` | `modular/main` |
+| Monolito | `monolito/dev` | `monolito/qa` | `monolito/main` |
 | Monolito modular | `modular/dev` | `modular/qa` | `modular/main` |
 | Hexagonal | `hexagonal/dev` | `hexagonal/qa` | `hexagonal/main` |
 | Microservicios | `microservicios/dev` | `microservicios/qa` | `microservicios/main` |
