@@ -162,6 +162,7 @@
           "animales"
         ],
         "summary": "Registrar Animal",
+        "description": "Registra un animal o un lote. El peso queda como el primer pesaje de su bitácora (VAC-83).",
         "operationId": "registrar_animal",
         "security": [
           {
@@ -173,7 +174,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Animal"
+                "$ref": "#/components/schemas/NuevoAnimal"
               }
             }
           }
@@ -1830,111 +1831,6 @@
           "password"
         ],
         "title": "Acceso"
-      },
-      "Animal": {
-        "properties": {
-          "nombre": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Nombre",
-            "description": "Nombre del animal"
-          },
-          "especie": {
-            "type": "string",
-            "enum": [
-              "bovino",
-              "porcino",
-              "ovino",
-              "avicola"
-            ],
-            "title": "Especie"
-          },
-          "arete": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Arete",
-            "description": "Único en la finca; en un lote va vacío"
-          },
-          "lote": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lote",
-            "description": "Nombre del lote, si no hay arete"
-          },
-          "cantidad": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 1000000.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cantidad",
-            "description": "Cuántos animales tiene el lote"
-          },
-          "raza": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Raza"
-          },
-          "sexo": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sexo",
-            "description": "macho o hembra"
-          },
-          "nacimiento": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Nacimiento",
-            "description": "Fecha de nacimiento"
-          }
-        },
-        "type": "object",
-        "required": [
-          "especie"
-        ],
-        "title": "Animal"
       },
       "AnimalDeFicha": {
         "properties": {
@@ -3713,6 +3609,125 @@
           "alimentacion"
         ],
         "title": "NovedadPropuesta"
+      },
+      "NuevoAnimal": {
+        "properties": {
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre",
+            "description": "Nombre del animal"
+          },
+          "especie": {
+            "type": "string",
+            "enum": [
+              "bovino",
+              "porcino",
+              "ovino",
+              "avicola"
+            ],
+            "title": "Especie"
+          },
+          "arete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arete",
+            "description": "Único en la finca; en un lote va vacío"
+          },
+          "lote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote",
+            "description": "Nombre del lote, si no hay arete"
+          },
+          "cantidad": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidad",
+            "description": "Cuántos animales tiene el lote"
+          },
+          "raza": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raza"
+          },
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo",
+            "description": "macho o hembra"
+          },
+          "nacimiento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nacimiento",
+            "description": "Fecha de nacimiento"
+          },
+          "peso_real_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 99999.0,
+                "minimum": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peso Real Kg",
+            "description": "Peso al registrarlo, en kilogramos; un lote no lo lleva"
+          }
+        },
+        "type": "object",
+        "required": [
+          "especie"
+        ],
+        "title": "NuevoAnimal"
       },
       "Persona": {
         "properties": {

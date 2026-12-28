@@ -31,6 +31,10 @@ class Animal(BaseModel):
     nacimiento: date | None = Field(None, description="Fecha de nacimiento")
 
 
+class NuevoAnimal(Animal):
+    peso_real_kg: float | None = Field(None, ge=0.01, le=99999, description="Peso al registrarlo, en kilogramos; un lote no lo lleva")
+
+
 class CorreccionAnimal(Animal):
     """Solo se cambia lo que se envía; vacío borra el dato."""
     especie: Especie = Field(None)  # se puede omitir, pero no dejar vacía
@@ -57,8 +61,11 @@ def _validar(a: Animal):
 
 
 @router.post("", responses=errores(400, 401, 409, 422))
-def registrar_animal(a: Animal, sesion: Sesion) -> AnimalRegistrado:
+def registrar_animal(a: NuevoAnimal, sesion: Sesion) -> AnimalRegistrado:
+    """Registra un animal o un lote. El peso queda como el primer pesaje de su bitácora (VAC-83)."""
     _validar(a)
+    if a.lote and a.peso_real_kg:
+        raise HTTPException(400, "Un lote no lleva peso: son varios animales")
 
     with get_conn() as conn, conn.cursor() as cur:
         # Validar que no exista otro animal con el mismo arete en la finca
@@ -71,14 +78,22 @@ def registrar_animal(a: Animal, sesion: Sesion) -> AnimalRegistrado:
                 raise HTTPException(409, f"Ya existe un animal con arete '{a.arete}' en la finca.")
         try:
             cur.execute(
-                """INSERT INTO animales (finca_id, usuario_id, qr, nombre, especie, arete, lote, cantidad, raza, sexo, nacimiento)
-                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *""",
+                """INSERT INTO animales (finca_id, usuario_id, qr, nombre, especie, arete, lote, cantidad, raza, sexo, nacimiento,
+                                         ultimo_peso_real_kg)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING *""",
                 (sesion.finca_id, sesion.usuario_id, str(uuid4()), a.nombre, a.especie, a.arete or None, a.lote or None,
-                 a.cantidad, a.raza, a.sexo, a.nacimiento),
+                 a.cantidad, a.raza, a.sexo, a.nacimiento, a.peso_real_kg),
             )
         except UniqueViolation as error:  # dos registros del mismo arete a la vez
             raise HTTPException(409, "Ya existe un animal con ese arete.") from error
-        return cur.fetchone()
+        animal = cur.fetchone()
+        if a.peso_real_kg:
+            cur.execute(
+                """INSERT INTO novedades (usuario_id, animal_id, clave_idempotencia, nota, peso_real_kg)
+                   VALUES (%s, %s, %s, 'Peso al registrar', %s)""",
+                (sesion.usuario_id, animal["id"], str(uuid4()), a.peso_real_kg),
+            )
+        return animal
 
 
 @router.patch("/{animal_id}", responses=errores(400, 401, 404, 409, 422))

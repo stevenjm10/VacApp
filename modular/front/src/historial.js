@@ -56,6 +56,8 @@ function deTratamiento(t) {
   const frecuencia = t.frecuencia_cantidad && cadaCuanto(t.frecuencia_cantidad, t.frecuencia_unidad)
   return {
     id: t.id,
+    ruta: 'tratamientos', // donde se corrige
+    registro: t,
     fotos: t.fotos ?? [],
     dia: t.fecha_inicio,
     registrado: t.fecha,
@@ -74,6 +76,8 @@ function deTarea(t) {
 function deNovedad(n) {
   return {
     id: n.id,
+    ruta: 'bitacoras',
+    registro: n,
     fotos: n.fotos ?? [],
     dia: diaDe(n.fecha),
     registrado: n.fecha,
