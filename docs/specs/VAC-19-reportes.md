@@ -7,7 +7,7 @@
 | Revisa | David Chalán |
 | Jira | [VAC-19](https://vacapp-uce.atlassian.net/browse/VAC-19) |
 | Requisitos | RF-05 |
-| Pull requests | Pendiente |
+| Pull requests | [69](https://github.com/stevenjm10/VacApp/pull/69) |
 | Página del expediente | [03 · Requisitos](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/753665) |
 
 ## Para qué
@@ -27,7 +27,7 @@ Revisar lo hecho en un período, de toda la finca o de un solo animal, y poder l
 | Pieza | Qué ofrece |
 |---|---|
 | `GET /reportes` | Agrega `tareas` y su total en `resumen`; lo anterior no cambia |
-| `voz_recordatorios.tareas_cumplidas` | Las tareas completadas de una finca en un período |
+| `voz_recordatorios.tareas_cumplidas` | Las tareas completadas de una finca en un período. `main.py` se la entrega a `animales`, que no importa este módulo |
 
 ## Cómo está hecho
 
