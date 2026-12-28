@@ -7,7 +7,7 @@
 | Revisa | David Chalán |
 | Jira | [VAC-52](https://vacapp-uce.atlassian.net/browse/VAC-52) |
 | Requisitos | RNF-01, RNF-03 |
-| Pull requests | [PR 8](https://github.com/stevenjm10/VacApp/pull/8), [PR 20](https://github.com/stevenjm10/VacApp/pull/20), [PR 22](https://github.com/stevenjm10/VacApp/pull/22), [PR 27](https://github.com/stevenjm10/VacApp/pull/27), [PR 49](https://github.com/stevenjm10/VacApp/pull/49) |
+| Pull requests | [PR 8](https://github.com/stevenjm10/VacApp/pull/8), [PR 20](https://github.com/stevenjm10/VacApp/pull/20), [PR 22](https://github.com/stevenjm10/VacApp/pull/22), [PR 27](https://github.com/stevenjm10/VacApp/pull/27), [PR 49](https://github.com/stevenjm10/VacApp/pull/49), [PR 59](https://github.com/stevenjm10/VacApp/pull/59) |
 | Página del expediente | [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616) |
 
 ## Para qué
