@@ -142,3 +142,10 @@
 .propuesta-linea .boton-texto {
   margin-left: auto;
 }
+
+.corregir-acciones,
+.aplicado-acciones {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
