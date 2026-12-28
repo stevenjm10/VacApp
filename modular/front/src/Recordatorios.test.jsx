@@ -71,3 +71,49 @@ test('avisa si falla y deja intentar otra vez', async () => {
   fireEvent.click(screen.getByText('Intentar otra vez'))
   expect(await screen.findByText('Vacunar 1')).toBeTruthy()
 })
+
+const completar = async (tipo) => {
+  lista = [{ ...uno('2', 'Lola', hoy()), tipo }]
+  window.history.replaceState(null, '', '/recordatorios?ver=2')
+  render(<Pantalla />)
+  fireEvent.click(await screen.findByText('Marcar como completada'))
+  await screen.findByText('Recordatorio completado')
+}
+const escribir = (etiqueta, value) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value } })
+
+test('al completar una vacuna registra lo aplicado sin duplicarlo', async () => {
+  await completar('VACUNA')
+  fireEvent.click(screen.getByText('Registrar lo aplicado'))
+  escribir('Producto', 'Rabia')
+  escribir('Dosis', '2 ml')
+  const bien = fetch.getMockImplementation()
+  fetch.mockImplementation(async (ruta, opciones) => (ruta === '/api/tratamientos' ? respuesta(JSON.parse(opciones.body)) : bien(ruta, opciones)))
+  fireEvent.click(screen.getByText('Guardar en la ficha'))
+  expect(await screen.findByText('Lo aplicado ya está en la ficha de Lola.')).toBeTruthy()
+  const [, { body }] = fetch.mock.calls.find(([ruta]) => ruta === '/api/tratamientos')
+  expect(JSON.parse(body)).toMatchObject({
+    animal_id: 'a2', clave_idempotencia: '2', tipo: 'vacuna', producto: 'Rabia', dosis: '2 ml', fecha_inicio: hoy(), motivo_sin_foto: 'Foto pendiente',
+  })
+  expect(screen.queryByText('Registrar lo aplicado')).toBeNull()
+})
+
+test('si ya estaba registrado avisa en vez de perder lo escrito', async () => {
+  await completar('DESPARASITANTE')
+  fireEvent.click(screen.getByText('Registrar lo aplicado'))
+  expect(screen.getByLabelText('Tipo').value).toBe('desparasitante')
+  escribir('Producto', 'Ivermectina')
+  escribir('Dosis', '5 ml')
+  fetch.mockImplementation(async () => respuesta({ producto: 'Albendazol', dosis: '3 ml' }))
+  fireEvent.click(screen.getByText('Guardar en la ficha'))
+  expect((await screen.findByRole('alert')).textContent).toContain('Ya se había registrado Albendazol, 3 ml')
+  expect(screen.getByLabelText('Producto').value).toBe('Ivermectina')
+})
+
+test('se completa sin registrar nada, y otro tipo de aviso no lo ofrece', async () => {
+  await completar('REFUERZO')
+  expect(screen.getByText('Registrar lo aplicado')).toBeTruthy()
+  expect(fetch.mock.calls.some(([ruta]) => ruta === '/api/tratamientos')).toBe(false)
+  cleanup()
+  await completar('OTRO')
+  expect(screen.queryByText('Registrar lo aplicado')).toBeNull()
+})
