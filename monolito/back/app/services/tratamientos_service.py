@@ -7,8 +7,9 @@ from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
 from app.errores import errores
-from app.services.animales_service import AnimalRegistrado, Especie
+from app.services.animales_service import AnimalRegistrado, Especie, Texto
 from app.services.archivos_service import exigir_archivos
+from app.services.cambios import corregir
 from app.services.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(prefix="/tratamientos", tags=["tratamientos"])
@@ -33,6 +34,19 @@ class Tratamiento(BaseModel):
     fotos: list[UUID] = Field([], max_length=10)  # los id que devuelve POST /archivos
     motivo_sin_foto: str | None = None  # si no hay foto del envase: por qué falta y queda pendiente (RN-05)
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
+
+
+class CorreccionTratamiento(BaseModel):
+    """Solo se cambia lo que se envía; vacío borra el dato, salvo tipo, producto, dosis y fecha de inicio."""
+    tipo: Tipo = Field(None)
+    producto: Texto = Field(None)
+    dosis: Texto = Field(None)
+    frecuencia_cantidad: int | None = Field(None, gt=0)
+    frecuencia_unidad: Unidad | None = None
+    fecha_inicio: date = Field(None)
+    fecha_fin: date | None = None
+    indicado_por: Texto | None = None
+    notas: Texto | None = None
 
 
 class TratamientoRegistrado(Tratamiento):
@@ -62,15 +76,19 @@ class Ficha(BaseModel):
     tratamientos: list[TratamientoRegistrado]
 
 
-@router.post("", responses=errores(400, 401, 404, 409, 422))
-def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistrado:
-    """Aplicación manual o por dictado, con foto del envase o motivo y foto pendiente (VAC-17)."""
+def _validar(t: Tratamiento):
     if not t.producto.strip() or not t.dosis.strip():
         raise HTTPException(400, "Escribe el producto y la dosis")
     if (t.frecuencia_cantidad is None) != (t.frecuencia_unidad is None):
         raise HTTPException(400, "La frecuencia necesita cantidad y unidad (ej. 8 horas)")
     if t.fecha_fin and t.fecha_fin < t.fecha_inicio:
         raise HTTPException(400, "La fecha de fin no puede ser anterior a la de inicio")
+
+
+@router.post("", responses=errores(400, 401, 404, 409, 422))
+def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistrado:
+    """Aplicación manual o por dictado, con foto del envase o motivo y foto pendiente (VAC-17)."""
+    _validar(t)
     fotos = list(dict.fromkeys(t.fotos))
     motivo = (t.motivo_sin_foto or "").strip() or None
     if fotos and motivo:
@@ -102,6 +120,24 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistra
             [(aplicacion["id"], foto) for foto in fotos],
         )
         return aplicacion | {"fotos": fotos, "foto_pendiente": not fotos}
+
+
+@router.patch("/{tratamiento_id}", responses=errores(400, 401, 404, 422))
+def corregir_tratamiento(tratamiento_id: UUID, c: CorreccionTratamiento, sesion: Sesion) -> TratamientoRegistrado:
+    """Corrige una aplicación ya guardada y conserva qué decía antes (VAC-69)."""
+    cambios = c.model_dump(exclude_unset=True)
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            f"""SELECT t.*, {FOTOS} FROM aplicaciones t JOIN animales a ON a.id = t.animal_id
+                WHERE t.id = %s AND a.finca_id = %s FOR UPDATE OF t""",
+            (tratamiento_id, sesion.finca_id),
+        )
+        actual = cur.fetchone()
+        if not actual:
+            raise HTTPException(404, "Aplicación no encontrada")
+        _validar(Tratamiento.model_construct(**(actual | cambios)))
+        fila = corregir(cur, "aplicaciones", actual, cambios, sesion)
+        return fila | {"foto_pendiente": bool(fila["motivo_sin_foto"]) and not fila["fotos"]}
 
 
 @router.get("/ficha/{animal_id}", responses=errores(401, 404, 422))

@@ -49,6 +49,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En revisión |
 | VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | En revisión |
 | VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
+| VAC-69 | [Editar animales y corregir registros](VAC-69-editar-animales-y-registros.md) | En curso |
 
 Las del sprint 1 se escribieron al final, a partir del código y de las pruebas hechas. Las demás tareas las
 documenta su responsable.
