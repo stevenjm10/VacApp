@@ -187,7 +187,7 @@ def leer_bitacoras(
 @router.get("/reportes", responses=errores(400, 401, 422))
 def reporte(sesion: Sesion, desde: date, hasta: date) -> Reporte:
     """Auditoría de un periodo: tratamientos aplicados, bitácoras escritas y tareas cumplidas (VAC-19)."""
-    from app.modulos.voz_recordatorios import tareas_cumplidas
+    from app.modulos.animales.dependencias import tareas_cumplidas
 
     if hasta < desde:
         raise HTTPException(400, "'hasta' no puede ser anterior a 'desde'")
