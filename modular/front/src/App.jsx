@@ -9,6 +9,7 @@ import Escanear from './paginas/Escanear.jsx'
 import Ficha from './paginas/Ficha.jsx'
 import Inventario from './paginas/Inventario.jsx'
 import Inicio from './paginas/Inicio.jsx'
+import Recuperar from './paginas/Recuperar.jsx'
 import { hoy } from './api.js'
 import { useRecordatorios } from './recordatorios.js'
 import { useRuta } from './rutas.jsx'
@@ -69,6 +70,7 @@ export default function App() {
   }, [salir])
 
   const conexion = <p role="status" className={estado === SIN_API ? 'sin-conexion' : 'solo-lector'}>{estado}</p>
+  if (ruta === '/recuperar') return <>{conexion}<Recuperar /></>
   if (!sesion) { // primero se entra; la dirección pedida se conserva
     return <>{conexion}<Acceso alEntrar={entrar} porQr={QR.test(ruta)} vencida={vencida} /></>
   }

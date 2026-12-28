@@ -3,7 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
 from app.errores import error_de_validacion, error_http
-from app.comun import archivos_service, usuarios_service
+from app.comun import archivos_service, recuperacion_service, usuarios_service
 from app.modulos import animales, voz_recordatorios
 
 app = FastAPI(
@@ -14,7 +14,7 @@ app = FastAPI(
 )
 
 for router in (
-    usuarios_service.router, animales.router, archivos_service.router, voz_recordatorios.dictados_router,
+    usuarios_service.router, recuperacion_service.router, animales.router, archivos_service.router, voz_recordatorios.dictados_router,
     animales.tratamientos_router, animales.bitacoras_router, voz_recordatorios.recordatorios_router,
     animales.router_qr,
 ):
