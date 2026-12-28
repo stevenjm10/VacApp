@@ -102,7 +102,7 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistra
         if t.dictado_id:
             from app.modulos.voz_recordatorios import existe_dictado_de_animal
 
-            if not existe_dictado_de_animal(t.dictado_id, t.animal_id):
+            if not existe_dictado_de_animal(cur, t.dictado_id, t.animal_id):
                 raise HTTPException(404, "Dictado no encontrado")
         cur.execute(
             """INSERT INTO aplicaciones (animal_id, usuario_id, clave_idempotencia, dictado_id, tipo, producto, dosis,

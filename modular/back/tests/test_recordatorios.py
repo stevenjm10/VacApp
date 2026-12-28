@@ -101,3 +101,15 @@ def test_otra_finca_no_ve_ni_cambia(api, cuenta):
     otra = cuenta()[0]
     assert lista(api, otra) == []
     assert completar(api, otra, ident).status_code == 404
+
+def test_cambiar_recordatorio_de_otra_finca_responde_igual_que_inexistente(api, cuenta):
+    cabeceras = cuenta()[0]
+    ident = crear(api, cabeceras, vaca(api, cabeceras)).json()["id"]
+    otra = cuenta()[0]
+
+    r_inexistente = completar(api, otra, str(uuid4()))
+    r_otra_finca = completar(api, otra, ident)
+
+    assert r_inexistente.status_code == 404
+    assert r_otra_finca.status_code == 404
+    assert r_otra_finca.json() == r_inexistente.json()

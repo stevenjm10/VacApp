@@ -89,7 +89,7 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 - **De `dev` a `qa`** se pasa con un pull request que revisa el Tech Lead.
 - **De `qa` a `main`** se pasa al final del sprint: QA prueba y aprueba, y DevOps integra y pone la etiqueta.
 - Para empezar la siguiente arquitectura, se lleva el `main` de la anterior a su `dev`
-  (por ejemplo, `modular/dev` → `modular/dev`).
+  (por ejemplo, `monolito/main` → `modular/dev`).
 - `main` y `develop`, sin prefijo, son las ramas del inicio y ya no reciben trabajo nuevo.
 
 ## Trabajar una tarea

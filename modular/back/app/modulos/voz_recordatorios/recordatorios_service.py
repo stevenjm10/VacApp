@@ -109,10 +109,9 @@ def cambiar_recordatorio(c: Cambio, sesion: Sesion) -> EnLista:
             (id_recordatorio,),
         )
         fila = cur.fetchone()
-        if not fila:
-            raise HTTPException(404, "Recordatorio no encontrado")
-        exigir_animal(cur, fila["animal_id"], sesion)
         animales_por_id = {a["id"]: a for a in listar_animales_finca(sesion.finca_id)}
+        if not fila or fila["animal_id"] not in animales_por_id:
+            raise HTTPException(404, "Recordatorio no encontrado")
         actual = _armar(fila, animales_por_id)
         cur.execute(
             "UPDATE recordatorios SET completado = CASE WHEN %s THEN COALESCE(completado, now()) END WHERE id = %s",
