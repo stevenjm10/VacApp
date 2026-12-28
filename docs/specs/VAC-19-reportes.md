@@ -7,7 +7,7 @@
 | Revisa | David Chalán |
 | Jira | [VAC-19](https://vacapp-uce.atlassian.net/browse/VAC-19) |
 | Requisitos | RF-05 |
-| Pull requests | Pendiente |
+| Pull requests | [69](https://github.com/stevenjm10/VacApp/pull/69) |
 | Página del expediente | [03 · Requisitos](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/753665) |
 
 ## Para qué
