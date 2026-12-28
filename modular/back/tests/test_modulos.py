@@ -29,3 +29,21 @@ def test_nadie_entra_en_las_tripas_de_otro_modulo():
             if trozos[3] not in publicos:
                 faltas.append(f"{archivo.relative_to(APP)} usa {nombre}")
     assert faltas == []
+
+
+def test_no_hay_dependencias_circulares_entre_modulos():
+    usa = {}
+    for archivo in (APP / "modulos").rglob("*.py"):
+        partes = archivo.relative_to(APP / "modulos").parts
+        if len(partes) < 2:
+            continue
+        for nombre in importados(archivo):
+            trozos = nombre.split(".")
+            if trozos[:2] == ["app", "modulos"] and len(trozos) > 2 and trozos[2] != partes[0]:
+                usa.setdefault(partes[0], set()).add(trozos[2])
+
+    def llega(origen, destino, vistos=()):
+        return any(s == destino or (s not in vistos and llega(s, destino, (*vistos, s)))
+                   for s in usa.get(origen, ()))
+
+    assert [m for m in usa if llega(m, m)] == []
