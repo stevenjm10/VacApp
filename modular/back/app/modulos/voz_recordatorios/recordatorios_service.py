@@ -5,10 +5,11 @@ from uuid import UUID, uuid4, uuid5
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
+from app.comun.usuarios_service import Sesion
 from app.database.db import get_conn
 from app.errores import errores
+from app.modulos.animales import exigir_animal, listar_animales_finca
 from app.modulos.voz_recordatorios.fechas import sumar
-from app.comun.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(prefix="/recordatorios", tags=["recordatorios"])
 
@@ -59,45 +60,59 @@ class Cambio(BaseModel):
 
 
 CAMPOS = """r.id, r.animal_id, r.tipo, r.descripcion, r.completado IS NOT NULL AS completado, r.repeticion,
-    (r.vence AT TIME ZONE 'UTC')::date AS vence,
-    concat_ws(' · ', a.nombre, a.arete, a.lote) AS animal
-    FROM recordatorios r JOIN animales a ON a.id = r.animal_id"""
+    (r.vence AT TIME ZONE 'UTC')::date AS vence
+    FROM recordatorios r"""
 
 
-def _armar(fila: dict) -> dict:
+def _etiqueta_animal(animal: dict | None) -> str:
+    if not animal:
+        return ""
+    partes = [str(animal[k]) for k in ("nombre", "arete", "lote") if animal.get(k)]
+    return " · ".join(partes)
+
+
+def _armar(fila: dict, animales_por_id: dict[UUID, dict]) -> dict:
     cantidad, unidad = fila["repeticion"].split() if fila["repeticion"] else (None, None)
-    return fila | {"repetir_cantidad": int(cantidad) if cantidad else None, "repetir_unidad": unidad}
+    return fila | {
+        "animal": _etiqueta_animal(animales_por_id.get(fila["animal_id"])),
+        "repetir_cantidad": int(cantidad) if cantidad else None,
+        "repetir_unidad": unidad,
+    }
 
 
 @router.get("", responses=errores(401))
 def listar_recordatorios(sesion: Sesion) -> list[EnLista]:
     """Los pendientes de la finca y los últimos 10 completados, por si hay que deshacer."""
+    animales = listar_animales_finca(sesion.finca_id)
+    animales_por_id = {a["id"]: a for a in animales}
+    animal_ids = list(animales_por_id.keys())
+    if not animal_ids:
+        return []
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            f"""(SELECT {CAMPOS} WHERE a.finca_id = %(finca)s AND r.completado IS NULL ORDER BY r.vence)
+            f"""(SELECT {CAMPOS} WHERE r.animal_id = ANY(%(animales)s) AND r.completado IS NULL ORDER BY r.vence)
                 UNION ALL
-                (SELECT {CAMPOS} WHERE a.finca_id = %(finca)s AND r.completado IS NOT NULL ORDER BY r.completado DESC LIMIT 10)""",
-            {"finca": sesion.finca_id},
+                (SELECT {CAMPOS} WHERE r.animal_id = ANY(%(animales)s) AND r.completado IS NOT NULL ORDER BY r.completado DESC LIMIT 10)""",
+            {"animales": animal_ids},
         )
-        return [_armar(f) for f in cur.fetchall()]
+        return [_armar(f, animales_por_id) for f in cur.fetchall()]
 
 
 @router.patch("", responses=errores(401, 404, 409, 422))
 def cambiar_recordatorio(c: Cambio, sesion: Sesion) -> EnLista:
     """Completa o deshace. Completar uno repetitivo crea el siguiente (RN-09)."""
     id_recordatorio = c.id
-    # El id del siguiente sale del anterior: repetir la petición no lo duplica
     siguiente = uuid5(id_recordatorio, "siguiente")
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            f"SELECT {CAMPOS} WHERE r.id = %s AND a.finca_id = %s FOR UPDATE OF r",
-            (id_recordatorio, sesion.finca_id),
+            f"SELECT {CAMPOS} WHERE r.id = %s FOR UPDATE OF r",
+            (id_recordatorio,),
         )
         fila = cur.fetchone()
-        if not fila:
+        animales_por_id = {a["id"]: a for a in listar_animales_finca(sesion.finca_id)}
+        if not fila or fila["animal_id"] not in animales_por_id:
             raise HTTPException(404, "Recordatorio no encontrado")
-        actual = _armar(fila)
-        # completado guarda cuándo se hizo; vacío es pendiente
+        actual = _armar(fila, animales_por_id)
         cur.execute(
             "UPDATE recordatorios SET completado = CASE WHEN %s THEN COALESCE(completado, now()) END WHERE id = %s",
             (c.completado, id_recordatorio),
@@ -108,8 +123,15 @@ def cambiar_recordatorio(c: Cambio, sesion: Sesion) -> EnLista:
                 """INSERT INTO recordatorios (id, animal_id, usuario_id, tipo, descripcion, vence, repeticion)
                    VALUES (%s, %s, %s, %s, %s, (%s::date + TIME '12:00') AT TIME ZONE 'UTC', %s)
                    ON CONFLICT (id) DO NOTHING""",
-                (siguiente, actual["animal_id"], sesion.usuario_id, actual["tipo"], actual["descripcion"], vence,
-                 actual["repeticion"]),
+                (
+                    siguiente,
+                    actual["animal_id"],
+                    sesion.usuario_id,
+                    actual["tipo"],
+                    actual["descripcion"],
+                    vence,
+                    actual["repeticion"],
+                ),
             )
         elif not c.completado and actual["completado"]:
             cur.execute("SELECT completado IS NOT NULL AS hecho FROM recordatorios WHERE id = %s", (siguiente,))

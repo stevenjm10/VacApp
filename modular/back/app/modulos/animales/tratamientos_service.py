@@ -10,7 +10,7 @@ from app.errores import errores
 from app.modulos.animales.animales_service import AnimalRegistrado, Especie, Texto
 from app.comun.archivos_service import exigir_archivos
 from app.comun.cambios import corregir
-from app.comun.usuarios_service import Sesion, exigir_animal
+from app.comun.usuarios_service import Sesion
 
 router = APIRouter(prefix="/tratamientos", tags=["tratamientos"])
 
@@ -96,11 +96,13 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistra
     if not fotos and not motivo:
         raise HTTPException(400, "Adjunta al menos una foto o escribe el motivo por el que falta")
     with get_conn() as conn, conn.cursor() as cur:
+        from app.modulos.animales import exigir_animal
         exigir_animal(cur, t.animal_id, sesion)
         exigir_archivos(cur, "FOTO", fotos, sesion)
         if t.dictado_id:
-            cur.execute("SELECT 1 FROM dictados WHERE id = %s AND animal_id = %s", (t.dictado_id, t.animal_id))
-            if not cur.fetchone():
+            from app.modulos.voz_recordatorios import existe_dictado_de_animal
+
+            if not existe_dictado_de_animal(cur, t.dictado_id, t.animal_id):
                 raise HTTPException(404, "Dictado no encontrado")
         cur.execute(
             """INSERT INTO aplicaciones (animal_id, usuario_id, clave_idempotencia, dictado_id, tipo, producto, dosis,
