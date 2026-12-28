@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En curso |
+| Estado | En revisión |
 | Responsable | Steven Morales |
 | Revisa | David Chalán |
 | Jira | [VAC-73](https://vacapp-uce.atlassian.net/browse/VAC-73) |
@@ -16,7 +16,7 @@ Saber, antes de programar, si los modelos públicos sirven para ver problemas de
 
 - **Peso (28/12/2026):** no se calcula con fotos. Falla demasiado y una foto no dice el tamaño del animal. El peso de balanza que se dicta o escribe se mantiene.
 - **Salud:** la foto busca problemas visibles, sin diagnosticar. Unas preguntas cortas (VAC-27) cubren lo que no se ve.
-- **Modelo (propuesta):** usar HerdHealthVision y EfficientNet-B3 juntos. Si los dos ven algo, «llama al veterinario»; si lo ve uno, «conviene revisar»; si ninguno, «sin señales visibles». Las respuestas de VAC-27 pueden subir el nivel, nunca bajarlo.
+- **Modelo (aprobado el 28/12/2026):** usar HerdHealthVision y EfficientNet-B3 juntos. Si los dos ven algo, «llama al veterinario»; si lo ve uno, «conviene revisar»; si ninguno, «sin señales visibles». Las respuestas de VAC-27 pueden subir el nivel, nunca bajarlo.
 - **Fotos:** el animal completo y, si algo llama la atención, esa zona de cerca.
 
 ## Criterios y comprobación
@@ -25,7 +25,7 @@ Saber, antes de programar, si los modelos públicos sirven para ver problemas de
 |---|---|---|---|
 | 1 | Se prueban al menos dos modelos de salud con fotos que no usaron para entrenar | Dos modelos con fotos publicadas después que ellos | Cumple |
 | 2 | Se anotan los problemas encontrados, las falsas alarmas, la memoria y el tiempo | Sección «Salud» | Cumple |
-| 3 | Se decide qué fotos se piden y con qué modelo seguimos, con su licencia | Sección «Decisión» | Por aprobar |
+| 3 | Se decide qué fotos se piden y con qué modelo seguimos, con su licencia | Sección «Decisión» | Cumple |
 
 ## Salud
 
@@ -40,7 +40,7 @@ Fotos: [1.683 tomadas en el campo](https://doi.org/10.17632/ggpwpscjvm.1) (CC BY
 
 Un modelo «ve algo» cuando da menos de 50 % a «sana».
 
-Con la propuesta, así quedaría cada foto de la muestra (100 enfermas y 100 sanas):
+Con esta regla, así quedaría cada foto de la muestra (100 enfermas y 100 sanas):
 
 | Resultado | Enfermas | Sanas |
 |---|---|---|
@@ -68,5 +68,5 @@ Además, VETRA ya conocía esas fotos: 37 de 48 muestras de su entrenamiento coi
 
 ## Pendiente
 
-- Aprobar la propuesta y comprobar la memoria: los dos usan cerca de 1,3 GB y cada servidor (t3.small) tiene 2 GB en total.
+- Comprobar la memoria antes de publicar (VAC-74): los dos usan cerca de 1,3 GB y cada servidor (t3.small) tiene 2 GB en total.
 - Quitar el cálculo del peso de los requisitos (RF-12 y RF-17), del alcance y de los diagramas.
