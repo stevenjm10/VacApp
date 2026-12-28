@@ -115,7 +115,7 @@ export default function Dictar({ animalId }) {
       nueva.pistas.forEach((pista) => pista.stop())
       grabadora.current = null
       audio.current = new Blob(trozos, { type: nueva.mimeType })
-      procesar()
+      void procesar() // avisa de sus propios errores
     }
     audio.current = null
     setReferencia(null) // cada grabación estrena audio
