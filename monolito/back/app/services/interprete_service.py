@@ -86,7 +86,7 @@ def extraer(texto: str, hoy: date) -> tuple[list[dict], list[dict]]:
     cuerpo = json.dumps({
         "model": MODELO,
         "temperature": 0,
-        "reasoning_effort": "low",
+        "reasoning_effort": "medium",  # con «low» pierde frases cortas y confunde los días
         "messages": [{"role": "system", "content": INSTRUCCIONES.format(hoy=f"{hoy.isoformat()} ({DIAS[hoy.weekday()]})")}, {"role": "user", "content": texto}],
         "response_format": {"type": "json_schema", "json_schema": {"name": "dictado", "strict": True, "schema": ESQUEMA}},
     }).encode()
