@@ -19,7 +19,7 @@ Que la API y la web trabajen con las mismas rutas y los mismos datos.
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
 | 1 | Dice qué recibe y qué devuelve cada ruta, y qué errores puede dar | [openapi.json](../api/openapi.json) | Cumple |
-| 2 | Todos los errores tienen el mismo formato | Pruebas en [test_contrato.py](../../monolito/back/tests/test_contrato.py) | Cumple |
+| 2 | Todos los errores tienen el mismo formato | Pruebas en [test_contrato.py](../../modular/back/tests/test_contrato.py) | Cumple |
 | 3 | El CI falla si la API cambia y el contrato no | La misma prueba compara el archivo con el código | Cumple |
 | 4 | El README explica cómo actualizarlo | Sección «Cambiar una ruta de la API» | Cumple |
 

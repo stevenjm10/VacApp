@@ -1,6 +1,6 @@
 # Secuencia: dictar una novedad (VAC-43)
 
-Flujo del dictado con los nombres reales del código de `monolito/dev`: `main.py`,
+Flujo del dictado con los nombres reales del código de `modular/dev`: `main.py`,
 `archivos_service`, `dictados_service`, `voz_service`, `interprete_service`,
 `groq_cliente`, `usuarios_service`, `bitacoras_service`, `tratamientos_service` y
 `database/db.py`. La app **primero transcribe** (`POST /dictados/transcribir`), después

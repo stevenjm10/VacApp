@@ -18,7 +18,7 @@ Conservar los archivos que respaldan cada registro: la foto de una novedad o el 
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | El archivo queda unido a su registro | Pruebas de la API en [test_archivos.py](../../monolito/back/tests/test_archivos.py) | Cumple |
+| 1 | El archivo queda unido a su registro | Pruebas de la API en [test_archivos.py](../../modular/back/tests/test_archivos.py) | Cumple |
 | 2 | Valida tipo y tamaño | Pruebas de la API | Cumple |
 | 3 | Los archivos siguen ahí al reiniciar los contenedores | Volumen `archivos` de Docker | Cumple |
 | 4 | Funciona con S3 | Guardar y recuperar una foto en QA, 23/12/2026 | Cumple |

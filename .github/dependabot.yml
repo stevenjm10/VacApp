@@ -2,17 +2,17 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /monolito/front
+    directory: /modular/front
     schedule: { interval: weekly }
     groups:
       npm: { update-types: [minor, patch] }
   - package-ecosystem: uv # entiende los requirements.txt que genera uv
-    directory: /monolito/back
+    directory: /modular/back
     schedule: { interval: weekly }
     groups:
       python: { update-types: [minor, patch] }
   - package-ecosystem: docker
-    directories: [/monolito, /monolito/back, /monolito/front]
+    directories: [/monolito, /modular/back, /modular/front]
     schedule: { interval: weekly }
     ignore: # cambiar de versión de Python o Node lo decide el equipo
       - dependency-name: '*'

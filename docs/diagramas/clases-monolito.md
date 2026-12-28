@@ -1,8 +1,8 @@
 # Diagramas de clases del monolito (VAC-43)
 
 Fuente editable. Los nombres de módulos, clases, funciones y campos son los del código del
-sprint 1 en `monolito/back/app`; los campos de las entidades salen de
-[`schema.sql`](../../monolito/back/app/database/schema.sql). Las fotos de visión y estimación
+sprint 1 en `modular/back/app`; los campos de las entidades salen de
+[`schema.sql`](../../modular/back/app/database/schema.sql). Las fotos de visión y estimación
 quedan para el sprint 2 (ver la sección 4).
 
 ## 1. Entidades del sprint 1

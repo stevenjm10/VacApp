@@ -1,6 +1,6 @@
 # Modelo de datos PostgreSQL (VAC-44)
 
-Fuente única: [`monolito/back/app/database/schema.sql`](../monolito/back/app/database/schema.sql).
+Fuente única: [`modular/back/app/database/schema.sql`](../modular/back/app/database/schema.sql).
 Este documento y el diagrama se actualizan cuando cambia `schema.sql`. Los identificadores son
 UUID generados con `gen_random_uuid()` (excepto los que crea el teléfono antes de sincronizar,
 como `clave_idempotencia`).

@@ -20,7 +20,7 @@ Registrar sin tener que escribir: la persona habla y ve el texto para corregirlo
 |---|---|---|---|
 | 1 | Graba desde la app y muestra el texto en español | Prueba local con Groq: «Hoy vacuné a la vaca Lola» | Cumple en computadora |
 | 2 | Se puede corregir el texto | A mano en la caja de texto y prueba automática | Cumple |
-| 3 | La clave de voz no está en el repositorio | La clave va en `monolito/.env`, que Git ignora | Cumple |
+| 3 | La clave de voz no está en el repositorio | La clave va en `modular/.env`, que Git ignora | Cumple |
 
 ## Qué ve el resto del sistema
 

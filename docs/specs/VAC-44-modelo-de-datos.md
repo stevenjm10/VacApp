@@ -18,7 +18,7 @@ Tener un solo modelo PostgreSQL con las tablas, claves y reglas del dominio, sin
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Fuente única `monolito/back/app/database/schema.sql` | `conftest.py` carga ese archivo en una base nueva en cada ejecución de pytest; 78 pruebas pasan en VAC-17 | Cumple |
+| 1 | Fuente única `modular/back/app/database/schema.sql` | `conftest.py` carga ese archivo en una base nueva en cada ejecución de pytest; 78 pruebas pasan en VAC-17 | Cumple |
 | 2 | `Dictado` unido a `Novedad` y `Aplicacion`, no a `Estimacion` | `novedades.dictado_id` y `aplicaciones.dictado_id`; `estimaciones.animal_id` sale de `Animal` | Cumple |
 | 3 | Relaciones de evidencia con tablas puente | `novedad_archivos`, `aplicacion_archivos` y `estimacion_archivos` (una o varias fotos, sin cuatro columnas fijas) | Cumple |
 | 4 | Arete único por finca y lote con cantidad | `uq_animales_finca_arete` y `animales.cantidad CHECK (cantidad > 0)` | Cumple |

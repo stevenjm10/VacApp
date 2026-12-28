@@ -21,7 +21,7 @@ Que todo el equipo levante la misma app y trabaje sin pisarse.
 | 1 | La app arranca con un solo comando de Docker Compose | El CI la levanta en cada pull request, en «Arranca con Docker» | Cumple |
 | 2 | Cada tarea usa su rama con la clave de Jira y un pull request hacia la `dev` de su arquitectura | El CI revisa la rama y el título | Cumple |
 | 3 | El README explica cómo empezar | Revisión | Cumple |
-| 4 | La versión del sprint queda marcada como `v1-monolito` | Etiqueta en Git | Pendiente: se pone al publicar en `monolito/main` |
+| 4 | La versión del sprint queda marcada como `v1-monolito` | Etiqueta en Git | Pendiente: se pone al publicar en `modular/main` |
 
 ## Qué ve el resto del sistema
 
@@ -32,13 +32,13 @@ Que todo el equipo levante la misma app y trabaje sin pisarse.
 
 ## Cómo está hecho
 
-- [docker-compose.yml](../../monolito/docker-compose.yml) levanta tres servicios: `db`, `back` y `front`. Cada uno espera a que el anterior responda.
+- [docker-compose.yml](../../modular/docker-compose.yml) levanta tres servicios: `db`, `back` y `front`. Cada uno espera a que el anterior responda.
 - Los cambios en `back/app` y `front/src` se ven sin reiniciar.
 - La base usa la hora de Ecuador.
 
 ## Pendiente
 
-- Poner la etiqueta `v1-monolito` cuando David apruebe el paso a `monolito/main`.
+- Poner la etiqueta `v1-monolito` cuando David apruebe el paso a `modular/main`.
 
 ## Fuera de esta tarea
 

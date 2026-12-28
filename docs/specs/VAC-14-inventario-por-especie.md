@@ -33,8 +33,8 @@ Falta probarlo en un teléfono real y con un inventario de cientos de animales.
 | `/animales` | El inventario. Los filtros van en la dirección: `?especie=ovino&buscar=luna`, `?ver=lotes` |
 | `/animales/registrar` | El formulario de VAC-11 |
 | `/recordatorios` | La lista de VAC-23 |
-| [estilos.css](../../monolito/front/src/estilos.css) | Colores, letra y botones del sistema de diseño, para las demás pantallas |
-| [rutas.jsx](../../monolito/front/src/rutas.jsx) | `useRuta`, `ir` y `Enlace` para cambiar de pantalla |
+| [estilos.css](../../modular/front/src/estilos.css) | Colores, letra y botones del sistema de diseño, para las demás pantallas |
+| [rutas.jsx](../../modular/front/src/rutas.jsx) | `useRuta`, `ir` y `Enlace` para cambiar de pantalla |
 
 No cambia la API: usa `GET /animales` y `GET /recordatorios`, que ya devuelven solo lo de la finca.
 

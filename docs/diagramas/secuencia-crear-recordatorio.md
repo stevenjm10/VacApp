@@ -1,7 +1,7 @@
 # Secuencia: crear y completar un recordatorio (VAC-43)
 
 El módulo `recordatorios_service.py` y las rutas `GET/POST/PATCH /recordatorios` ya existen en
-`monolito/dev` (VAC-22 y VAC-23). Los nombres del código son `crear_recordatorio`,
+`modular/dev` (VAC-22 y VAC-23). Los nombres del código son `crear_recordatorio`,
 `listar_recordatorios` y `cambiar_recordatorio`, con las dependencias `Sesion` y `exigir_animal`
 de `usuarios_service`, `get_conn` y `fechas.sumar`. La repetición se guarda en
 `repetir_cantidad` y `repetir_unidad` (campo `repeticion` de la tabla); no hay

@@ -29,7 +29,7 @@ Ver en una sola pantalla todo lo que se sabe de un animal o un lote, sin confund
 | Pieza | Qué ofrece |
 |---|---|
 | `/animales/{id}` | La ficha. Se abre desde el inventario o con su dirección |
-| [historial.js](../../monolito/front/src/historial.js) | Edad, próximo control e historial ya ordenado, sin depender de la pantalla |
+| [historial.js](../../modular/front/src/historial.js) | Edad, próximo control e historial ya ordenado, sin depender de la pantalla |
 
 De dónde sale cada dato. No cambia la API:
 

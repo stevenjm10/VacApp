@@ -28,7 +28,7 @@ Un lector independiente (jsQR) leyó la imagen y devolvió el mismo código.
 | Pieza | Qué ofrece |
 |---|---|
 | `GET /animales/{id}/qr` | La imagen PNG del código. 401 sin sesión, 404 si no existe o es de otra finca, 422 si el id no es válido |
-| `Qr` ([Qr.jsx](../../monolito/front/src/componentes/moleculas/Qr.jsx)) | El código con el arete y el nombre al lado, y los botones Descargar e Imprimir |
+| `Qr` ([Qr.jsx](../../modular/front/src/componentes/moleculas/Qr.jsx)) | El código con el arete y el nombre al lado, y los botones Descargar e Imprimir |
 
 El detalle de la ruta está en [openapi.json](../api/openapi.json).
 

@@ -7,9 +7,9 @@ Regla principal: nada llega a `main` sin revisar, y nadie prueba lo que program�
 
 | Paso | Revisa o aprueba | Integra | Sprint 1 |
 |---|---|---|---|
-| Tarea → `monolito/dev` | Nadie; basta el CI | Quien hizo la tarea | Cada quien |
-| `monolito/dev` → `monolito/qa` | Tech Lead | Tech Lead | Isis |
-| `monolito/qa` → `monolito/main` | QA prueba y aprueba | DevOps, y pone la etiqueta | Aprueba David, integra Steven |
+| Tarea → `modular/dev` | Nadie; basta el CI | Quien hizo la tarea | Cada quien |
+| `modular/dev` → `modular/qa` | Tech Lead | Tech Lead | Isis |
+| `modular/qa` → `modular/main` | QA prueba y aprueba | DevOps, y pone la etiqueta | Aprueba David, integra Steven |
 
 ## 2. Entrada a QA
 

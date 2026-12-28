@@ -32,7 +32,7 @@ Necesitas [Git](https://git-scm.com/) y [Docker Desktop](https://www.docker.com/
 ```
 git clone https://github.com/stevenjm10/VacApp.git
 cd VacApp
-git switch monolito/dev
+git switch modular/dev
 cd monolito
 docker compose up --build
 ```
@@ -62,7 +62,7 @@ el `finca_id` que ve cualquier persona de esa finca al entrar.
 ## Estructura
 
 ```
-monolito/
+modular/
 ├── back/                  → API en Python (FastAPI)
 │   └── app/
 │       ├── database/      → conexión y schema.sql con todas las tablas
@@ -80,7 +80,7 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 
 | Arquitectura | Desarrollo | Pruebas | Producción |
 |---|---|---|---|
-| Monolito | `monolito/dev` | `monolito/qa` | `monolito/main` |
+| Monolito | `modular/dev` | `modular/qa` | `modular/main` |
 | Monolito modular | `modular/dev` | `modular/qa` | `modular/main` |
 | Hexagonal | `hexagonal/dev` | `hexagonal/qa` | `hexagonal/main` |
 | Microservicios | `microservicios/dev` | `microservicios/qa` | `microservicios/main` |
@@ -89,7 +89,7 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 - **De `dev` a `qa`** se pasa con un pull request que revisa el Tech Lead.
 - **De `qa` a `main`** se pasa al final del sprint: QA prueba y aprueba, y DevOps integra y pone la etiqueta.
 - Para empezar la siguiente arquitectura, se lleva el `main` de la anterior a su `dev`
-  (por ejemplo, `monolito/main` → `modular/dev`).
+  (por ejemplo, `modular/main` → `modular/dev`).
 - `main` y `develop`, sin prefijo, son las ramas del inicio y ya no reciben trabajo nuevo.
 
 ## Trabajar una tarea
@@ -97,16 +97,16 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 1. En Jira, pasa la tarea a «En curso».
 2. Crea tu rama desde la `dev` del sprint:
    ```
-   git switch monolito/dev
+   git switch modular/dev
    git pull
    git switch -c feature/VAC-12-qr-arete
    ```
 3. Pon la clave en cada commit: `feat(VAC-12): generar el QR del arete`.
-4. Abre el pull request hacia `monolito/dev`, con la clave en el título.
+4. Abre el pull request hacia `modular/dev`, con la clave en el título.
 5. Espera a que el CI termine en verde e intégralo tú. Pasa la tarea a «En revisión».
 6. Escribe la ficha de la tarea en [`docs/specs`](docs/specs/README.md), en el mismo pull request, y deja la misma
    en Confluence. Actualiza también la página que indica la tarea.
-7. La tarea pasa a «Listo» cuando QA la prueba en `monolito/qa`.
+7. La tarea pasa a «Listo» cuando QA la prueba en `modular/qa`.
 
 ## Si el CI falla
 
@@ -116,10 +116,10 @@ y vuelve a subir: se revisa solo.
 | Comprobación | Qué revisa | Cómo repetirla en tu computadora |
 |---|---|---|
 | Clave de Jira y ramas | Rama `feature/VAC-12-tema`, la misma clave en el título, y el camino dev → qa → main | Cambia el título en GitHub o renombra la rama |
-| API | Pruebas de `back/tests` con un PostgreSQL real | Con la app encendida, en `monolito/back`: `pip install -r requirements-dev.txt` y `python -m pytest` |
-| Web | Pruebas `*.test.jsx` y compilación | En `monolito/front`: `npm ci`, `npm test` y `npm run build` |
+| API | Pruebas de `back/tests` con un PostgreSQL real | Con la app encendida, en `modular/back`: `pip install -r requirements-dev.txt` y `python -m pytest` |
+| Web | Pruebas `*.test.jsx` y compilación | En `modular/front`: `npm ci`, `npm test` y `npm run build` |
 | Arranca con Docker | La app levanta completa y la web llega a la API | En `monolito`: `docker compose up --build` |
-| Dependencias | `npm audit` se detiene si hay algo crítico; `pip-audit` solo avisa | En `monolito/front`: `npm audit` |
+| Dependencias | `npm audit` se detiene si hay algo crítico; `pip-audit` solo avisa | En `modular/front`: `npm audit` |
 | Trivy (dentro de «Arranca con Docker») | Fallos críticos con solución en las imágenes | Actualiza la imagen base o la dependencia que indique |
 | SonarCloud | Errores, seguridad y cobertura del código nuevo; por ahora solo informa | Se ve en el pull request |
 
@@ -150,7 +150,7 @@ AWS, en S3.
 ### Añadir o cambiar una dependencia de Python
 
 Se edita `requirements.in` (o `requirements-dev.in` si es solo para pruebas). Los `.txt` no se tocan a
-mano: guardan todas las versiones con su huella. Para generarlos, en `monolito/back`:
+mano: guardan todas las versiones con su huella. Para generarlos, en `modular/back`:
 
 ```
 pip install uv
