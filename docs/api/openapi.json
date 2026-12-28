@@ -304,6 +304,105 @@
         }
       }
     },
+    "/animales/{animal_id}": {
+      "patch": {
+        "tags": [
+          "animales"
+        ],
+        "summary": "Editar Animal",
+        "description": "Corrige los datos del animal y guarda qué decía antes. Su QR no cambia (VAC-69).",
+        "operationId": "editar_animal",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "animal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Animal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorreccionAnimal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnimalRegistrado"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/animales/{animal_id}/qr": {
       "get": {
         "tags": [
@@ -879,6 +978,95 @@
         ]
       }
     },
+    "/tratamientos/{tratamiento_id}": {
+      "patch": {
+        "tags": [
+          "tratamientos"
+        ],
+        "summary": "Corregir Tratamiento",
+        "description": "Corrige una aplicación ya guardada y conserva qué decía antes (VAC-69).",
+        "operationId": "corregir_tratamiento",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "tratamiento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tratamiento Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorreccionTratamiento"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TratamientoRegistrado"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/tratamientos/ficha/{animal_id}": {
       "get": {
         "tags": [
@@ -1142,6 +1330,95 @@
           },
           "401": {
             "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bitacoras/{novedad_id}": {
+      "patch": {
+        "tags": [
+          "bitacoras y reportes"
+        ],
+        "summary": "Corregir Bitacora",
+        "description": "Corrige una novedad ya guardada, conserva qué decía antes y pone al día el peso del animal (VAC-69).",
+        "operationId": "corregir_bitacora",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "novedad_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Novedad Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CorreccionNovedad"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Novedad"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
             "content": {
               "application/json": {
                 "schema": {
@@ -2360,6 +2637,243 @@
           "lote"
         ],
         "title": "Candidato"
+      },
+      "CorreccionAnimal": {
+        "properties": {
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre",
+            "description": "Nombre del animal"
+          },
+          "especie": {
+            "type": "string",
+            "enum": [
+              "bovino",
+              "porcino",
+              "ovino",
+              "avicola"
+            ],
+            "title": "Especie"
+          },
+          "arete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arete",
+            "description": "Único en la finca; en un lote va vacío"
+          },
+          "lote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote",
+            "description": "Nombre del lote, si no hay arete"
+          },
+          "cantidad": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidad",
+            "description": "Cuántos animales tiene el lote"
+          },
+          "raza": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raza"
+          },
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo",
+            "description": "macho o hembra"
+          },
+          "nacimiento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nacimiento",
+            "description": "Fecha de nacimiento"
+          }
+        },
+        "type": "object",
+        "title": "CorreccionAnimal",
+        "description": "Solo se cambia lo que se envía; vacío borra el dato."
+      },
+      "CorreccionNovedad": {
+        "properties": {
+          "nota": {
+            "type": "string",
+            "title": "Nota"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha"
+          },
+          "peso_real_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 99999.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peso Real Kg",
+            "description": "Peso real medido en kilogramos"
+          },
+          "alimentacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alimentacion"
+          }
+        },
+        "type": "object",
+        "title": "CorreccionNovedad",
+        "description": "Solo se cambia lo que se envía; vacío borra el peso o la alimentación."
+      },
+      "CorreccionTratamiento": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "vacuna",
+              "medicamento",
+              "desparasitante",
+              "vitamina"
+            ],
+            "title": "Tipo"
+          },
+          "producto": {
+            "type": "string",
+            "title": "Producto"
+          },
+          "dosis": {
+            "type": "string",
+            "title": "Dosis"
+          },
+          "frecuencia_cantidad": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Cantidad"
+          },
+          "frecuencia_unidad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "horas",
+                  "dias",
+                  "semanas",
+                  "meses"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Unidad"
+          },
+          "fecha_inicio": {
+            "type": "string",
+            "format": "date",
+            "title": "Fecha Inicio"
+          },
+          "fecha_fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Fin"
+          },
+          "indicado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indicado Por"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          }
+        },
+        "type": "object",
+        "title": "CorreccionTratamiento",
+        "description": "Solo se cambia lo que se envía; vacío borra el dato, salvo tipo, producto, dosis y fecha de inicio."
       },
       "CuentaNueva": {
         "properties": {
