@@ -1,0 +1,88 @@
+.analizar {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px 24px;
+}
+
+.analizar .cabecera {
+  padding: 0;
+}
+
+.analizar-animal,
+.analizar-paso {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--blanco);
+}
+
+.analizar-paso {
+  display: grid;
+  gap: 8px;
+}
+
+.analizar-paso h2,
+.analizar-paso p,
+.analizar-nota {
+  margin: 0;
+}
+
+.analizar-paso h2 {
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.analizar-paso h2 span,
+.analizar-paso p,
+.analizar-nota {
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.analizar-paso .boton {
+  margin-top: 4px;
+}
+
+.analizar-paso .boton:focus-within {
+  outline: 3px solid var(--ambar);
+  outline-offset: 2px;
+}
+
+.analizar-fotos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.analizar-fotos li {
+  display: grid;
+}
+
+.analizar-fotos img {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: var(--arena);
+  object-fit: cover;
+}
+
+.analizar .estado {
+  margin-top: 0;
+}
+
+@media (min-width: 1024px) {
+  .analizar {
+    padding: 24px 32px;
+  }
+
+  .analizar .estado {
+    padding: 40px 22px;
+  }
+}

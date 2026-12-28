@@ -313,6 +313,10 @@ export default function Dictar({ animalId }) {
     )
   }
 
+  // Las fotos del envase no se analizan: solo las que muestran al animal
+  const deAnimales = guardadas.filter((p) => !esRecordatorio(p) && !p.tipo && p.fotos.length)
+  const conFotos = [...new Set(deAnimales.map((p) => p.animal_id))]
+
   function resultado() {
     return (
       <Momento
@@ -326,6 +330,11 @@ export default function Dictar({ animalId }) {
           </Enlace>
         ))}
       >
+        {conFotos.map((id) => (
+          <Enlace key={id} a={`/animales/${id}/analizar?fotos=${deAnimales.filter((p) => p.animal_id === id).flatMap((p) => p.fotos)}`} className="boton boton-grande boton-borde">
+            <Icono nombre="analizar" /> Analizar las fotos{conFotos.length > 1 && ` de ${animales[id]?.nombre ?? animales[id]?.arete ?? 'este animal'}`}
+          </Enlace>
+        ))}
         <Enlace a="/" className="boton boton-grande">Volver a Inicio</Enlace>
         {guardadas.some(esRecordatorio) && <Enlace a="/recordatorios" className="boton-texto">Ver recordatorios</Enlace>}
       </Momento>

@@ -137,7 +137,8 @@
   font-weight: 500;
 }
 
-.ficha-dictar {
+.ficha-dictar,
+.ficha-analizar {
   min-height: 56px;
   font-size: 20px;
 }
@@ -258,7 +259,8 @@
     padding: 0;
   }
 
-  .ficha-dictar {
+  .ficha-dictar,
+  .ficha-analizar {
     order: -2;
   }
 

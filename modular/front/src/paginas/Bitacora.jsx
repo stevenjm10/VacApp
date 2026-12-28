@@ -13,7 +13,7 @@ import Estado from '../componentes/moleculas/Estado.jsx'
 import Panel from '../componentes/moleculas/Panel.jsx'
 import './Bitacora.css'
 
-const { nacimiento: _, ...TIPOS } = CATEGORIAS // los nacimientos no se anotan: salen de la ficha
+const { nacimiento: _, analisis: __, ...TIPOS } = CATEGORIAS // los nacimientos y los análisis solo salen en la ficha
 const SIN_ANIMAL = { nombre: 'Toda la finca' }
 
 function masDias(dia, dias) {

@@ -30,7 +30,7 @@ beforeEach(() => {
   detenidas = vi.fn()
   respuestas = {
     transcribir: { texto: 'un dictado' }, archivos: { id: 'audio1' }, interpretar: { novedades: [pesaje], recordatorios: [] },
-    dictados: { dictado: { id: 'd1' } }, ficha: { animal: mora, tratamientos: [] }, bitacoras: [], recordatorios: [], tratamientos: {},
+    dictados: { dictado: { id: 'd1' } }, ficha: { animal: mora, tratamientos: [] }, bitacoras: [], analisis: [], recordatorios: [], tratamientos: {},
   }
   micro.mockResolvedValue({ getTracks: () => [{ stop: detenidas }] })
   vi.stubGlobal('MediaRecorder', Grabadora)
@@ -287,4 +287,21 @@ test('agrega hasta 3 fotos por animal, sumando todas sus novedades, y se pueden 
   await screen.findByText('Todo quedó guardado')
   expect(enviado('/api/bitacoras')[0].fotos).toHaveLength(1)
   expect(enviado('/api/tratamientos')[0].fotos).toHaveLength(1)
+})
+
+test('al terminar ofrece analizar las fotos del animal, no las del envase', async () => {
+  respuestas.interpretar = { novedades: [pesaje, vacuna], recordatorios: [] }
+  await dictar('/dictar')
+  await screen.findByText('Guardar todo')
+  let numero = 0
+  Object.defineProperty(respuestas, 'archivos', { get: () => ({ id: `foto${(numero += 1)}` }) })
+  fireEvent.change(screen.getByLabelText('Foto del envase'), { target: { files: [foto('a.jpg')] } })
+  await screen.findByAltText('Foto 1')
+  fireEvent.change(screen.getByLabelText('Foto del animal'), { target: { files: [foto('b.jpg')] } })
+  await waitFor(() => expect(screen.getAllByAltText('Foto 1')).toHaveLength(2))
+  await waitFor(() => expect(guardarTodo().disabled).toBe(false))
+  fireEvent.click(guardarTodo())
+  const enlace = await screen.findByText(/Analizar las fotos/)
+  const suya = enviado('/api/bitacoras')[0].fotos
+  expect(enlace.getAttribute('href')).toBe(`/animales/a1/analizar?fotos=${suya}`)
 })
