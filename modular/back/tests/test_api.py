@@ -57,7 +57,7 @@ def test_del_dictado_a_la_ficha_y_al_reporte(api, subir, ana, vaca):
     assert [t["producto"] for t in ficha["tratamientos"]] == ["Aftosa"]
     assert len(api.get("/tratamientos/activos", headers=ana).json()) == 1
     resumen = api.get("/reportes", headers=ana, params=PERIODO).json()["resumen"]
-    assert resumen == {"tratamientos": 1, "animales_tratados": 1, "bitacoras": 2}
+    assert resumen == {"tratamientos": 1, "animales_tratados": 1, "bitacoras": 2, "tareas": 0}
     del_animal = api.get("/bitacoras", headers=ana, params=PERIODO | {"animal_id": vaca}).json()
     assert [n["nota"] for n in del_animal] == ["Come bien"]
 

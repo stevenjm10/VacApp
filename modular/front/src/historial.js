@@ -6,6 +6,7 @@ export const CATEGORIAS = {
   vitamina: ['Vitamina', 'Vitaminas'],
   tratamiento: ['Tratamiento', 'Tratamientos'],
   observacion: ['Observación', 'Observaciones'],
+  tarea: ['Tarea cumplida', 'Tareas cumplidas'], // solo sale en la bitácora
   nacimiento: ['Nacimiento', 'Nacimiento'],
 }
 
@@ -66,6 +67,10 @@ function deTratamiento(t) {
   }
 }
 
+function deTarea(t) {
+  return { id: t.id, fotos: [], dia: diaDe(t.completado), registrado: t.completado, categoria: 'tarea', titulo: t.descripcion, detalle: '' }
+}
+
 function deNovedad(n) {
   return {
     id: n.id,
@@ -78,8 +83,8 @@ function deNovedad(n) {
   }
 }
 
-export function armarHistorial({ animal, tratamientos, novedades }) {
-  const entradas = [...tratamientos.map(deTratamiento), ...novedades.map(deNovedad)]
+export function armarHistorial({ animal, tratamientos, novedades, tareas = [] }) {
+  const entradas = [...tratamientos.map(deTratamiento), ...novedades.map(deNovedad), ...tareas.map(deTarea)]
   entradas.sort((a, b) => b.dia.localeCompare(a.dia) || new Date(b.registrado) - new Date(a.registrado))
   if (animal.nacimiento) {
     entradas.push({
