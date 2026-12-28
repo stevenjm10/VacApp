@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from app.database import almacen
 from app.database.db import get_conn
 from app.errores import errores
-from app.services.usuarios_service import Sesion
+from app.comun.usuarios_service import Sesion
 
 router = APIRouter(prefix="/archivos", tags=["fotos y audios"])
 

@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from app.database.auth_repository import AuthRepositoryPg
 from app.database.db import get_conn
 from app.errores import errores
-from app.services.auth_service import AuthError, AuthService, SesionFinca
+from app.comun.auth_service import AuthError, AuthService, SesionFinca
 
 router = APIRouter(tags=["cuentas"])
 

@@ -7,8 +7,8 @@ from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
 from app.errores import errores
-from app.services.fechas import sumar
-from app.services.usuarios_service import Sesion, exigir_animal
+from app.modulos.voz_recordatorios.fechas import sumar
+from app.comun.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(prefix="/recordatorios", tags=["recordatorios"])
 

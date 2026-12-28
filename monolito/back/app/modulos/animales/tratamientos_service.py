@@ -7,10 +7,10 @@ from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
 from app.errores import errores
-from app.services.animales_service import AnimalRegistrado, Especie, Texto
-from app.services.archivos_service import exigir_archivos
-from app.services.cambios import corregir
-from app.services.usuarios_service import Sesion, exigir_animal
+from app.modulos.animales.animales_service import AnimalRegistrado, Especie, Texto
+from app.comun.archivos_service import exigir_archivos
+from app.comun.cambios import corregir
+from app.comun.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(prefix="/tratamientos", tags=["tratamientos"])
 

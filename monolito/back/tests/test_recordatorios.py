@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.services import fechas, groq_cliente
+from app.modulos.voz_recordatorios import fechas, groq_cliente
 
 JUEVES = date(2026, 12, 24)
 

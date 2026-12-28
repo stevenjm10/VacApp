@@ -5,7 +5,7 @@ from functools import partial
 from psycopg2 import sql
 from psycopg2.extras import Json
 
-from app.services.usuarios_service import Sesion
+from app.comun.usuarios_service import Sesion
 
 EN_JSON = partial(json.dumps, default=str)  # fechas y decimales van como texto
 

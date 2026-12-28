@@ -3,15 +3,8 @@ from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 
 from app.errores import error_de_validacion, error_http
-from app.services import (
-    animales_service,
-    archivos_service,
-    bitacoras_service,
-    dictados_service,
-    recordatorios_service,
-    tratamientos_service,
-    usuarios_service,
-)
+from app.comun import archivos_service, usuarios_service
+from app.modulos import animales, voz_recordatorios
 
 app = FastAPI(
     title="API de VacApp",
@@ -20,12 +13,12 @@ app = FastAPI(
     exception_handlers={HTTPException: error_http, RequestValidationError: error_de_validacion},
 )
 
-for servicio in (
-    usuarios_service, animales_service, archivos_service, dictados_service, tratamientos_service, bitacoras_service,
-    recordatorios_service,
+for router in (
+    usuarios_service.router, animales.router, archivos_service.router, voz_recordatorios.dictados_router,
+    animales.tratamientos_router, animales.bitacoras_router, voz_recordatorios.recordatorios_router,
+    animales.router_qr,
 ):
-    app.include_router(servicio.router)
-app.include_router(animales_service.router_qr)
+    app.include_router(router)
 
 
 @app.get("/health")

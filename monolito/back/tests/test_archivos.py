@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 
 from app.database import almacen
-from app.services.archivos_service import MAXIMO_MB, reconocer
+from app.comun.archivos_service import MAXIMO_MB, reconocer
 
 FOTO = b"\xff\xd8\xff\xe0 una foto"
 

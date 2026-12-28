@@ -3,7 +3,7 @@ from urllib.error import URLError
 
 import pytest
 
-from app.services import groq_cliente, voz_service
+from app.modulos.voz_recordatorios import groq_cliente, voz_service
 
 AUDIO = {"Content-Type": "audio/webm;codecs=opus"}
 

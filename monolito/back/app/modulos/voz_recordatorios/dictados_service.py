@@ -7,11 +7,11 @@ from pydantic import BaseModel, Field
 
 from app.database.db import get_conn
 from app.errores import errores
-from app.services import fechas, interprete_service, voz_service
-from app.services.archivos_service import exigir_archivos
-from app.services.recordatorios_service import TipoRecordatorio, UnidadRepeticion
-from app.services.tratamientos_service import Tipo, Unidad
-from app.services.usuarios_service import Sesion, exigir_animal
+from app.modulos.voz_recordatorios import fechas, interprete_service, voz_service
+from app.comun.archivos_service import exigir_archivos
+from app.modulos.voz_recordatorios.recordatorios_service import TipoRecordatorio, UnidadRepeticion
+from app.modulos.animales import Tipo, Unidad
+from app.comun.usuarios_service import Sesion, exigir_animal
 
 router = APIRouter(prefix="/dictados", tags=["dictados"])
 

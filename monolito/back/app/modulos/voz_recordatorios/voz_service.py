@@ -3,7 +3,7 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
-from app.services import groq_cliente
+from app.modulos.voz_recordatorios import groq_cliente
 
 MODELO = "whisper-large-v3-turbo"
 EXTENSIONES = {"audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "mp4", "audio/mpeg": "mp3", "audio/wav": "wav"}

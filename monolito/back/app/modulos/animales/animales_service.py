@@ -10,8 +10,8 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.database.db import get_conn
 from app.errores import errores
-from app.services.cambios import corregir
-from app.services.usuarios_service import Sesion
+from app.comun.cambios import corregir
+from app.comun.usuarios_service import Sesion
 
 router = APIRouter(prefix="/animales", tags=["animales"])
 router_qr = APIRouter(prefix="/qr", tags=["animales"])

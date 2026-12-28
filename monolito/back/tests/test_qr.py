@@ -3,7 +3,7 @@ from uuid import uuid4
 import pytest
 import segno
 
-from app.services import animales_service
+from app.modulos.animales import animales_service
 
 
 @pytest.fixture

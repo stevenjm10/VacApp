@@ -5,8 +5,8 @@ from datetime import date
 
 from fastapi import HTTPException
 
-from app.services import fechas, groq_cliente
-from app.services.fechas import DIAS
+from app.modulos.voz_recordatorios import fechas, groq_cliente
+from app.modulos.voz_recordatorios.fechas import DIAS
 
 MODELO = "openai/gpt-oss-120b"
 FALLO = "No se pudo interpretar el texto. Inténtalo otra vez."
