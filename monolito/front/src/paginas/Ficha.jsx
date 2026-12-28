@@ -82,7 +82,7 @@ export default function Ficha({ id }) {
       </header>
       <aside className="ficha-datos">
         {!sinRegistros && resumen}
-        <Enlace a="/" className="boton ficha-dictar">
+        <Enlace a={`/animales/${id}/dictar`} className="boton ficha-dictar">
           <Icono nombre="microfono" /> {animal.lote ? 'Dictar para el lote' : 'Dictar novedad'}
         </Enlace>
         {sinRegistros && resumen}

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
+import { ir } from './rutas.jsx'
 
 const enviados = {}
 let respuestas
@@ -37,6 +38,7 @@ test('crea la finca, entra y registra un lote con su cantidad', async () => {
   expect(enviados['/api/usuarios']).toEqual({ finca_nombre: 'La Loma', nombre: 'Ana', telefono: '0991234567', password: 'solo-prueba' })
   expect(localStorage.getItem('token')).toBe('t1')
 
+  act(() => ir('/animales/registrar'))
   fireEvent.click(screen.getByLabelText(/Es un lote/))
   escribir(/Nombre del lote/, 'Corral 1')
   escribir(/Cantidad/, '40')
@@ -44,6 +46,7 @@ test('crea la finca, entra y registra un lote con su cantidad', async () => {
   expect(await screen.findByText('Registrado: Corral 1')).toBeTruthy()
   expect(enviados['/api/animales']).toEqual({ especie: 'bovino', lote: 'Corral 1', cantidad: '40' })
 
+  act(() => ir('/'))
   fireEvent.click(screen.getByText('Salir'))
   expect(screen.getByText('Entrar')).toBeTruthy()
   expect(localStorage.getItem('token')).toBeNull()

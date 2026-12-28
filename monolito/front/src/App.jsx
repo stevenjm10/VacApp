@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import Acceso from './Acceso.jsx'
-import Dictado from './Dictado.jsx'
 import RegistroAnimal from './RegistroAnimal.jsx'
 import Recordatorios from './Recordatorios.jsx'
 import Navegacion from './componentes/organismos/Navegacion.jsx'
 import AbrirQr from './paginas/AbrirQr.jsx'
+import Dictar from './paginas/Dictar.jsx'
 import Escanear from './paginas/Escanear.jsx'
 import Ficha from './paginas/Ficha.jsx'
 import Inventario from './paginas/Inventario.jsx'
@@ -72,8 +72,7 @@ export default function App() {
             {sesion.nombre} · {sesion.finca_nombre} <button type="button" onClick={salir}>Salir</button>
           </p>
           <p>Código para invitar a tu finca: {sesion.finca_id}</p>
-          <RegistroAnimal />
-          <Dictado />
+          <Enlace a="/dictar" className="boton">Grabar dictado</Enlace>
           <Recordatorios />
         </>
       ) : (
@@ -95,8 +94,9 @@ export default function App() {
 }
 
 const FICHA = /^\/animales\/(?!registrar$)([^/]+)$/
+const DICTAR = /^(?:\/animales\/([^/]+))?\/dictar$/
 const QR = /^\/qr\/([^/]+)$/
-const SIN_BARRA = new RegExp(`${FICHA.source}|${QR.source}|^/escanear$`)
+const SIN_BARRA = new RegExp(`${FICHA.source}|${DICTAR.source}|${QR.source}|^/escanear$`)
 
 function pantalla(ruta, sesion, vencer) {
   if (ruta === '/animales') return <Inventario finca={sesion.finca_nombre} />
@@ -105,6 +105,8 @@ function pantalla(ruta, sesion, vencer) {
   }
   const ficha = FICHA.exec(ruta)
   if (ficha) return <Ficha id={ficha[1]} />
+  const dictar = DICTAR.exec(ruta)
+  if (dictar) return <Dictar key={ruta} animalId={dictar[1]} />
   const qr = QR.exec(ruta)
   if (qr) return <AbrirQr codigo={qr[1]} alVencer={vencer} />
   if (ruta === '/escanear') return <Escanear />

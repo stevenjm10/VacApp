@@ -1,0 +1,200 @@
+.dictar {
+  display: grid;
+  gap: 16px;
+}
+
+.dictar-animal {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 8px 0 0;
+  font-size: 20px;
+}
+
+.dictar-grabadora {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+}
+
+.dictar-grabadora p {
+  margin: 0;
+}
+
+.dictar-grabadora > .boton,
+.dictar > .boton {
+  width: 100%;
+  max-width: 420px;
+  justify-self: center;
+}
+
+.dictar .boton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.dictar-microfono {
+  display: grid;
+  place-items: center;
+  width: 144px;
+  height: 144px;
+  border: 18px solid var(--arena);
+  border-radius: 50%;
+  background: var(--arcilla);
+  color: var(--blanco);
+  cursor: pointer;
+}
+
+.dictar-microfono.grabando,
+.dictar-microfono.pausa {
+  cursor: default;
+}
+
+.dictar-microfono.pausa .icono {
+  opacity: 0.6;
+}
+
+.dictar-reloj {
+  font-weight: 900;
+  font-size: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dictar-espera {
+  padding: 64px 0;
+  text-align: center;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.dictar-error,
+.propuesta [role='alert'] {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--rosa-arcilla);
+  font-weight: 700;
+}
+
+.dictar-texto {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  font-weight: 700;
+}
+
+.dictar-texto summary {
+  min-height: 48px;
+  color: var(--arcilla);
+  line-height: 48px;
+  cursor: pointer;
+}
+
+.dictar input,
+.dictar select,
+.dictar textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--piedra-oscura);
+  border-radius: 10px;
+  background: var(--blanco);
+  color: var(--carbon);
+  font: 600 17px/24px 'Nunito Variable', system-ui, sans-serif;
+}
+
+.propuesta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
+  box-shadow: var(--sombra);
+}
+
+.propuesta legend {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--rosa-arcilla);
+  font-weight: 800;
+}
+
+.propuesta label {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  min-width: 0;
+  color: var(--pizarra);
+  font-weight: 700;
+}
+
+.propuesta > label:first-of-type,
+.propuesta .propuesta-ancha {
+  grid-column: 1 / -1;
+}
+
+.propuesta-resumen {
+  margin: 0;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.propuesta .propuesta-foto {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  color: var(--arcilla);
+  cursor: pointer;
+}
+
+.propuesta .propuesta-foto input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.propuesta-foto:focus-within {
+  outline: 3px solid var(--arcilla);
+  outline-offset: 2px;
+}
+
+.propuesta button {
+  min-height: 48px;
+  border: 0;
+  background: none;
+  color: var(--arcilla);
+  font: 700 17px/23px 'Nunito Variable', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.propuesta-aviso {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: var(--ocre-oscuro);
+  font-weight: 700;
+}
+
+.propuesta-guardada,
+.propuesta-descartada {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.propuesta-guardada {
+  justify-content: flex-start;
+}

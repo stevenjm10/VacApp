@@ -667,6 +667,16 @@
               }
             }
           },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
             "content": {
@@ -3090,6 +3100,91 @@
           "nota": {
             "type": "string",
             "title": "Nota"
+          },
+          "fecha": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha"
+          },
+          "fecha_fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fecha Fin"
+          },
+          "frecuencia_cantidad": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Cantidad"
+          },
+          "frecuencia_unidad": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "horas",
+                  "dias",
+                  "semanas",
+                  "meses"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frecuencia Unidad"
+          },
+          "indicado_por": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Indicado Por"
+          },
+          "peso_real_kg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peso Real Kg"
+          },
+          "alimentacion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alimentacion"
           }
         },
         "type": "object",
@@ -3098,9 +3193,10 @@
           "animal_id",
           "candidatos",
           "tipo",
-          "producto",
-          "dosis",
-          "nota"
+          "nota",
+          "fecha",
+          "peso_real_kg",
+          "alimentacion"
         ],
         "title": "NovedadPropuesta"
       },
@@ -3472,6 +3568,19 @@
             ],
             "title": "Hoy",
             "description": "Fecha del teléfono, para calcular «el lunes»"
+          },
+          "animal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animal Id",
+            "description": "Si se dicta desde una ficha: lo que no nombra animal es de este"
           }
         },
         "type": "object",

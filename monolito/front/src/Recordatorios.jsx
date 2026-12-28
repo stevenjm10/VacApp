@@ -27,8 +27,6 @@ export default function Recordatorios() {
 
   useEffect(() => {
     cargar().catch(() => {}) // cargar ya muestra sus errores
-    window.addEventListener('recordatorio-guardado', cargar)
-    return () => window.removeEventListener('recordatorio-guardado', cargar)
   }, [cargar])
 
   async function cambiar(recordatorio, completado) {

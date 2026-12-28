@@ -3,7 +3,7 @@ async function enviar(ruta, cuerpo, tipo, metodo) {
   try {
     respuesta = await fetch(ruta, {
       method: metodo,
-      headers: { 'Content-Type': tipo, Authorization: `Bearer ${localStorage.getItem('token')}` },
+      headers: { ...(tipo && { 'Content-Type': tipo }), Authorization: `Bearer ${localStorage.getItem('token')}` },
       body: cuerpo,
     })
   } catch {

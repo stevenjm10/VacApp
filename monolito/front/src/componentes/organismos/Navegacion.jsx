@@ -15,7 +15,7 @@ export default function Navegacion({ ruta, sesion }) {
   return (
     <nav className="navegacion" aria-label="Principal">
       <span className="logotipo" role="img" aria-label="VacApp" />
-      <Enlace a="/" className="navegacion-dictar"><Icono nombre="microfono" /> Grabar dictado</Enlace>
+      <Enlace a="/dictar" className="navegacion-dictar"><Icono nombre="microfono" /> Grabar dictado</Enlace>
       <ul>
         {DESTINOS.map(([a, texto, icono]) => {
           const activa = a === '/' ? ruta === '/' : ruta.startsWith(a)
