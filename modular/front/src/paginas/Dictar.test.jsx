@@ -34,6 +34,8 @@ beforeEach(() => {
   }
   micro.mockResolvedValue({ getTracks: () => [{ stop: detenidas }] })
   vi.stubGlobal('MediaRecorder', Grabadora)
+  URL.createObjectURL = () => 'blob:foto'
+  URL.revokeObjectURL = () => {}
   Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: micro }, configurable: true })
   vi.stubGlobal('localStorage', { getItem: (clave) => (clave === 'sesion' ? '{"nombre":"Ana","finca_nombre":"La Norte"}' : 'token') })
   vi.stubGlobal('fetch', vi.fn(async (ruta, opciones = {}) => {
@@ -153,7 +155,7 @@ test('sin foto exige un motivo; con foto no lo envía', async () => {
   expect(guardarTodo().disabled).toBe(true)
   respuestas.archivos = { id: 'foto1' }
   fireEvent.change(screen.getByLabelText(/Foto del envase/), { target: { files: [new File(['x'], 'envase.jpg', { type: 'image/jpeg' })] } })
-  await screen.findByText('Foto adjuntada (1)')
+  await screen.findByAltText('Foto 1')
   expect(llamadas.at(-1)[2].headers['Content-Type']).toBeUndefined() // lo pone el navegador, con su separador
   fireEvent.click(guardarTodo())
   await screen.findByText('Todo quedó guardado')
@@ -262,4 +264,27 @@ test('sin micrófono se puede escribir', async () => {
   fireEvent.click(await screen.findByText('Guardar todo'))
   await screen.findByText('Todo quedó guardado')
   expect(enviado('/api/dictados')).toEqual([]) // sin audio no hay dictado que enlazar
+})
+
+const foto = (nombre) => new File(['x'], nombre, { type: 'image/jpeg' })
+
+test('agrega hasta 3 fotos por animal, sumando todas sus novedades, y se pueden quitar', async () => {
+  respuestas.interpretar = { novedades: [pesaje, vacuna], recordatorios: [] }
+  await dictar('/dictar')
+  await screen.findByText('Guardar todo')
+  let numero = 0
+  Object.defineProperty(respuestas, 'archivos', { get: () => ({ id: `foto${(numero += 1)}` }) })
+  fireEvent.change(screen.getByLabelText('Foto del envase'), { target: { files: [foto('a.jpg')] } })
+  expect(guardarTodo().disabled).toBe(true) // espera a que suba
+  await screen.findByAltText('Foto 1')
+  fireEvent.change(screen.getByLabelText('Foto del animal'), { target: { files: [foto('b.jpg'), foto('c.jpg'), foto('d.jpg')] } })
+  expect(await screen.findByText(/Solo caben 3 fotos por animal/)).toBeTruthy()
+  await screen.findByAltText('Foto 2')
+  await waitFor(() => expect(screen.queryByText(/Agregar otra foto|Subiendo/)).toBeNull()) // ya no caben más
+  fireEvent.click(screen.getByLabelText('Quitar la foto 2'))
+  expect(screen.getAllByText('Agregar otra foto')).toHaveLength(2)
+  fireEvent.click(guardarTodo())
+  await screen.findByText('Todo quedó guardado')
+  expect(enviado('/api/bitacoras')[0].fotos).toHaveLength(1)
+  expect(enviado('/api/tratamientos')[0].fotos).toHaveLength(1)
 })

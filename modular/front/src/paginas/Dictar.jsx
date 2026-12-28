@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAnimales } from '../animales.js'
 import { hoy, pedir, subir } from '../api.js'
-import { esRecordatorio, falta, guardar, preparar, tituloDe } from '../dictado.js'
+import { esRecordatorio, falta, guardar, MAXIMO_FOTOS, preparar, tituloDe } from '../dictado.js'
 import { useGrabadora } from '../grabadora.js'
 import { fechaCorta } from '../historial.js'
 import { Enlace, ir, useRuta, volver } from '../rutas.jsx'
@@ -276,6 +276,11 @@ export default function Dictar({ animalId }) {
     return animalId ? 'Cuenta qué pasó. No hace falta decir su nombre.' : 'Di el nombre o el arete y cuenta qué pasó con cada animal.'
   }
 
+  // Varias novedades pueden ser del mismo animal: comparten el límite de fotos
+  const cupoDe = (p) => MAXIMO_FOTOS - propuestas
+    .filter((otra) => otra === p || (otra.animal_id && otra.animal_id === p.animal_id && otra.estado !== 'descartado'))
+    .reduce((suma, { fotos }) => suma + fotos.length, 0)
+
   function revision() {
     const guardando = fase === 'guardando'
     return (
@@ -283,14 +288,14 @@ export default function Dictar({ animalId }) {
         <section className="dictado-principal dictado-revision">
           {error && <Aviso>{error}</Aviso>}
           {propuestas.map((p) => (
-            <Propuesta key={p.clave} propuesta={p} animales={animales} motivo={motivo} bloqueada={guardando} alCambiar={cambiar(p.clave)} />
+            <Propuesta key={p.clave} propuesta={p} animales={animales} motivo={motivo} bloqueada={guardando} cupo={cupoDe(p)} alCambiar={cambiar(p.clave)} />
           ))}
           {porGuardar.some((p) => !esRecordatorio(p) && !p.fotos.length) && (
             <Campo etiqueta="Si no hay foto, ¿por qué?" value={motivo} onChange={(evento) => setMotivo(evento.target.value)} />
           )}
           <div className="dictado-panel">
             {porGuardar.length > 0 ? (
-              <button type="button" className="boton boton-grande" disabled={guardando || porGuardar.some((p) => falta(p, motivo))} onClick={guardarTodo}>
+              <button type="button" className="boton boton-grande" disabled={guardando || porGuardar.some((p) => p.subiendo || falta(p, motivo))} onClick={guardarTodo}>
                 <Icono nombre="confirmar" /> {guardando ? 'Guardando…' : 'Guardar todo'}
               </button>
             ) : <button type="button" className="boton boton-grande" onClick={() => volver(regreso)}>Terminar</button>}
