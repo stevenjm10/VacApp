@@ -20,7 +20,7 @@ Que lo escrito coincida con lo que hay en el repositorio y en AWS.
 | 1 | La página 06 y `docs/infraestructura.md` coinciden con AWS para el modular | Se compararon con `infra/` y el CI. El modular aún no se publica | Pendiente |
 | 2 | El glosario tiene los términos nuevos | Se revisó con las pantallas y las rutas del sprint 2 | Cumple |
 | 3 | El README y el índice de fichas están completos | Se comparó el índice con los archivos de `docs/specs` | Pendiente |
-| 4 | VAC-19 y VAC-26 tienen ficha | VAC-19 la tiene. VAC-26 no está hecha | Pendiente |
+| 4 | VAC-19 y VAC-26 tienen ficha | Vienen en los PR [69](https://github.com/stevenjm10/VacApp/pull/69) y [77](https://github.com/stevenjm10/VacApp/pull/77) | Cumple |
 
 ## Qué cambió
 
@@ -34,5 +34,4 @@ Que lo escrito coincida con lo que hay en el repositorio y en AWS.
 ## Pendiente
 
 - Publicar el modular en QA y anotar lo que se probó.
-- Ficha de VAC-26.
 - Revisar el índice cuando se integren los pull requests abiertos: cada uno trae su fila.
