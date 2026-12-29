@@ -27,6 +27,14 @@ function leerLocal(nombre) {
   }
 }
 
+function escribirLocal(nombre, valor) {
+  try {
+    localStorage.setItem(claveLocal(nombre), JSON.stringify(valor))
+  } catch {
+    // Sin almacenamiento disponible (por ejemplo, en una prueba): no romper la pantalla
+  }
+}
+
 export async function leer(nombre) {
   try {
     const db = await abrir()
@@ -49,7 +57,7 @@ export async function guardar(nombre, valor) {
       peticion.onerror = () => rechazar(peticion.error)
     })
   } catch {
-    localStorage.setItem(claveLocal(nombre), JSON.stringify(valor))
+    escribirLocal(nombre, valor)
   }
 }
 
