@@ -55,4 +55,3 @@ La app necesita un solo lugar para enviar fotos y recibir el resultado.
 
 - Medirlo en QA cuando se encienda AWS.
 - Sumar las respuestas de VAC-27, que solo pueden subir el nivel.
-- Revisar que la foto sirva antes de analizarla (VAC-26).
