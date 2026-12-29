@@ -32,6 +32,27 @@ export function falta(p, motivo) {
   return p.fotos.length || motivo.trim() ? '' : 'Adjunta una foto o escribe por qué falta.'
 }
 
+const ESPERA_MAXIMA = 120 // segundos: una espera más larga se le dice a la persona
+
+// Si hay demasiados dictados a la vez, espera lo que pide el servidor y reintenta solo (VAC-80)
+export async function conEspera(pedido, alEsperar, sigue) {
+  for (let intento = 1; ; intento += 1) {
+    try {
+      return await pedido()
+    } catch (fallo) {
+      if (fallo.estado !== 429 || !fallo.espera || fallo.espera > ESPERA_MAXIMA || intento > 5) throw fallo
+      // unos segundos distintos en cada teléfono, para que no reintenten todos a la vez
+      for (let faltan = fallo.espera + Math.floor(Math.random() * 4); faltan > 0; faltan -= 1) {
+        if (!sigue()) throw fallo
+        alEsperar(faltan)
+        await new Promise((listo) => setTimeout(listo, 1000))
+      }
+      alEsperar(0)
+      if (!sigue()) throw fallo
+    }
+  }
+}
+
 const numero = (valor) => (valor === '' ? null : Number(valor))
 
 // Con la misma clave, reintentar no duplica el registro
