@@ -30,6 +30,8 @@ Que lo escrito coincida con lo que hay en el repositorio y en AWS.
 | `docs/infraestructura.md` | Explica qué cambia con el modular y qué falta publicar |
 | `infra/README.md` | Los ambientes se encienden con los archivos de `modular/qa` |
 | Página 09 | Términos de análisis, reportes y módulos |
+| Páginas 02, 03, 10, 11 y portada | Ya no prometen el peso por foto. RF-12 y RF-17 siguen a VAC-27 y VAC-29 |
+| `docs/arquitectura.md` | El diagrama ya no incluye el peso |
 
 ## Pendiente
 

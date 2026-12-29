@@ -69,4 +69,4 @@ Además, VETRA ya conocía esas fotos: 37 de 48 muestras de su entrenamiento coi
 ## Pendiente
 
 - Comprobar la memoria antes de publicar (VAC-74): los dos usan cerca de 1,3 GB y cada servidor (t3.small) tiene 2 GB en total.
-- Quitar el cálculo del peso de los requisitos (RF-12 y RF-17), del alcance y de los diagramas.
+- Quitar el cálculo del peso de las páginas 05, 07 y 08 (VAC-61 y VAC-63) y de los diagramas UML (VAC-62). Las páginas 02, 03, 10 y 11 ya no lo tienen.
