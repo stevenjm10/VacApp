@@ -4,6 +4,7 @@ import RegistroAnimal from './RegistroAnimal.jsx'
 import Recordatorios from './Recordatorios.jsx'
 import Navegacion from './componentes/organismos/Navegacion.jsx'
 import AbrirQr from './paginas/AbrirQr.jsx'
+import Analizar from './paginas/Analizar.jsx'
 import Bitacora from './paginas/Bitacora.jsx'
 import Dictar from './paginas/Dictar.jsx'
 import Escanear from './paginas/Escanear.jsx'
@@ -15,9 +16,10 @@ import { useRecordatorios } from './recordatorios.js'
 import { useRuta } from './rutas.jsx'
 
 const FICHA = /^\/animales\/(?!registrar$)([^/]+)$/
+const ANALIZAR = /^\/animales\/([^/]+)\/analizar$/
 const DICTAR = /^(?:\/animales\/([^/]+))?\/dictar$/
 const QR = /^\/qr\/([^/]+)$/
-const SIN_BARRA = new RegExp(`${FICHA.source}|${DICTAR.source}|${QR.source}|^/(escanear|animales/registrar)$`)
+const SIN_BARRA = new RegExp(`${FICHA.source}|${ANALIZAR.source}|${DICTAR.source}|${QR.source}|^/(escanear|animales/registrar)$`)
 const SIN_API = 'No pudimos conectar con VacApp. Revisa tu internet e inténtalo otra vez.'
 
 const textoSeguro = (valor) => {
@@ -101,6 +103,8 @@ function Finca({ ruta, sesion, alSalir, alVencer }) {
     if (ruta === '/escanear') return <Escanear />
     const dictar = DICTAR.exec(ruta)
     if (dictar) return <Dictar key={ruta} animalId={dictar[1]} />
+    const analizar = ANALIZAR.exec(ruta)
+    if (analizar || ruta === '/analizar') return <Analizar key={ruta} animalId={analizar?.[1]} />
     if (ruta === '/bitacora') return <Bitacora />
     if (ruta === '/recordatorios') return <Recordatorios {...recordatorios} />
     return <Inicio sesion={sesion} recordatorios={recordatorios} alSalir={alSalir} />

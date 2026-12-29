@@ -123,6 +123,10 @@ CREATE TABLE IF NOT EXISTS novedades (
     motivo_sin_foto     TEXT
 );
 
+-- VAC-33: cuándo se anotó (fecha se puede corregir). Las filas anteriores quedan sin este dato.
+ALTER TABLE novedades ADD COLUMN IF NOT EXISTS creado_en TIMESTAMPTZ;
+ALTER TABLE novedades ALTER COLUMN creado_en SET DEFAULT NOW();
+
 CREATE INDEX IF NOT EXISTS idx_novedades_animal_fecha ON novedades (animal_id, fecha DESC);
 CREATE INDEX IF NOT EXISTS idx_novedades_usuario ON novedades (usuario_id, fecha DESC);
 CREATE INDEX IF NOT EXISTS idx_novedades_estado_sync ON novedades (estado_sync) WHERE estado_sync <> 'SINCRONIZADA';
@@ -189,6 +193,13 @@ CREATE TABLE IF NOT EXISTS estimaciones (
     modelo                   TEXT NOT NULL,
     creado_en                TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- VAC-74: resultado del análisis de fotos. No borra datos.
+ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS nivel TEXT CHECK (nivel IN ('SIN_SENALES', 'REVISAR', 'VETERINARIO'));
+ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS clave_idempotencia UUID UNIQUE;
+-- VAC-76: un animal que no es de la finca no tiene ficha; se guarda con un nombre hasta que se registre.
+ALTER TABLE estimaciones ALTER COLUMN animal_id DROP NOT NULL;
+ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS nombre TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_estimaciones_animal ON estimaciones (animal_id, creado_en DESC);
 CREATE INDEX IF NOT EXISTS idx_estimaciones_usuario ON estimaciones (usuario_id, creado_en DESC);
