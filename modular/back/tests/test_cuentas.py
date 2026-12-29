@@ -80,6 +80,7 @@ def test_despues_de_la_espera_y_con_la_clave_correcta_se_puede_entrar(api, cuent
     cuenta(correo=correo)
     for _ in range(auth_service.INTENTOS_MAXIMOS - 1):
         assert api.post("/sesiones", json={"identificador": correo, "password": "mala"}).status_code == 401
+    assert api.post("/sesiones", json={"identificador": correo, "password": "mala"}).status_code == 429
     assert api.post("/sesiones", json={"identificador": correo, "password": "solo-prueba"}).status_code == 429
 
     # Se vence la espera
