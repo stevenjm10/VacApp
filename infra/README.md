@@ -61,6 +61,7 @@ AWS no deja que el balanceador viejo y el nuevo compartan las instancias.
 - `ambiente.sh`: encender y apagar.
 - `en-instancia.sh`: lo que cada instancia ejecuta para actualizarse.
 - `comprobar.sh`: lo que GitHub ejecuta para saber qué versión quedó publicada.
+- `carga.js`: prueba de carga con k6. Cada corrida deja una finca «Prueba de carga» en ese ambiente.
 
 Cada arquitectura nueva necesita un `Dockerfile` en su carpeta que escuche en el puerto 8000, responda en
 `/api/health`, tenga `python -m app.database.preparar` y publique `VERSION` en `/version.txt`. Lo demás no cambia.

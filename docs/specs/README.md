@@ -42,6 +42,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-46 | [Diagrama de infraestructura en AWS](VAC-46-diagrama-aws.md) | Listo |
 | VAC-47 | [Definir cómo probamos y quién aprueba](VAC-47-proceso-de-qa.md) | Listo |
 | VAC-49 | [Análisis de calidad y seguridad](VAC-49-calidad-y-seguridad.md) | Listo |
+| VAC-50 | [Prueba de carga](VAC-50-prueba-de-carga.md) | En curso |
 | VAC-51 | [CI en cada pull request](VAC-51-ci-en-cada-pull-request.md) | Listo |
 | VAC-52 | [Crear el entorno de QA en AWS](VAC-52-entorno-qa.md) | Listo |
 | VAC-53 | [Desplegar automáticamente en QA](VAC-53-despliegue-automatico.md) | Listo |
