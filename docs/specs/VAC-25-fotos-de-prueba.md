@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En curso |
+| Estado | En revisión |
 | Responsable | Julián Guevara |
 | Revisa | Isis Altamirano |
 | Jira | [VAC-25](https://vacapp-uce.atlassian.net/browse/VAC-25) |
 | Requisitos | RF-13 |
-| Pull requests | — |
+| Pull requests | [PR 81](https://github.com/stevenjm10/VacApp/pull/81) |
 | Página del expediente | [08 · Análisis de fotos](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/851969) |
 
 ## Para qué
