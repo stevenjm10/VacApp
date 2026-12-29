@@ -773,6 +773,16 @@
               }
             }
           },
+          "429": {
+            "description": "`DEMASIADOS_PEDIDOS`: Se llegó al límite de pedidos; la cabecera Retry-After dice cuántos segundos esperar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "502": {
             "description": "`SERVICIO_EXTERNO`: Falló un servicio del que depende la API",
             "content": {
@@ -852,6 +862,16 @@
           },
           "422": {
             "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`DEMASIADOS_PEDIDOS`: Se llegó al límite de pedidos; la cabecera Retry-After dice cuántos segundos esperar",
             "content": {
               "application/json": {
                 "schema": {

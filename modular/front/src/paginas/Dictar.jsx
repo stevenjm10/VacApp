@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAnimales } from '../animales.js'
 import { hoy, pedir, subir } from '../api.js'
-import { esRecordatorio, falta, guardar, MAXIMO_FOTOS, preparar, tituloDe } from '../dictado.js'
+import { conEspera, esRecordatorio, falta, guardar, MAXIMO_FOTOS, preparar, tituloDe } from '../dictado.js'
 import { useGrabadora } from '../grabadora.js'
 import { fechaCorta } from '../historial.js'
 import { Enlace, ir, useRuta, volver } from '../rutas.jsx'
@@ -41,6 +41,15 @@ export default function Dictar({ animalId }) {
   const [motivo, setMotivo] = useState('Foto pendiente')
   const [error, setError] = useState('')
   const [saliendo, setSaliendo] = useState(false)
+  const [espera, setEspera] = useState(0) // segundos para el reintento automático
+  const enPantalla = useRef(true) // al salir ya no se reintenta
+  useEffect(() => {
+    enPantalla.current = true
+    return () => {
+      enPantalla.current = false
+    }
+  }, [])
+  const insistir = (pedido) => conEspera(pedido, setEspera, () => enPantalla.current)
 
   useEffect(() => {
     if (!animalId) return
@@ -87,7 +96,7 @@ export default function Dictar({ animalId }) {
     setError('')
     setFase('interpretando')
     try {
-      const datos = await pedir('/api/dictados/interpretar', JSON.stringify({ texto: dicho, hoy: hoy(), animal_id: animalId ?? null }))
+      const datos = await insistir(() => pedir('/api/dictados/interpretar', JSON.stringify({ texto: dicho, hoy: hoy(), animal_id: animalId ?? null })))
       const lista = [...datos.novedades, ...(datos.recordatorios ?? [])].map((p) => preparar(p, { referencia_audio, texto: dicho }))
       setPropuestas(lista)
       setLeido(dicho)
@@ -109,7 +118,7 @@ export default function Dictar({ animalId }) {
     setFase('convirtiendo')
     let dicho
     try {
-      dicho = (await pedir('/api/dictados/transcribir', grabado, grabado.type)).texto
+      dicho = (await insistir(() => pedir('/api/dictados/transcribir', grabado, grabado.type))).texto
     } catch (fallo) {
       setError(fallo.message)
       setFase('fallo')
@@ -271,6 +280,7 @@ export default function Dictar({ animalId }) {
   }
 
   function consejo() {
+    if (espera) return `Hay muchos dictados a la vez. Lo tuyo no se pierde: reintentamos solos en ${espera} s.`
     if (etapa === 'pausado') return 'El micrófono está en pausa. Puedes continuar o revisar lo grabado.'
     if (etapa !== 'grabando') return 'Mantén la pantalla abierta hasta que termine.'
     return animalId ? 'Cuenta qué pasó. No hace falta decir su nombre.' : 'Di el nombre o el arete y cuenta qué pasó con cada animal.'
