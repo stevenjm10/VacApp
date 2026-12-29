@@ -17,6 +17,7 @@ app = FastAPI(
 animales.registrar_verificadores_dictado(
     voz_recordatorios.existe_dictado_en_finca, voz_recordatorios.existe_dictado_de_animal
 )
+animales.registrar_tareas_cumplidas(voz_recordatorios.tareas_cumplidas)
 
 for router in (
     usuarios_service.router, animales.router, archivos_service.router, voz_recordatorios.dictados_router,

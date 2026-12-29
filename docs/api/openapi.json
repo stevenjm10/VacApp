@@ -1447,7 +1447,7 @@
           "bitacoras y reportes"
         ],
         "summary": "Reporte",
-        "description": "Auditoría de un periodo: tratamientos aplicados y bitácoras escritas.",
+        "description": "Auditoría de un periodo: tratamientos aplicados, bitácoras escritas y tareas cumplidas (VAC-19).",
         "operationId": "reporte",
         "security": [
           {
@@ -3970,6 +3970,13 @@
             },
             "type": "array",
             "title": "Bitacoras"
+          },
+          "tareas": {
+            "items": {
+              "$ref": "#/components/schemas/TareaCumplida"
+            },
+            "type": "array",
+            "title": "Tareas"
           }
         },
         "type": "object",
@@ -3978,7 +3985,8 @@
           "hasta",
           "resumen",
           "tratamientos",
-          "bitacoras"
+          "bitacoras",
+          "tareas"
         ],
         "title": "Reporte"
       },
@@ -3995,13 +4003,18 @@
           "bitacoras": {
             "type": "integer",
             "title": "Bitacoras"
+          },
+          "tareas": {
+            "type": "integer",
+            "title": "Tareas"
           }
         },
         "type": "object",
         "required": [
           "tratamientos",
           "animales_tratados",
-          "bitacoras"
+          "bitacoras",
+          "tareas"
         ],
         "title": "Resumen"
       },
@@ -4076,6 +4089,49 @@
         ],
         "title": "SesionFinca",
         "description": "Sesion autenticada sin roles: todos ven y hacen todo dentro de finca_id."
+      },
+      "TareaCumplida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "completado": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Completado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "animal_id",
+          "tipo",
+          "descripcion",
+          "completado"
+        ],
+        "title": "TareaCumplida"
       },
       "TextoDictado": {
         "properties": {
