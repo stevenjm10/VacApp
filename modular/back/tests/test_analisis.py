@@ -127,7 +127,7 @@ def test_pide_el_animal_o_un_nombre_pero_no_ambos(finca):
 
 
 @pytest.mark.parametrize("cajas, aviso", [
-    ([], "No se ve ningún animal"),
+    ([], "No se ve ningún bovino"),
     ([ENTERO, (0, 0.1, 0.7, 0.9)], "varios animales"),
     ([(0.0, 0.1, 0.9, 0.9)], "sale cortado"),
     ([(0.1, 0.1, 0.9, 1.01)], "sale cortado"),

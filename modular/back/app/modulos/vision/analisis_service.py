@@ -87,7 +87,7 @@ def _abrir(numero: int, datos: bytes) -> Image.Image:
 def _por_que_no_sirve(cajas: list[modelos.Caja]) -> str | None:
     """Sirve si hay un solo animal, entero. Los que se ven pequeños al fondo no estorban."""
     if not cajas:
-        return "No se ve ningún animal."
+        return "No se ve ningún bovino. El análisis todavía no sirve para otras especies."
     principal, *otros = cajas
     if otros and modelos.area(otros[0]) >= modelos.area(principal) / 2:
         return "Se ven varios animales. Acércate a uno solo."

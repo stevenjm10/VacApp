@@ -25,7 +25,7 @@ No analizar fotos malas. Los modelos de salud responden siempre, aunque en la fo
 
 | Caso | Aviso |
 |---|---|
-| No hay animal | No se ve ningún animal. |
+| No hay un bovino | No se ve ningún bovino. El análisis todavía no sirve para otras especies. |
 | Hay varios de tamaño parecido | Se ven varios animales. Acércate a uno solo. |
 | El animal toca el borde | El animal sale cortado. |
 
