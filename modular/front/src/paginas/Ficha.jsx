@@ -6,6 +6,7 @@ import { Enlace, useRuta, volver } from '../rutas.jsx'
 import Arete from '../componentes/atomos/Arete.jsx'
 import Especie from '../componentes/atomos/Especie.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
+import Cambios from '../componentes/moleculas/Cambios.jsx'
 import Cargando from '../componentes/moleculas/Cargando.jsx'
 import EntradaHistorial from '../componentes/moleculas/EntradaHistorial.jsx'
 import Estado from '../componentes/moleculas/Estado.jsx'
@@ -111,6 +112,7 @@ export default function Ficha({ id }) {
         )}
         {control === null && <p className="ficha-nota">No pudimos cargar el próximo control.</p>}
         <CodigoQr animal={animal} />
+        <Cambios key={id} animalId={id} version={datos} />
       </aside>
       <Historial key={id} entradas={historial} esLote={Boolean(animal.lote)} sinNacimiento={!animal.nacimiento} alCorregir={(entrada) => setCorrigiendo({ ...entrada, titulo: 'Corregir registro' })} />
       {corrigiendo && (
