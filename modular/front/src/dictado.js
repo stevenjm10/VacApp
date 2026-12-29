@@ -10,6 +10,8 @@ export function preparar(propuesta, origen) {
   return { ...texto, ...origen, clave: crypto.randomUUID(), fotos: [], estado: 'pendiente', error: '' }
 }
 
+export const MAXIMO_FOTOS = 3 // por animal en un dictado (VAC-77)
+
 export const esRecordatorio = (p) => 'vence' in p
 
 export const tituloDe = (p) => (esRecordatorio(p) ? p.descripcion : p.tipo ? p.producto || 'Producto sin dato' : p.nota) || 'Sin indicar'
