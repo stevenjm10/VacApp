@@ -1,14 +1,17 @@
-"""Suscripciones de notificaciones push (VAC-24).
+"""Suscripciones y envío de notificaciones push (VAC-24).
 
 La clave pública VAPID se entrega al navegador y las suscripciones se guardan en `cambios`
-como `entidad='push'`, sin añadir tablas. El envío a la hora del recordatorio queda para
-cuando estén configuradas las claves VAPID y el despachador de avisos.
+como `entidad='push'`, sin añadir tablas. `python -m app.comun.push_service` revisa los
+recordatorios vencidos y envía un aviso por teléfono, una sola vez por fecha, con el enlace
+que abre ese recordatorio en la app.
 """
 import json
+import logging
 import os
 from uuid import UUID, uuid5
 
 from fastapi import APIRouter, HTTPException
+from pywebpush import WebPushException, webpush
 from pydantic import BaseModel, Field
 from psycopg2.extras import Json
 
@@ -17,6 +20,9 @@ from app.database.db import get_conn
 from app.errores import errores
 
 router = APIRouter(prefix="/push", tags=["notificaciones"])
+registro = logging.getLogger(__name__)
+
+ESPACIO = UUID("6ba7b811-9dad-11d1-80b4-00c04fd430c8")
 
 
 class Suscripcion(BaseModel):
@@ -29,8 +35,8 @@ class BorrarSuscripcion(BaseModel):
     endpoint: str
 
 
-def _id_de(endpoint: str) -> UUID:
-    return uuid5(UUID("6ba7b811-9dad-11d1-80b4-00c04fd430c8"), endpoint)
+def _id_de(valor: str) -> UUID:
+    return uuid5(ESPACIO, valor)
 
 
 @router.get("/config", responses=errores(503))
@@ -76,4 +82,78 @@ def suscripciones_de(usuario_id: UUID) -> list[dict]:
             "SELECT detalle FROM cambios WHERE entidad = 'push' AND usuario_id = %s ORDER BY fecha DESC",
             (usuario_id,),
         )
-        return [json.loads(fila["detalle"]) if isinstance(fila["detalle"], str) else fila["detalle"] for fila in cur.fetchall()]
+        return [json.loads(f["detalle"]) if isinstance(f["detalle"], str) else f["detalle"] for f in cur.fetchall()]
+
+
+def _quitar_suscripcion(endpoint: str) -> None:
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM cambios WHERE entidad = 'push' AND entidad_id = %s", (_id_de(endpoint),))
+
+
+def _ya_avisado(usuario_id: UUID, recordatorio_id: UUID, vence) -> bool:
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """SELECT 1 FROM cambios WHERE entidad = 'avisos_push' AND usuario_id = %s
+               AND entidad_id = %s""",
+            (usuario_id, _id_de(f"{recordatorio_id}:{vence}")),
+        )
+        return cur.fetchone() is not None
+
+
+def _marcar_avisado(usuario_id: UUID, recordatorio_id: UUID, vence) -> None:
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """INSERT INTO cambios (usuario_id, entidad, entidad_id, accion, detalle)
+               VALUES (%s, 'avisos_push', %s, 'CREAR', %s) ON CONFLICT DO NOTHING""",
+            (usuario_id, _id_de(f"{recordatorio_id}:{vence}"), Json({"recordatorio_id": str(recordatorio_id)})),
+        )
+
+
+def enviar_avisi() -> int:
+    """Envía el aviso de cada recordatorio vencido una sola vez. Devuelve cuántos se enviaron."""
+    from app.modulos.voz_recordatorios import recordatorios_vencidos
+
+    llave, privada, asunto = (os.environ.get(k) for k in ("VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"))
+    if not (llave and privada and asunto):
+        registro.warning("Sin claves VAPID: no se envían avisos push")
+        return 0
+
+    enviados = 0
+    for r in recordatorios_vencidos():
+        if _ya_avisado(r["usuario_id"], r["id"], r["vence"]):
+            continue
+        suscripciones = suscripciones_de(r["usuario_id"])
+        if not suscripciones:
+            continue
+        titulo = f"Recordatorio: {r['descripcion']}"
+        animal = r.get("animal")
+        cuerpo = f"Toca para verlo de {animal}." if animal else "Toca para verlo."
+        datos = json.dumps({
+            "titulo": titulo,
+            "cuerpo": cuerpo,
+            "url": f"/recordatorios?ver={r['id']}",
+            "tag": str(r["id"]),
+        })
+        ok = False
+        for suscripcion in suscripciones:
+            try:
+                webpush(
+                    subscription_info={"endpoint": suscripcion["endpoint"], "keys": {"p256dh": suscripcion["p256dh"], "auth": suscripcion["auth"]}},
+                    data=datos,
+                    vapid_private_key=privada,
+                    vapid_claims={"sub": asunto},
+                )
+                ok = True
+            except WebPushException as error:
+                if error.response is not None and error.response.status_code in (404, 410):
+                    _quitar_suscripcion(suscripcion["endpoint"])
+                else:
+                    registro.warning("No se pudo enviar el aviso push: %s", error)
+        if ok:
+            _marcar_avisado(r["usuario_id"], r["id"], r["vence"])
+            enviados += 1
+    return enviados
+
+
+if __name__ == "__main__":
+    print(enviar_avisi())

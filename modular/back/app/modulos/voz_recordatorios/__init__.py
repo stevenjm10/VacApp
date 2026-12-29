@@ -32,4 +32,7 @@ __all__ = [
     "existe_dictado_de_animal",
     "existe_dictado_en_finca",
     "recordatorios_router",
+    "recordatorios_vencidos",
 ]
+
+recordatorios_vencidos = recordatorios_service.recordatorios_vencidos

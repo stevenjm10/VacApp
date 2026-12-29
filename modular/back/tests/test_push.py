@@ -1,4 +1,12 @@
-"""VAC-24: configuración y suscripciones de avisos push."""
+"""VAC-24: configuración, suscripciones y envío de avisos push."""
+import json
+from datetime import date, timedelta
+from types import SimpleNamespace
+
+from pywebpush import WebPushException
+
+from app.comun import push_service
+
 SUB = {"endpoint": "https://push.ejemplo.com/abc", "p256dh": "clave-publica", "auth": "secreto"}
 
 
@@ -36,3 +44,50 @@ def test_otra_cuenta_no_puede_quitar_la_suscripcion(api, cuenta):
     from app.comun.push_service import suscripciones_de
     guardadas = suscripciones_de(sesion_ana["usuario_id"])
     assert len(guardadas) == 1 and guardadas[0]["endpoint"] == SUB["endpoint"]
+
+
+def test_sin_vapid_no_se_envia_nada(monkeypatch):
+    for clave in ("VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "VAPID_SUBJECT"):
+        monkeypatch.delenv(clave, raising=False)
+    assert push_service.enviar_avisi() == 0
+
+
+def test_el_despachador_envia_una_vez_y_abre_el_recordatorio(api, cuenta, monkeypatch):
+    ana, sesion = cuenta()
+    vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "nombre": "Mora", "arete": "1"}).json()["id"]
+    recordatorio = api.post("/recordatorios", headers=ana, json={
+        "animal_id": vaca, "tipo": "VACUNA", "descripcion": "Vacunar a Mora",
+        "vence": (date.today() - timedelta(days=1)).isoformat(),
+    })
+    assert recordatorio.status_code == 200
+    id_recordatorio = recordatorio.json()["id"]
+    assert api.post("/push/suscripciones", headers=ana, json=SUB).status_code == 200
+
+    enviados = []
+    monkeypatch.setenv("VAPID_PUBLIC_KEY", "publica")
+    monkeypatch.setenv("VAPID_PRIVATE_KEY", "privada")
+    monkeypatch.setenv("VAPID_SUBJECT", "mailto:avisos@vacapp.ec")
+    monkeypatch.setattr(push_service, "webpush", lambda **datos: enviados.append(datos))
+
+    assert push_service.enviar_avisi() == 1
+    assert push_service.enviar_avisi() == 0  # no repite el aviso del mismo día
+    assert len(enviados) == 1
+    mensaje = json.loads(enviados[0]["data"])
+    assert mensaje["url"] == f"/recordatorios?ver={id_recordatorio}"
+    assert "Mora" in mensaje["cuerpo"]
+    assert enviados[0]["vapid_claims"] == {"sub": "mailto:avisos@vacapp.ec"}
+
+
+def test_una_suscripcion_caida_se_borra(api, cuenta, monkeypatch):
+    ana, sesion = cuenta()
+    assert api.post("/push/suscripciones", headers=ana, json=SUB).status_code == 200
+    monkeypatch.setenv("VAPID_PUBLIC_KEY", "publica")
+    monkeypatch.setenv("VAPID_PRIVATE_KEY", "privada")
+    monkeypatch.setenv("VAPID_SUBJECT", "mailto:avisos@vacapp.ec")
+
+    def fallar(**_):
+        raise WebPushException("ya no existe", response=SimpleNamespace(status_code=410))
+
+    monkeypatch.setattr(push_service, "webpush", fallar)
+    assert push_service.enviar_avisi() == 0
+    assert push_service.suscripciones_de(sesion["usuario_id"]) == []
