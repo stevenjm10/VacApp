@@ -404,6 +404,79 @@
         }
       }
     },
+    "/animales/{animal_id}/cambios": {
+      "get": {
+        "tags": [
+          "animales"
+        ],
+        "summary": "Quien Cambio",
+        "description": "Quién registró y quién corrigió los datos del animal, del más nuevo al más antiguo (VAC-33).",
+        "operationId": "quien_cambio",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "animal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Animal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Movimiento"
+                  },
+                  "title": "Response Quien Cambio"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/animales/{animal_id}/qr": {
       "get": {
         "tags": [
@@ -700,6 +773,16 @@
               }
             }
           },
+          "429": {
+            "description": "`DEMASIADOS_PEDIDOS`: Se llegó al límite de pedidos; la cabecera Retry-After dice cuántos segundos esperar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "502": {
             "description": "`SERVICIO_EXTERNO`: Falló un servicio del que depende la API",
             "content": {
@@ -779,6 +862,16 @@
           },
           "422": {
             "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`DEMASIADOS_PEDIDOS`: Se llegó al límite de pedidos; la cabecera Retry-After dice cuántos segundos esperar",
             "content": {
               "application/json": {
                 "schema": {
@@ -3498,6 +3591,51 @@
           "recordatorios"
         ],
         "title": "Interpretacion"
+      },
+      "Movimiento": {
+        "properties": {
+          "accion": {
+            "type": "string",
+            "enum": [
+              "REGISTRO",
+              "CORRECCION"
+            ],
+            "title": "Accion"
+          },
+          "persona": {
+            "type": "string",
+            "title": "Persona"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fecha"
+          },
+          "registro": {
+            "type": "string",
+            "title": "Registro",
+            "description": "A qué dato se refiere"
+          },
+          "antes": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Antes"
+          },
+          "despues": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Despues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accion",
+          "persona",
+          "fecha",
+          "registro"
+        ],
+        "title": "Movimiento",
+        "description": "Un registro o una corrección, para la ficha (VAC-33)."
       },
       "Novedad": {
         "properties": {
