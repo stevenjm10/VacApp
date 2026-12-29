@@ -9,6 +9,7 @@ import Animal from './componentes/moleculas/Animal.jsx'
 import Aviso from './componentes/moleculas/Aviso.jsx'
 import Cabecera from './componentes/moleculas/Cabecera.jsx'
 import Cargando from './componentes/moleculas/Cargando.jsx'
+import AvisosPush from './componentes/moleculas/AvisosPush.jsx'
 import Estado from './componentes/moleculas/Estado.jsx'
 import FilaRecordatorio from './componentes/moleculas/FilaRecordatorio.jsx'
 import Panel from './componentes/moleculas/Panel.jsx'
@@ -83,6 +84,7 @@ export default function Recordatorios({ lista, error, cargar }) {
   return (
     <main className="recordatorios">
       <Cabecera titulo="Recordatorios" detalle={fechaLarga(hoy())} alVolver={elegido ? cerrar : undefined} />
+      <AvisosPush />
       {error && lista && <Aviso titulo="La lista puede estar desactualizada">{error.message}</Aviso>}
       {contenido()}
     </main>

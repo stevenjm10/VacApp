@@ -1,0 +1,69 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import AvisosPush from './componentes/moleculas/AvisosPush.jsx'
+import { activar, desactivar, estado } from './push.js'
+
+const respuesta = (datos, status = 200) => ({ ok: status < 400, status, json: async () => datos })
+const VAPID = btoa('clave-publica-vapid')
+let suscripcion, registro, pedidos
+
+beforeEach(() => {
+  suscripcion = {
+    endpoint: 'https://push.ejemplo.com/abc',
+    toJSON: () => ({ endpoint: 'https://push.ejemplo.com/abc', keys: { p256dh: 'p', auth: 'a' } }),
+    unsubscribe: vi.fn(async () => true),
+  }
+  registro = {
+    pushManager: { getSubscription: vi.fn(async () => null), subscribe: vi.fn(async () => suscripcion) },
+  }
+  pedidos = []
+  Object.defineProperty(navigator, 'serviceWorker', {
+    configurable: true,
+    value: { register: vi.fn(async () => registro), ready: Promise.resolve(registro), getRegistration: vi.fn(async () => registro) },
+  })
+  Object.defineProperty(navigator, 'PushManager', { configurable: true, value: class {} })
+  vi.stubGlobal('Notification', { permission: 'default', requestPermission: vi.fn(async () => 'granted') })
+  vi.stubGlobal('fetch', vi.fn(async (ruta, opciones = {}) => {
+    pedidos.push([ruta, opciones])
+    if (ruta === '/api/push/config') return respuesta({ vapid_public_key: VAPID })
+    return respuesta({})
+  }))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+test('activa la cámara de avisos: permiso, service worker, suscripción y guardado', async () => {
+  expect(await activar()).toBe(true)
+  expect(Notification.requestPermission).toHaveBeenCalledOnce()
+  expect(navigator.serviceWorker.register).toHaveBeenCalledWith('/sw.js', { scope: '/' })
+  expect(registro.pushManager.subscribe).toHaveBeenCalledOnce()
+  expect(pedidos.find(([r]) => r === '/api/push/suscripciones')[1].body).toContain('https://push.ejemplo.com/abc')
+  expect(await estado()).toBe(true)
+})
+
+test('desactiva y borra la suscripción en el servidor', async () => {
+  registro.pushManager.getSubscription.mockResolvedValue(suscripcion)
+  expect(await desactivar()).toBe(false)
+  const borrado = pedidos.find(([r, o] ) => r === '/api/push/suscripciones' && o.method === 'DELETE')
+  expect(JSON.parse(borrado[1].body)).toEqual({ endpoint: suscripcion.endpoint })
+  expect(suscripcion.unsubscribe).toHaveBeenCalledOnce()
+})
+
+test('el botón permite activar y desactivar los avisos', async () => {
+  render(<AvisosPush />)
+  fireEvent.click(await screen.findByRole('button', { name: /Activar avisos/ }))
+  expect(await screen.findByRole('button', { name: /Avisos activados/ })).toBeTruthy()
+  registro.pushManager.getSubscription.mockResolvedValue(suscripcion)
+  fireEvent.click(screen.getByRole('button', { name: /Avisos activados/ }))
+  expect(await screen.findByRole('button', { name: /Activar avisos/ })).toBeTruthy()
+})
+
+test('si no da permiso, explica el fallo sin suscribir', async () => {
+  Notification.requestPermission.mockResolvedValue('denied')
+  await expect(activar()).rejects.toThrow('No diste permiso')
+  expect(registro.pushManager.subscribe).not.toHaveBeenCalled()
+})

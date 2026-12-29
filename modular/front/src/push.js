@@ -1,0 +1,47 @@
+import { pedir } from './api.js'
+
+// Avisos en el teléfono aunque la app esté cerrada (VAC-24)
+export const disponible = () =>
+  'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+
+function bytesDeBase64Url(texto) {
+  const bytes = Uint8Array.from(atob(texto.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
+  return bytes.buffer
+}
+
+export async function estado() {
+  if (!disponible() || Notification.permission !== 'granted') return false
+  const registro = await navigator.serviceWorker.getRegistration('/sw.js')
+  return Boolean(registro && await registro.pushManager.getSubscription())
+}
+
+export async function activar() {
+  if (!disponible()) throw new Error('Este navegador no permite avisos con la app cerrada.')
+  const permiso = await Notification.requestPermission()
+  if (permiso !== 'granted') throw new Error('No diste permiso para recibir avisos.')
+  const { vapid_public_key: llave } = await pedir('/api/push/config', undefined, undefined, 'GET')
+  if (!llave) throw new Error('El servidor aún no tiene configurados los avisos.')
+  const registro = await navigator.serviceWorker.register('/sw.js', { scope: '/' })
+  await navigator.serviceWorker.ready
+  const suscripcion = await registro.pushManager.getSubscription() ?? await registro.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: bytesDeBase64Url(llave),
+  })
+  const json = suscripcion.toJSON()
+  await pedir('/api/push/suscripciones', {
+    endpoint: json.endpoint,
+    p256dh: json.keys.p256dh,
+    auth: json.keys.auth,
+  })
+  return true
+}
+
+export async function desactivar() {
+  const registro = await navigator.serviceWorker.getRegistration('/sw.js')
+  const suscripcion = registro && await registro.pushManager.getSubscription()
+  if (suscripcion) {
+    await pedir('/api/push/suscripciones', { endpoint: suscripcion.endpoint }, undefined, 'DELETE')
+    await suscripcion.unsubscribe()
+  }
+  return false
+}

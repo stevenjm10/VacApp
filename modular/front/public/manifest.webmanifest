@@ -1,0 +1,19 @@
+{
+  "name": "VacApp",
+  "short_name": "VacApp",
+  "description": "Seguimiento de animales de hacienda",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3f3128",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
