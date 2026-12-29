@@ -91,3 +91,29 @@ def test_solo_de_1_a_3_fotos_y_de_la_propia_finca(api, finca, cuenta):
     assert api.get("/analisis", headers=ajena, params={"animal_id": animal}).status_code == 404
     suyo = api.post("/animales", headers=ajena, json={"especie": "bovino", "nombre": "Luna", "arete": "2"}).json()["id"]
     assert api.post("/analisis", headers=ajena, json={"animal_id": suyo, "fotos": fotos}).status_code == 404
+
+
+def test_un_animal_de_fuera_conserva_sus_analisis_al_comprarlo(api, finca, cuenta, monkeypatch):
+    monkeypatch.setattr(modelos, "problemas", lambda _: (0, 0))
+    cabeceras, animal, analizar = finca
+    de_fuera = analizar(animal_id=None, nombre="  Toro de Pérez ").json()
+    assert (de_fuera["animal_id"], de_fuera["nombre"]) == (None, "Toro de Pérez")
+    assert len(api.get("/animales", headers=cabeceras).json()) == 1  # no entra al inventario
+    assert api.get("/analisis", headers=cabeceras).json() == [de_fuera]
+    ajena = cuenta()[0]
+    assert api.get("/analisis", headers=ajena).json() == []
+
+    otro = api.post("/animales", headers=ajena, json={"especie": "bovino", "arete": "9"}).json()["id"]
+    assert api.post("/analisis/compras", headers=ajena, json={"nombre": "Toro de Pérez", "animal_id": otro}).json() == []
+    compra = {"nombre": "Toro de Pérez", "animal_id": animal}
+    for _ in range(2):  # repetirlo no cambia nada
+        assert [a["id"] for a in api.post("/analisis/compras", headers=cabeceras, json=compra).json()] == [de_fuera["id"]]
+    assert api.get("/analisis", headers=cabeceras).json() == []
+    assert api.get("/analisis", headers=cabeceras, params={"animal_id": animal}).json()[0]["id"] == de_fuera["id"]
+
+
+def test_pide_el_animal_o_un_nombre_pero_no_ambos(finca):
+    analizar = finca[2]
+    assert analizar(nombre="Toro").status_code == 422
+    assert analizar(animal_id=None).status_code == 422
+    assert analizar(animal_id=None, nombre="  ").status_code == 422

@@ -193,6 +193,9 @@ CREATE TABLE IF NOT EXISTS estimaciones (
 -- VAC-74: resultado del análisis de fotos. No borra datos.
 ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS nivel TEXT CHECK (nivel IN ('SIN_SENALES', 'REVISAR', 'VETERINARIO'));
 ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS clave_idempotencia UUID UNIQUE;
+-- VAC-76: un animal que no es de la finca no tiene ficha; se guarda con un nombre hasta que se registre.
+ALTER TABLE estimaciones ALTER COLUMN animal_id DROP NOT NULL;
+ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS nombre TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_estimaciones_animal ON estimaciones (animal_id, creado_en DESC);
 CREATE INDEX IF NOT EXISTS idx_estimaciones_usuario ON estimaciones (usuario_id, creado_en DESC);

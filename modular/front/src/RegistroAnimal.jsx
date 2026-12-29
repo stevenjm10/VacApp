@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { hoy, pedir } from './api.js'
 import { cuantos, ESPECIES, especieDe, mayuscula } from './especies.js'
-import { Enlace, ir, volver } from './rutas.jsx'
+import { Enlace, ir, useRuta, volver } from './rutas.jsx'
 import Campo from './componentes/atomos/Campo.jsx'
 import Especie from './componentes/atomos/Especie.jsx'
 import Icono from './componentes/atomos/Icono.jsx'
@@ -16,8 +16,10 @@ const igual = (uno, otro) => uno?.trim().toUpperCase() === otro?.trim().toUpperC
 
 // Registrar un animal con arete o un lote con su cantidad (VAC-11)
 export default function RegistroAnimal({ finca }) {
+  const analizado = useRuta().parametros.get('analizado') // se analizó antes de comprarlo (VAC-76)
+  const guardado = useRef(null) // si solo fallan sus análisis, reintentar no registra otro
   const [esLote, setEsLote] = useState(false)
-  const [datos, setDatos] = useState({ especie: 'bovino' })
+  const [datos, setDatos] = useState({ especie: 'bovino', nombre: analizado ?? '' })
   const [conMas, setConMas] = useState(false)
   const [error, setError] = useState(null)
   const [repetido, setRepetido] = useState(null) // el animal que ya tiene ese arete
@@ -37,7 +39,9 @@ export default function RegistroAnimal({ finca }) {
     limpiar()
     setEnviando(true)
     try {
-      const animal = await pedir('/api/animales', JSON.stringify(llenos))
+      const animal = guardado.current ?? await pedir('/api/animales', JSON.stringify(llenos))
+      guardado.current = animal
+      if (analizado) await pedir('/api/analisis/compras', JSON.stringify({ nombre: analizado, animal_id: animal.id }))
       if (!esLote) return ir(`/animales/${animal.id}?nuevo`, { reemplazar: true })
       setLote(animal)
     } catch (fallo) {
@@ -74,6 +78,7 @@ export default function RegistroAnimal({ finca }) {
   return (
     <main className="registro">
       <Cabecera titulo={esLote ? 'Registrar lote' : 'Registrar animal'} detalle={finca} alVolver={salir} />
+      {analizado && <p className="registro-analizado">Los análisis de «{analizado}» pasarán a su ficha.</p>}
       <div className="registro-columnas">
         <form onSubmit={enviar} onChange={limpiar}>
           <div className="registro-campos">
@@ -139,7 +144,7 @@ export default function RegistroAnimal({ finca }) {
             <button type="button" className="boton-texto" aria-expanded={conMas} onClick={() => setConMas(!conMas)}>
               {conMas ? 'Ocultar datos opcionales' : <><Icono nombre="agregar" tamano={20} /> Agregar más datos</>}
             </button>
-            {error && error.estado !== 409 && <Aviso titulo="No se guardó el registro">{error.message}</Aviso>}
+            {error && error.estado !== 409 && <Aviso titulo={guardado.current ? 'El animal se guardó, pero faltan sus análisis' : 'No se guardó el registro'}>{error.message}</Aviso>}
           </div>
           <div className="registro-acciones">
             <button type="submit" className="boton boton-grande" disabled={enviando}>
