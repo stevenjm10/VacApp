@@ -10,7 +10,9 @@ import Escanear from './paginas/Escanear.jsx'
 import Ficha from './paginas/Ficha.jsx'
 import Inventario from './paginas/Inventario.jsx'
 import Inicio from './paginas/Inicio.jsx'
+import SinConexion from './paginas/SinConexion.jsx'
 import { hoy } from './api.js'
+import { useAnimales } from './animales.js'
 import { useRecordatorios } from './recordatorios.js'
 import { useRuta } from './rutas.jsx'
 
@@ -83,6 +85,7 @@ export default function App() {
 
 // Las pantallas de quien ya entró
 function Finca({ ruta, sesion, alSalir, alVencer }) {
+  const animales = useAnimales()
   const recordatorios = useRecordatorios(ruta)
   const { lista, error } = recordatorios
   const vencida = error?.estado === 401
@@ -102,6 +105,7 @@ function Finca({ ruta, sesion, alSalir, alVencer }) {
     const dictar = DICTAR.exec(ruta)
     if (dictar) return <Dictar key={ruta} animalId={dictar[1]} />
     if (ruta === '/bitacora') return <Bitacora />
+    if (ruta === '/sin-conexion') return <SinConexion animales={animales} />
     if (ruta === '/recordatorios') return <Recordatorios {...recordatorios} />
     return <Inicio sesion={sesion} recordatorios={recordatorios} alSalir={alSalir} />
   }

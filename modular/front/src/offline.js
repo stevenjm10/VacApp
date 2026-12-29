@@ -1,0 +1,77 @@
+// Datos guardados en el teléfono para trabajar sin señal (VAC-31):
+// - 'animales': la última lista descargada de la finca
+// - 'pendientes': bitácoras con sus fotos que aún no subieron
+// IndexedDB guarda fotos grandes; si no está disponible, se usa localStorage.
+const BASE = 'vacapp-offline'
+const Version = 1
+
+function abrir() {
+  return new Promise((resolver, rechazar) => {
+    if (!('indexedDB' in window)) return rechazar(new Error('sin IndexedDB'))
+    const pedido = indexedDB.open(BASE, Version)
+    pedido.onupgradeneeded = () => pedido.result.createObjectStore('datos')
+    pedido.onsuccess = () => resolver(pedido.result)
+    pedido.onerror = () => rechazar(pedido.error)
+  })
+}
+
+function claveLocal(nombre) {
+  return `${BASE}:${nombre}`
+}
+
+function leerLocal(nombre) {
+  try {
+    return JSON.parse(localStorage.getItem(claveLocal(nombre)) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+export async function leer(nombre) {
+  try {
+    const db = await abrir()
+    return await new Promise((resolver, rechazar) => {
+      const peticion = db.transaction('datos', 'readonly').objectStore('datos').get(nombre)
+      peticion.onsuccess = () => resolver(peticion.result ?? null)
+      peticion.onerror = () => rechazar(peticion.error)
+    })
+  } catch {
+    return leerLocal(nombre)
+  }
+}
+
+export async function guardar(nombre, valor) {
+  try {
+    const db = await abrir()
+    await new Promise((resolver, rechazar) => {
+      const peticion = db.transaction('datos', 'readwrite').objectStore('datos').put(valor, nombre)
+      peticion.onsuccess = () => resolver()
+      peticion.onerror = () => rechazar(peticion.error)
+    })
+  } catch {
+    localStorage.setItem(claveLocal(nombre), JSON.stringify(valor))
+  }
+}
+
+export const animalesGuardados = () => leer('animales')
+export const guardarAnimales = (lista) => guardar('animales', lista)
+export const pendientes = async () => (await leer('pendientes')) ?? []
+export const guardarPendientes = (lista) => guardar('pendientes', lista)
+
+// Una foto del teléfono se convierte en texto para poder guardarla junto a la bitácora
+export function leerFoto(archivo) {
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader()
+    lector.onload = () => resolver({ nombre: archivo.name, tipo: archivo.type, datos: lector.result })
+    lector.onerror = () => rechazar(lector.error)
+    lector.readAsDataURL(archivo)
+  })
+}
+
+export function fotoDeDatos(datos, nombre = 'foto.jpg') {
+  const [cabeza, base64] = datos.split(',')
+  const tipo = /data:([^;]+)/.exec(cabeza)?.[1] || 'image/jpeg'
+  const binario = atob(base64)
+  const bytes = Uint8Array.from(binario, (c) => c.charCodeAt(0))
+  return new File([bytes], nombre, { type: tipo })
+}

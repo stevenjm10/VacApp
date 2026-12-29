@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { pedir } from '../api.js'
 import { ESPECIES, especieDe, mayuscula } from '../especies.js'
+import { animalesGuardados, guardarAnimales as guardarCache } from '../offline.js'
 import { Enlace, ir, useRuta } from '../rutas.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
 import Buscador from '../componentes/moleculas/Buscador.jsx'
@@ -39,7 +40,9 @@ export default function Inventario({ finca }) {
 
   const cargar = useCallback(() => {
     setError(null)
-    leer('/api/animales').then(setAnimales).catch(setError)
+    leer('/api/animales')
+      .then((lista) => { setAnimales(lista); void guardarCache(lista) })
+      .catch(() => animalesGuardados().then((lista) => { setAnimales(lista ?? []); setError(null) })) // sin señal se ven los descargados
     leer('/api/recordatorios').then((lista) => setControles(proximos(lista))).catch(() => setControles(null)) // sin ellos se ve igual el inventario
   }, [])
   useEffect(cargar, [cargar])

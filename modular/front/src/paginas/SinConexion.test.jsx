@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import Inventario from './Inventario.jsx'
+import SinConexion from './SinConexion.jsx'
+import { guardarAnimales, pendientes } from '../offline.js'
+
+const MORA = { id: 'a1', nombre: 'Mora', especie: 'bovino', arete: '027' }
+const respuesta = (datos, status = 200) => ({ ok: status < 400, status, json: async () => datos })
+
+beforeEach(() => {
+  localStorage.clear()
+  window.history.replaceState(null, '', '/sin-conexion')
+  vi.stubGlobal('localStorage', {
+    getItem: (k) => window.localStorage.getItem(k),
+    setItem: (k, v) => window.localStorage.setItem(k, v),
+    removeItem: (k) => window.localStorage.removeItem(k),
+  })
+  vi.stubGlobal('fetch', vi.fn(async (ruta, opciones = {}) => {
+    if (ruta === '/api/archivos') return respuesta({ id: 'foto-1' })
+    if (ruta === '/api/bitacoras') return respuesta({ id: 'novedad-1', ...JSON.parse(opciones.body) })
+    return respuesta([])
+  }))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+test('guarda la bitácora y sus fotos en el teléfono, muestra qué falta y la sube después', async () => {
+  render(<SinConexion animales={[MORA]} />)
+  fireEvent.change(screen.getByLabelText('Animal'), { target: { value: 'a1' } })
+  fireEvent.change(screen.getByLabelText('Qué pasó'), { target: { value: 'La Mora comió bien' } })
+  fireEvent.click(screen.getByRole('button', { name: /Guardar en el teléfono/ }))
+
+  expect(await screen.findByText(/Qué falta por subir \(1\)/)).toBeTruthy()
+  expect(screen.getByText('La Mora comió bien')).toBeTruthy()
+  expect(fetch).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('button', { name: /Subir ahora/ }))
+  await waitFor(() => expect(screen.getByText(/Qué falta por subir \(0\)/)).toBeTruthy())
+  const bitacora = fetch.mock.calls.find(([r]) => r === '/api/bitacoras')
+  expect(JSON.parse(bitacora[1].body)).toMatchObject({
+    animal_id: 'a1', nota: 'La Mora comió bien', motivo_sin_foto: 'Foto pendiente',
+  })
+  expect(await pendientes()).toEqual([])
+})
+
+test('sube las fotos guardadas antes que la bitácora', async () => {
+  render(<SinConexion animales={[MORA]} />)
+  fireEvent.change(screen.getByLabelText('Animal'), { target: { value: 'a1' } })
+  fireEvent.change(screen.getByLabelText('Qué pasó'), { target: { value: 'Revisión de ubre' } })
+  const archivo = new File(['contenido'], 'ubre.jpg', { type: 'image/jpeg' })
+  fireEvent.change(screen.getByLabelText(/Fotos/), { target: { files: [archivo] } })
+  expect(await screen.findByText('1 foto guardada en el teléfono')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /Guardar en el teléfono/ }))
+
+  fireEvent.click(await screen.findByRole('button', { name: /Subir ahora/ }))
+  await waitFor(() => expect(screen.getByText(/Qué falta por subir \(0\)/)).toBeTruthy())
+  expect(fetch.mock.calls.some(([r]) => r === '/api/archivos')).toBe(true)
+  const bitacora = fetch.mock.calls.find(([r]) => r === '/api/bitacoras')
+  expect(JSON.parse(bitacora[1].body).fotos).toEqual(['foto-1'])
+})
+
+test('si falla la subida, el registro sigue en la lista con el error', async () => {
+  fetch.mockImplementation(async (ruta) => ruta === '/api/bitacoras' ? respuesta({ mensaje: 'Sin señal' }, 503) : respuesta({}))
+  render(<SinConexion animales={[MORA]} />)
+  fireEvent.change(screen.getByLabelText('Animal'), { target: { value: 'a1' } })
+  fireEvent.change(screen.getByLabelText('Qué pasó'), { target: { value: 'Pendiente de señal' } })
+  fireEvent.click(screen.getByRole('button', { name: /Guardar en el teléfono/ }))
+  fireEvent.click(await screen.findByRole('button', { name: /Subir ahora/ }))
+  expect(await screen.findByText(/No se pudo subir: Sin señal/)).toBeTruthy()
+  expect(await pendientes()).toHaveLength(1)
+})
+
+test('el inventario muestra los animales descargados cuando no hay conexión', async () => {
+  await guardarAnimales([MORA])
+  fetch.mockImplementation(async (ruta) => ruta === '/api/animales' ? Promise.reject(new Error('sin red')) : respuesta([]))
+  render(<Inventario finca="La Norte" />)
+  expect(await screen.findByText('Mora · 027')).toBeTruthy()
+})
