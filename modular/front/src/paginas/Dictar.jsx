@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAnimales } from '../animales.js'
 import { hoy, pedir, subir } from '../api.js'
-import { esRecordatorio, falta, guardar, preparar, tituloDe } from '../dictado.js'
+import { conEspera, esRecordatorio, falta, guardar, MAXIMO_FOTOS, preparar, tituloDe } from '../dictado.js'
 import { useGrabadora } from '../grabadora.js'
 import { fechaCorta } from '../historial.js'
 import { Enlace, ir, useRuta, volver } from '../rutas.jsx'
@@ -41,6 +41,15 @@ export default function Dictar({ animalId }) {
   const [motivo, setMotivo] = useState('Foto pendiente')
   const [error, setError] = useState('')
   const [saliendo, setSaliendo] = useState(false)
+  const [espera, setEspera] = useState(0) // segundos para el reintento automático
+  const enPantalla = useRef(true) // al salir ya no se reintenta
+  useEffect(() => {
+    enPantalla.current = true
+    return () => {
+      enPantalla.current = false
+    }
+  }, [])
+  const insistir = (pedido) => conEspera(pedido, setEspera, () => enPantalla.current)
 
   useEffect(() => {
     if (!animalId) return
@@ -87,7 +96,7 @@ export default function Dictar({ animalId }) {
     setError('')
     setFase('interpretando')
     try {
-      const datos = await pedir('/api/dictados/interpretar', JSON.stringify({ texto: dicho, hoy: hoy(), animal_id: animalId ?? null }))
+      const datos = await insistir(() => pedir('/api/dictados/interpretar', JSON.stringify({ texto: dicho, hoy: hoy(), animal_id: animalId ?? null })))
       const lista = [...datos.novedades, ...(datos.recordatorios ?? [])].map((p) => preparar(p, { referencia_audio, texto: dicho }))
       setPropuestas(lista)
       setLeido(dicho)
@@ -109,7 +118,7 @@ export default function Dictar({ animalId }) {
     setFase('convirtiendo')
     let dicho
     try {
-      dicho = (await pedir('/api/dictados/transcribir', grabado, grabado.type)).texto
+      dicho = (await insistir(() => pedir('/api/dictados/transcribir', grabado, grabado.type))).texto
     } catch (fallo) {
       setError(fallo.message)
       setFase('fallo')
@@ -271,10 +280,16 @@ export default function Dictar({ animalId }) {
   }
 
   function consejo() {
+    if (espera) return `Hay muchos dictados a la vez. Lo tuyo no se pierde: reintentamos solos en ${espera} s.`
     if (etapa === 'pausado') return 'El micrófono está en pausa. Puedes continuar o revisar lo grabado.'
     if (etapa !== 'grabando') return 'Mantén la pantalla abierta hasta que termine.'
     return animalId ? 'Cuenta qué pasó. No hace falta decir su nombre.' : 'Di el nombre o el arete y cuenta qué pasó con cada animal.'
   }
+
+  // Varias novedades pueden ser del mismo animal: comparten el límite de fotos
+  const cupoDe = (p) => MAXIMO_FOTOS - propuestas
+    .filter((otra) => otra === p || (otra.animal_id && otra.animal_id === p.animal_id && otra.estado !== 'descartado'))
+    .reduce((suma, { fotos }) => suma + fotos.length, 0)
 
   function revision() {
     const guardando = fase === 'guardando'
@@ -283,14 +298,14 @@ export default function Dictar({ animalId }) {
         <section className="dictado-principal dictado-revision">
           {error && <Aviso>{error}</Aviso>}
           {propuestas.map((p) => (
-            <Propuesta key={p.clave} propuesta={p} animales={animales} motivo={motivo} bloqueada={guardando} alCambiar={cambiar(p.clave)} />
+            <Propuesta key={p.clave} propuesta={p} animales={animales} motivo={motivo} bloqueada={guardando} cupo={cupoDe(p)} alCambiar={cambiar(p.clave)} />
           ))}
           {porGuardar.some((p) => !esRecordatorio(p) && !p.fotos.length) && (
             <Campo etiqueta="Si no hay foto, ¿por qué?" value={motivo} onChange={(evento) => setMotivo(evento.target.value)} />
           )}
           <div className="dictado-panel">
             {porGuardar.length > 0 ? (
-              <button type="button" className="boton boton-grande" disabled={guardando || porGuardar.some((p) => falta(p, motivo))} onClick={guardarTodo}>
+              <button type="button" className="boton boton-grande" disabled={guardando || porGuardar.some((p) => p.subiendo || falta(p, motivo))} onClick={guardarTodo}>
                 <Icono nombre="confirmar" /> {guardando ? 'Guardando…' : 'Guardar todo'}
               </button>
             ) : <button type="button" className="boton boton-grande" onClick={() => volver(regreso)}>Terminar</button>}
@@ -308,6 +323,10 @@ export default function Dictar({ animalId }) {
     )
   }
 
+  // Las fotos del envase no se analizan: solo las que muestran al animal
+  const deAnimales = guardadas.filter((p) => !esRecordatorio(p) && !p.tipo && p.fotos.length)
+  const conFotos = [...new Set(deAnimales.map((p) => p.animal_id))]
+
   function resultado() {
     return (
       <Momento
@@ -321,6 +340,11 @@ export default function Dictar({ animalId }) {
           </Enlace>
         ))}
       >
+        {conFotos.map((id) => (
+          <Enlace key={id} a={`/animales/${id}/analizar?fotos=${deAnimales.filter((p) => p.animal_id === id).flatMap((p) => p.fotos)}`} className="boton boton-grande boton-borde">
+            <Icono nombre="analizar" /> Analizar las fotos{conFotos.length > 1 && ` de ${animales[id]?.nombre ?? animales[id]?.arete ?? 'este animal'}`}
+          </Enlace>
+        ))}
         <Enlace a="/" className="boton boton-grande">Volver a Inicio</Enlace>
         {guardadas.some(esRecordatorio) && <Enlace a="/recordatorios" className="boton-texto">Ver recordatorios</Enlace>}
       </Momento>

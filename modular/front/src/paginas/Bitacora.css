@@ -43,11 +43,18 @@
 }
 
 .bitacora-total {
-  margin: 16px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
   color: var(--pizarra);
   font-weight: 700;
   font-size: 16px;
   line-height: 22px;
+}
+
+.bitacora-total p {
+  margin: 0;
 }
 
 .bitacora-dia {

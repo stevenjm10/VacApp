@@ -260,3 +260,9 @@
     line-height: 28px;
   }
 }
+
+.registro-analizado {
+  margin: 0 16px 12px;
+  color: var(--pizarra);
+  font-weight: 700;
+}

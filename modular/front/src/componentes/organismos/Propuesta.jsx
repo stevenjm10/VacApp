@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { hoy, subir } from '../../api.js'
-import { AVISOS, esRecordatorio, falta, TIPOS, tituloDe } from '../../dictado.js'
+import { AVISOS, esRecordatorio, falta, MAXIMO_FOTOS, TIPOS, tituloDe } from '../../dictado.js'
 import { cadaCuanto, fechaLarga } from '../../historial.js'
 import Campo from '../atomos/Campo.jsx'
 import Icono from '../atomos/Icono.jsx'
@@ -24,8 +24,10 @@ function detalleDe(p) {
 }
 
 // Una novedad, aplicación o recordatorio entendido del dictado, listo para corregir
-export default function Propuesta({ propuesta: p, animales, motivo, bloqueada, alCambiar }) {
-  const [subiendo, setSubiendo] = useState(false)
+// `cupo` es cuántas fotos más caben para ese animal en todo el dictado
+export default function Propuesta({ propuesta: p, animales, motivo, bloqueada, cupo = MAXIMO_FOTOS, alCambiar }) {
+  const vistas = useRef({}) // cada foto se muestra desde el teléfono, sin volver a descargarla
+  useEffect(() => () => Object.values(vistas.current).forEach((vista) => URL.revokeObjectURL(vista)), [])
   const [errorFoto, setErrorFoto] = useState('')
   const [corrigiendo, setCorrigiendo] = useState(() => Boolean(falta(p, motivo))) // si falta algo, ya sale abierta
   const campo = (nombre) => ({ value: p[nombre], onChange: (evento) => alCambiar({ [nombre]: evento.target.value }) })
@@ -43,16 +45,22 @@ export default function Propuesta({ propuesta: p, animales, motivo, bloqueada, a
   }
 
   async function adjuntar(evento) {
-    const archivo = evento.target.files?.[0]
-    if (!archivo) return
-    setErrorFoto('')
-    setSubiendo(true)
+    const elegidas = [...(evento.target.files ?? [])]
+    if (!elegidas.length) return
+    setErrorFoto(elegidas.length > cupo ? `Solo caben ${MAXIMO_FOTOS} fotos por animal. Se agregaron las primeras.` : '')
+    alCambiar({ subiendo: true }) // mientras sube no se puede guardar: la foto se perdería
+    let fotos = p.fotos
     try {
-      alCambiar({ fotos: [...p.fotos, await subir(archivo)] })
+      for (const archivo of elegidas.slice(0, cupo)) { // de una en una: si una falla, quedan las anteriores
+        const id = await subir(archivo)
+        vistas.current[id] = URL.createObjectURL(archivo)
+        fotos = [...fotos, id]
+        alCambiar({ fotos })
+      }
     } catch (fallo) {
       setErrorFoto(fallo.message)
     }
-    setSubiendo(false)
+    alCambiar({ subiendo: false })
   }
 
   const pendiente = falta(p, motivo)
@@ -119,11 +127,21 @@ export default function Propuesta({ propuesta: p, animales, motivo, bloqueada, a
       {Number(p.peso_real_kg) > PESO_RARO && <p className="propuesta-aviso">{p.peso_real_kg} kg es mucho. Revisa el peso antes de guardar.</p>}
       {pendiente && <p className="propuesta-aviso"><Icono nombre="aviso" tamano={20} /> {pendiente}</p>}
       {(p.error || errorFoto) && <p role="alert" className="propuesta-error">{p.error || errorFoto}</p>}
+      {p.fotos.length > 0 && (
+        <ul className="propuesta-fotos">
+          {p.fotos.map((id, n) => (
+            <li key={id}>
+              <img src={vistas.current[id]} alt={`Foto ${n + 1}`} />
+              <button type="button" aria-label={`Quitar la foto ${n + 1}`} disabled={p.subiendo} onClick={() => alCambiar({ fotos: p.fotos.filter((otra) => otra !== id) })}><Icono nombre="cerrar" tamano={20} /></button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="propuesta-acciones">
-        {!aviso && (
+        {!aviso && cupo > 0 && (
           <label className="boton-texto propuesta-foto">
-            <Icono nombre="camara" tamano={20} /> {subiendo ? 'Subiendo foto…' : p.fotos.length ? `Foto adjuntada (${p.fotos.length})` : `Foto ${p.tipo ? 'del envase' : 'del animal'}`}
-            <input type="file" className="solo-lector" accept="image/jpeg,image/png,image/webp" onChange={adjuntar} disabled={subiendo} />
+            <Icono nombre="camara" tamano={20} /> {p.subiendo ? 'Subiendo foto…' : p.fotos.length ? 'Agregar otra foto' : `Foto ${p.tipo ? 'del envase' : 'del animal'}`}
+            <input type="file" className="solo-lector" accept="image/jpeg,image/png,image/webp" multiple onChange={adjuntar} disabled={p.subiendo} />
           </label>
         )}
         <button type="button" className="boton-texto" aria-expanded={corrigiendo} onClick={() => setCorrigiendo(!corrigiendo)}>{corrigiendo ? 'Listo' : 'Corregir'}</button>
