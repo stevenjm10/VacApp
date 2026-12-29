@@ -28,11 +28,11 @@ export async function activar() {
     applicationServerKey: bytesDeBase64Url(llave),
   })
   const json = suscripcion.toJSON()
-  await pedir('/api/push/suscripciones', {
+  await pedir('/api/push/suscripciones', JSON.stringify({
     endpoint: json.endpoint,
     p256dh: json.keys.p256dh,
     auth: json.keys.auth,
-  })
+  }))
   return true
 }
 
@@ -40,7 +40,7 @@ export async function desactivar() {
   const registro = await navigator.serviceWorker.getRegistration('/sw.js')
   const suscripcion = registro && await registro.pushManager.getSubscription()
   if (suscripcion) {
-    await pedir('/api/push/suscripciones', { endpoint: suscripcion.endpoint }, undefined, 'DELETE')
+    await pedir('/api/push/suscripciones', JSON.stringify({ endpoint: suscripcion.endpoint }), undefined, 'DELETE')
     await suscripcion.unsubscribe()
   }
   return false

@@ -22,7 +22,7 @@ beforeEach(() => {
     configurable: true,
     value: { register: vi.fn(async () => registro), ready: Promise.resolve(registro), getRegistration: vi.fn(async () => registro) },
   })
-  Object.defineProperty(navigator, 'PushManager', { configurable: true, value: class {} })
+  vi.stubGlobal('PushManager', class {})
   vi.stubGlobal('Notification', { permission: 'default', requestPermission: vi.fn(async () => 'granted') })
   vi.stubGlobal('fetch', vi.fn(async (ruta, opciones = {}) => {
     pedidos.push([ruta, opciones])

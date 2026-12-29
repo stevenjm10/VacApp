@@ -23,7 +23,7 @@ def test_guardar_y_quitar_la_suscripcion(api, cuenta):
     from app.comun.push_service import suscripciones_de
     assert suscripciones_de(sesion_ana["usuario_id"]) == [SUB]
 
-    assert api.delete("/push/suscripciones", headers=ana, json={"endpoint": SUB["endpoint"]}).status_code == 200
+    assert api.request("DELETE", "/push/suscripciones", headers=ana, json={"endpoint": SUB["endpoint"]}).status_code == 200
     assert suscripciones_de(sesion_ana["usuario_id"]) == []
 
 
@@ -31,7 +31,7 @@ def test_otra_cuenta_no_puede_quitar_la_suscripcion(api, cuenta):
     ana, sesion_ana = cuenta()
     otra, _ = cuenta()
     assert api.post("/push/suscripciones", headers=ana, json=SUB).status_code == 200
-    assert api.delete("/push/suscripciones", headers=otra, json={"endpoint": SUB["endpoint"]}).status_code == 200
+    assert api.request("DELETE", "/push/suscripciones", headers=otra, json={"endpoint": SUB["endpoint"]}).status_code == 200
 
     from app.comun.push_service import suscripciones_de
     guardadas = suscripciones_de(sesion_ana["usuario_id"])
