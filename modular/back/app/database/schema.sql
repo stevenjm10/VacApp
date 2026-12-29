@@ -123,6 +123,10 @@ CREATE TABLE IF NOT EXISTS novedades (
     motivo_sin_foto     TEXT
 );
 
+-- VAC-33: cuándo se anotó (fecha se puede corregir). Las filas anteriores quedan sin este dato.
+ALTER TABLE novedades ADD COLUMN IF NOT EXISTS creado_en TIMESTAMPTZ;
+ALTER TABLE novedades ALTER COLUMN creado_en SET DEFAULT NOW();
+
 CREATE INDEX IF NOT EXISTS idx_novedades_animal_fecha ON novedades (animal_id, fecha DESC);
 CREATE INDEX IF NOT EXISTS idx_novedades_usuario ON novedades (usuario_id, fecha DESC);
 CREATE INDEX IF NOT EXISTS idx_novedades_estado_sync ON novedades (estado_sync) WHERE estado_sync <> 'SINCRONIZADA';
