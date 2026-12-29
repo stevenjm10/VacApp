@@ -15,7 +15,13 @@ beforeEach(() => {
     unsubscribe: vi.fn(async () => true),
   }
   registro = {
-    pushManager: { getSubscription: vi.fn(async () => null), subscribe: vi.fn(async () => suscripcion) },
+    pushManager: {
+      getSubscription: vi.fn(async () => null),
+      subscribe: vi.fn(async () => {
+        registro.pushManager.getSubscription.mockResolvedValue(suscripcion)
+        return suscripcion
+      }),
+    },
   }
   pedidos = []
   Object.defineProperty(navigator, 'serviceWorker', {
