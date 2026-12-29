@@ -80,6 +80,11 @@ def test_el_despachador_envia_una_vez_y_abre_el_recordatorio(api, cuenta, monkey
 
 def test_una_suscripcion_caida_se_borra(api, cuenta, monkeypatch):
     ana, sesion = cuenta()
+    vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "nombre": "Mora", "arete": "1"}).json()["id"]
+    assert api.post("/recordatorios", headers=ana, json={
+        "animal_id": vaca, "tipo": "VACUNA", "descripcion": "Vacunar a Mora",
+        "vence": (date.today() - timedelta(days=1)).isoformat(),
+    }).status_code == 200
     assert api.post("/push/suscripciones", headers=ana, json=SUB).status_code == 200
     monkeypatch.setenv("VAPID_PUBLIC_KEY", "publica")
     monkeypatch.setenv("VAPID_PRIVATE_KEY", "privada")
