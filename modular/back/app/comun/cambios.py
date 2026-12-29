@@ -31,3 +31,14 @@ def corregir(cur, tabla: str, actual: dict, cambios: dict, sesion: Sesion) -> di
             (sesion.usuario_id, tabla, actual["id"], Json(detalle, dumps=EN_JSON)),
         )
     return actual | nuevo
+
+
+def correcciones(cur, ids: list) -> list[dict]:
+    """Quién corrigió esos registros, cuándo y qué decían antes."""
+    cur.execute(
+        """SELECT c.entidad, c.entidad_id, c.fecha, c.detalle, u.nombre AS persona
+           FROM cambios c JOIN usuarios u ON u.id = c.usuario_id
+           WHERE c.entidad_id = ANY(%s::uuid[]) AND c.accion = 'ACTUALIZAR'""",
+        ([str(i) for i in ids],),
+    )
+    return cur.fetchall()

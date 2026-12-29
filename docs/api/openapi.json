@@ -162,6 +162,7 @@
           "animales"
         ],
         "summary": "Registrar Animal",
+        "description": "Registra un animal o un lote. El peso queda como el primer pesaje de su bitácora (VAC-83).",
         "operationId": "registrar_animal",
         "security": [
           {
@@ -173,7 +174,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Animal"
+                "$ref": "#/components/schemas/NuevoAnimal"
               }
             }
           }
@@ -382,6 +383,79 @@
           },
           "409": {
             "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/animales/{animal_id}/cambios": {
+      "get": {
+        "tags": [
+          "animales"
+        ],
+        "summary": "Quien Cambio",
+        "description": "Quién registró y quién corrigió los datos del animal, del más nuevo al más antiguo (VAC-33).",
+        "operationId": "quien_cambio",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "animal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Animal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Movimiento"
+                  },
+                  "title": "Response Quien Cambio"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
             "content": {
               "application/json": {
                 "schema": {
@@ -699,6 +773,16 @@
               }
             }
           },
+          "429": {
+            "description": "`DEMASIADOS_PEDIDOS`: Se llegó al límite de pedidos; la cabecera Retry-After dice cuántos segundos esperar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "502": {
             "description": "`SERVICIO_EXTERNO`: Falló un servicio del que depende la API",
             "content": {
@@ -778,6 +862,16 @@
           },
           "422": {
             "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "`DEMASIADOS_PEDIDOS`: Se llegó al límite de pedidos; la cabecera Retry-After dice cuántos segundos esperar",
             "content": {
               "application/json": {
                 "schema": {
@@ -1446,7 +1540,7 @@
           "bitacoras y reportes"
         ],
         "summary": "Reporte",
-        "description": "Auditoría de un periodo: tratamientos aplicados y bitácoras escritas.",
+        "description": "Auditoría de un periodo: tratamientos aplicados, bitácoras escritas y tareas cumplidas (VAC-19).",
         "operationId": "reporte",
         "security": [
           {
@@ -1788,6 +1882,252 @@
         }
       }
     },
+    "/analisis": {
+      "post": {
+        "tags": [
+          "análisis de fotos"
+        ],
+        "summary": "Analizar",
+        "description": "Busca señales visibles en 1 a 3 fotos y guarda el resultado con el modelo usado (VAC-74).",
+        "operationId": "analizar",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDeAnalisis"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Analisis"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "`FORMATO_NO_ACEPTADO`: No es una foto o un audio de los que se aceptan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "`SERVICIO_EXTERNO`: Falló un servicio del que depende la API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "análisis de fotos"
+        ],
+        "summary": "Historial De Analisis",
+        "description": "Los análisis de un animal o, sin él, los de animales que no son de la finca. Primero el más reciente.",
+        "operationId": "historial_de_analisis",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "animal_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Animal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Analisis"
+                  },
+                  "title": "Response Historial De Analisis"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analisis/compras": {
+      "post": {
+        "tags": [
+          "análisis de fotos"
+        ],
+        "summary": "Pasar A La Finca",
+        "description": "El animal de fuera ya se registró: sus análisis pasan a su ficha (VAC-76). Repetirlo no cambia nada.",
+        "operationId": "pasar_a_la_finca",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Compra"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Analisis"
+                  },
+                  "type": "array",
+                  "title": "Response Pasar A La Finca"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/health": {
       "get": {
         "summary": "Health",
@@ -1831,8 +2171,25 @@
         ],
         "title": "Acceso"
       },
-      "Animal": {
+      "Analisis": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "animal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animal Id"
+          },
           "nombre": {
             "anyOf": [
               {
@@ -1842,99 +2199,56 @@
                 "type": "null"
               }
             ],
-            "title": "Nombre",
-            "description": "Nombre del animal"
+            "title": "Nombre"
           },
-          "especie": {
+          "nivel": {
             "type": "string",
             "enum": [
-              "bovino",
-              "porcino",
-              "ovino",
-              "avicola"
+              "SIN_SENALES",
+              "REVISAR",
+              "VETERINARIO"
             ],
-            "title": "Especie"
+            "title": "Nivel"
           },
-          "arete": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Arete",
-            "description": "Único en la finca; en un lote va vacío"
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
           },
-          "lote": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lote",
-            "description": "Nombre del lote, si no hay arete"
+          "fotos": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Fotos"
           },
-          "cantidad": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 1000000.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Cantidad",
-            "description": "Cuántos animales tiene el lote"
+          "modelo": {
+            "type": "string",
+            "title": "Modelo"
           },
-          "raza": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Raza"
+          "analizado_por": {
+            "type": "string",
+            "title": "Analizado Por"
           },
-          "sexo": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Sexo",
-            "description": "macho o hembra"
-          },
-          "nacimiento": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Nacimiento",
-            "description": "Fecha de nacimiento"
+          "creado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Creado En"
           }
         },
         "type": "object",
         "required": [
-          "especie"
+          "id",
+          "animal_id",
+          "nombre",
+          "nivel",
+          "motivo",
+          "fotos",
+          "modelo",
+          "analizado_por",
+          "creado_en"
         ],
-        "title": "Animal"
+        "title": "Analisis"
       },
       "AnimalDeFicha": {
         "properties": {
@@ -2638,6 +2952,27 @@
         ],
         "title": "Candidato"
       },
+      "Compra": {
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nombre",
+          "animal_id"
+        ],
+        "title": "Compra"
+      },
       "CorreccionAnimal": {
         "properties": {
           "nombre": {
@@ -3257,6 +3592,51 @@
         ],
         "title": "Interpretacion"
       },
+      "Movimiento": {
+        "properties": {
+          "accion": {
+            "type": "string",
+            "enum": [
+              "REGISTRO",
+              "CORRECCION"
+            ],
+            "title": "Accion"
+          },
+          "persona": {
+            "type": "string",
+            "title": "Persona"
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fecha"
+          },
+          "registro": {
+            "type": "string",
+            "title": "Registro",
+            "description": "A qué dato se refiere"
+          },
+          "antes": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Antes"
+          },
+          "despues": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Despues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "accion",
+          "persona",
+          "fecha",
+          "registro"
+        ],
+        "title": "Movimiento",
+        "description": "Un registro o una corrección, para la ficha (VAC-33)."
+      },
       "Novedad": {
         "properties": {
           "id": {
@@ -3714,6 +4094,175 @@
         ],
         "title": "NovedadPropuesta"
       },
+      "NuevoAnimal": {
+        "properties": {
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre",
+            "description": "Nombre del animal"
+          },
+          "especie": {
+            "type": "string",
+            "enum": [
+              "bovino",
+              "porcino",
+              "ovino",
+              "avicola"
+            ],
+            "title": "Especie"
+          },
+          "arete": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arete",
+            "description": "Único en la finca; en un lote va vacío"
+          },
+          "lote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lote",
+            "description": "Nombre del lote, si no hay arete"
+          },
+          "cantidad": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cantidad",
+            "description": "Cuántos animales tiene el lote"
+          },
+          "raza": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raza"
+          },
+          "sexo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sexo",
+            "description": "macho o hembra"
+          },
+          "nacimiento": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nacimiento",
+            "description": "Fecha de nacimiento"
+          },
+          "peso_real_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 99999.0,
+                "minimum": 0.01
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peso Real Kg",
+            "description": "Peso al registrarlo, en kilogramos; un lote no lo lleva"
+          }
+        },
+        "type": "object",
+        "required": [
+          "especie"
+        ],
+        "title": "NuevoAnimal"
+      },
+      "PedidoDeAnalisis": {
+        "properties": {
+          "animal_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Animal Id"
+          },
+          "nombre": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nombre",
+            "description": "Nombre o nota, si el animal no es de la finca"
+          },
+          "fotos": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "minItems": 1,
+            "title": "Fotos"
+          },
+          "clave_idempotencia": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Clave Idempotencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fotos"
+        ],
+        "title": "PedidoDeAnalisis"
+      },
       "Persona": {
         "properties": {
           "id": {
@@ -3955,6 +4504,13 @@
             },
             "type": "array",
             "title": "Bitacoras"
+          },
+          "tareas": {
+            "items": {
+              "$ref": "#/components/schemas/TareaCumplida"
+            },
+            "type": "array",
+            "title": "Tareas"
           }
         },
         "type": "object",
@@ -3963,7 +4519,8 @@
           "hasta",
           "resumen",
           "tratamientos",
-          "bitacoras"
+          "bitacoras",
+          "tareas"
         ],
         "title": "Reporte"
       },
@@ -3980,13 +4537,18 @@
           "bitacoras": {
             "type": "integer",
             "title": "Bitacoras"
+          },
+          "tareas": {
+            "type": "integer",
+            "title": "Tareas"
           }
         },
         "type": "object",
         "required": [
           "tratamientos",
           "animales_tratados",
-          "bitacoras"
+          "bitacoras",
+          "tareas"
         ],
         "title": "Resumen"
       },
@@ -4061,6 +4623,49 @@
         ],
         "title": "SesionFinca",
         "description": "Sesion autenticada sin roles: todos ven y hacen todo dentro de finca_id."
+      },
+      "TareaCumplida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "animal_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Animal Id"
+          },
+          "tipo": {
+            "type": "string",
+            "title": "Tipo"
+          },
+          "descripcion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descripcion"
+          },
+          "completado": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Completado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "animal_id",
+          "tipo",
+          "descripcion",
+          "completado"
+        ],
+        "title": "TareaCumplida"
       },
       "TextoDictado": {
         "properties": {

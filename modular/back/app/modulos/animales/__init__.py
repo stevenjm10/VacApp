@@ -2,6 +2,7 @@
 from uuid import UUID
 
 from app.modulos.animales import animales_service, bitacoras_service, tratamientos_service
+from app.modulos.animales.dependencias import registrar_tareas_cumplidas, registrar_verificadores_dictado
 from app.modulos.animales.tratamientos_service import Tipo, Unidad
 
 router = animales_service.router
@@ -40,6 +41,8 @@ __all__ = [
     "bitacoras_router",
     "exigir_animal",
     "listar_animales_finca",
+    "registrar_tareas_cumplidas",
+    "registrar_verificadores_dictado",
     "router",
     "router_qr",
     "tratamientos_router",

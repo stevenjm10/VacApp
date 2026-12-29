@@ -17,6 +17,7 @@ const FICHAS = {
   lote: { animal: luna('lote', null, { nombre: null, sexo: null, lote: 'Lote Alto', cantidad: 18, especie: 'avicola' }), tratamientos: [] },
 }
 const NOVEDADES = { uno: [{ id: 'n1', nota: 'Pesaje', fecha: '2025-10-01T12:00:00Z', peso_real_kg: 310, alimentacion: 'Pasto', registrada_por: 'Beto', fotos: ['f1', 'f2'] }], dos: [], lote: [] }
+const ANALISIS = {}
 let fallos
 let recordatorios
 
@@ -27,13 +28,14 @@ beforeEach(() => {
   fallos = {}
   recordatorios = []
   window.scrollTo = vi.fn()
-  vi.stubGlobal('fetch', vi.fn(async (ruta) => {
+  vi.stubGlobal('fetch', vi.fn(async (ruta, opciones) => {
     const url = new URL(ruta, 'http://prueba')
     const fallo = Object.entries(fallos).find(([parte]) => ruta.includes(parte))?.[1]
     if (fallo) return new Response(JSON.stringify({ mensaje: 'Falló' }), { status: fallo })
+    if (opciones?.method === 'PATCH') return new Response('{}')
     if (ruta.endsWith('/qr') || ruta.includes('/archivos/')) return new Response('png')
     const id = url.searchParams.get('animal_id') ?? url.pathname.split('/').pop()
-    const datos = ruta.includes('recordatorios') ? recordatorios : ruta.includes('bitacoras') ? NOVEDADES[id] : FICHAS[id]
+    const datos = ruta.includes('recordatorios') ? recordatorios : ruta.includes('analisis') ? ANALISIS[id] ?? [] : ruta.includes('bitacoras') ? NOVEDADES[id] : FICHAS[id]
     return new Response(JSON.stringify(datos ?? { mensaje: 'Animal no encontrado' }), { status: datos ? 200 : 404 })
   }))
 })
@@ -135,4 +137,63 @@ test('volver regresa al inventario si se llegó por un enlace directo', async ()
   await screen.findByText('Aftosa')
   fireEvent.click(screen.getByText('Volver'))
   expect(window.location.pathname).toBe('/animales')
+})
+
+test('ofrece analizar y muestra los análisis en el historial', async () => {
+  ANALISIS.dos = [{ id: 'z1', nivel: 'REVISAR', motivo: 'Uno de los dos modelos ve algo.', fotos: ['f1'], analizado_por: 'Beto', creado_en: '2026-12-20T15:00:00Z' }]
+  abrir('dos')
+  expect(await screen.findByText('Conviene revisar')).toBeTruthy()
+  expect(screen.getByText(/Uno de los dos modelos ve algo\. Lo pidió Beto/)).toBeTruthy()
+  expect(screen.getByText('Analizar', { selector: '.ficha-datos a' }).getAttribute('href')).toBe('/animales/dos/analizar')
+  delete ANALISIS.dos
+})
+
+const enviado = () => {
+  const [ruta, { body }] = fetch.mock.calls.find(([, opciones]) => opciones?.method === 'PATCH')
+  return [ruta, JSON.parse(body)]
+}
+
+test('edita el animal y solo envía lo que cambió', async () => {
+  abrir('uno')
+  fireEvent.click(await screen.findByText('Editar'))
+  fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Lunita' } })
+  fireEvent.change(screen.getByLabelText('Fecha de nacimiento'), { target: { value: '' } })
+  fireEvent.click(screen.getByText('Guardar cambios'))
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(enviado()).toEqual(['/api/animales/uno', { nombre: 'Lunita', nacimiento: null }])
+})
+
+test('corrige una novedad y una aplicación desde el historial', async () => {
+  abrir('uno')
+  fireEvent.click(await screen.findByLabelText('Corregir Pesaje'))
+  expect(screen.getByLabelText('Fecha').value).toBe('2025-10-01')
+  fireEvent.change(screen.getByLabelText('Peso (kg)'), { target: { value: '301' } })
+  fireEvent.click(screen.getByText('Guardar cambios'))
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(enviado()).toEqual(['/api/bitacoras/n1', { peso_real_kg: '301' }])
+
+  fetch.mockClear()
+  fireEvent.click(screen.getByLabelText('Corregir Aftosa'))
+  fireEvent.change(screen.getByLabelText('Repetir cada'), { target: { value: '6' } })
+  fireEvent.click(screen.getByText('Guardar cambios'))
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(enviado()).toEqual(['/api/tratamientos/t1', { frecuencia_cantidad: '6', frecuencia_unidad: 'dias' }])
+})
+
+test('si no se guarda la corrección lo dice y conserva lo escrito', async () => {
+  abrir('uno')
+  fireEvent.click(await screen.findByText('Editar'))
+  fireEvent.change(screen.getByLabelText('Arete'), { target: { value: '058' } })
+  fallos = { '/api/animales/uno': 409 }
+  fireEvent.click(screen.getByText('Guardar cambios'))
+  expect((await screen.findByRole('alert')).textContent).toContain('Falló')
+  expect(screen.getByLabelText('Arete').value).toBe('058')
+})
+
+test('de un lote se edita su nombre y su cantidad', async () => {
+  abrir('lote')
+  fireEvent.click(await screen.findByText('Editar'))
+  expect(screen.getByLabelText('Nombre del lote').value).toBe('Lote Alto')
+  expect(screen.getByLabelText('Animales sin arete').value).toBe('18')
+  expect(screen.queryByLabelText('Arete')).toBeNull()
 })

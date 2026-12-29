@@ -73,6 +73,22 @@
   text-align: center;
 }
 
+/* Los cinco destinos caben en los teléfonos, también en los más angostos */
+@media (max-width: 479px) {
+  .navegacion li a {
+    min-width: 56px;
+    padding-inline: 2px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 349px) {
+  .navegacion li a {
+    min-width: 0;
+    font-size: 13px;
+  }
+}
+
 @media (min-width: 1024px) {
   .con-navegacion {
     padding: 0 0 0 264px;

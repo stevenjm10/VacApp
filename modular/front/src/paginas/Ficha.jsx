@@ -6,21 +6,24 @@ import { Enlace, useRuta, volver } from '../rutas.jsx'
 import Arete from '../componentes/atomos/Arete.jsx'
 import Especie from '../componentes/atomos/Especie.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
+import Cambios from '../componentes/moleculas/Cambios.jsx'
 import Cargando from '../componentes/moleculas/Cargando.jsx'
 import EntradaHistorial from '../componentes/moleculas/EntradaHistorial.jsx'
 import Estado from '../componentes/moleculas/Estado.jsx'
 import Qr from '../componentes/moleculas/Qr.jsx'
+import Corregir from '../componentes/organismos/Corregir.jsx'
 import './Ficha.css'
 
 const leer = (ruta) => pedir(ruta, undefined, undefined, 'GET')
 
 // La ficha viene de VAC-60 y las novedades de la bitácora. El rango abierto trae todo desde el nacimiento
 async function leerFicha(id) {
-  const [ficha, novedades] = await Promise.all([
+  const [ficha, novedades, analisis] = await Promise.all([
     leer(`/api/tratamientos/ficha/${encodeURIComponent(id)}`),
     leer(`/api/bitacoras?desde=1900-01-01&hasta=2999-12-31&animal_id=${encodeURIComponent(id)}`),
+    leer(`/api/analisis?animal_id=${encodeURIComponent(id)}`),
   ])
-  return { ...ficha, novedades }
+  return { ...ficha, novedades, analisis }
 }
 
 export default function Ficha({ id }) {
@@ -28,6 +31,7 @@ export default function Ficha({ id }) {
   const [datos, setDatos] = useState(null)
   const [control, setControl] = useState(undefined) // undefined: cargando o sin control; null: no se pudo leer
   const [error, setError] = useState(null)
+  const [corrigiendo, setCorrigiendo] = useState(null) // { ruta, registro, titulo }
 
   const cargar = useCallback(() => {
     let vigente = true // si se cambia de animal, la respuesta anterior no debe mostrarse
@@ -35,6 +39,7 @@ export default function Ficha({ id }) {
     setDatos(null)
     setError(null)
     setControl(undefined)
+    setCorrigiendo(null)
     leerFicha(id).then(siVigente(setDatos)).catch(siVigente(setError))
     leer('/api/recordatorios')
       .then((lista) => lista.find((r) => r.animal_id === id && !r.completado))
@@ -80,6 +85,12 @@ export default function Ficha({ id }) {
           <h1>{nombre}</h1>
           <p>{animal.lote ? cuantos(animal.cantidad, animal.especie) : [especie, animal.raza].filter(Boolean).join(' · ')}</p>
         </div>
+        <button
+          type="button" className="boton-texto ficha-editar"
+          onClick={() => setCorrigiendo({ ruta: 'animales', registro: animal, titulo: `Editar ${nombre}` })}
+        >
+          <Icono nombre="editar" tamano={20} /> Editar
+        </button>
       </header>
       <aside className="ficha-datos">
         {recien && <p className="ficha-nueva" role="status"><Icono nombre="confirmar" /> {nombre} ya tiene su ficha</p>}
@@ -87,6 +98,7 @@ export default function Ficha({ id }) {
         <Enlace a={`/animales/${id}/dictar?grabar`} className="boton ficha-dictar">
           <Icono nombre="microfono" /> {animal.lote ? 'Dictar para el lote' : 'Dictar novedad'}
         </Enlace>
+        <Enlace a={`/animales/${id}/analizar`} className="boton boton-borde ficha-analizar"><Icono nombre="analizar" /> Analizar</Enlace>
         {sinRegistros && resumen}
         {control && (
           <Enlace a="/recordatorios" className="tarjeta-enlace ficha-control">
@@ -100,8 +112,12 @@ export default function Ficha({ id }) {
         )}
         {control === null && <p className="ficha-nota">No pudimos cargar el próximo control.</p>}
         <CodigoQr animal={animal} />
+        <Cambios key={id} animalId={id} version={datos} />
       </aside>
-      <Historial key={id} entradas={historial} esLote={Boolean(animal.lote)} sinNacimiento={!animal.nacimiento} />
+      <Historial key={id} entradas={historial} esLote={Boolean(animal.lote)} sinNacimiento={!animal.nacimiento} alCorregir={(entrada) => setCorrigiendo({ ...entrada, titulo: 'Corregir registro' })} />
+      {corrigiendo && (
+        <Corregir key={corrigiendo.registro.id} {...corrigiendo} alCerrar={() => setCorrigiendo(null)} alGuardar={() => leerFicha(id).then(setDatos, setError)} />
+      )}
     </main>
   )
 }
@@ -152,7 +168,7 @@ function CodigoQr({ animal }) {
   )
 }
 
-function Historial({ entradas, esLote, sinNacimiento }) {
+function Historial({ entradas, esLote, sinNacimiento, alCorregir }) {
   const [categoria, setCategoria] = useState('')
   const visibles = entradas.filter((entrada) => !categoria || entrada.categoria === categoria)
   const presentes = Object.keys(CATEGORIAS).filter((clave) => entradas.some((entrada) => entrada.categoria === clave))
@@ -168,7 +184,7 @@ function Historial({ entradas, esLote, sinNacimiento }) {
         )}
       </div>
       {!entradas.length && <Estado titulo="Aún no hay registros">Lo que dictes o anotes aparecerá aquí por fecha.</Estado>}
-      <ol>{visibles.map((entrada) => <EntradaHistorial key={entrada.id} entrada={entrada} />)}</ol>
+      <ol>{visibles.map((entrada) => <EntradaHistorial key={entrada.id} entrada={entrada} alCorregir={alCorregir} />)}</ol>
       {entradas.length > 0 && sinNacimiento && <p className="ficha-nota">Fecha de nacimiento sin registrar.</p>}
     </section>
   )

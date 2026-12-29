@@ -41,6 +41,11 @@
   padding-top: 12px;
 }
 
+.grupo-recordatorios {
+  display: grid;
+  gap: 10px;
+}
+
 .grupo-recordatorios h2 {
   display: flex;
   gap: 8px;

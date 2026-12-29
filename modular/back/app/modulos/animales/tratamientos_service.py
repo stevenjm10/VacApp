@@ -100,7 +100,7 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistra
         exigir_animal(cur, t.animal_id, sesion)
         exigir_archivos(cur, "FOTO", fotos, sesion)
         if t.dictado_id:
-            from app.modulos.voz_recordatorios import existe_dictado_de_animal
+            from app.modulos.animales.dependencias import existe_dictado_de_animal
 
             if not existe_dictado_de_animal(cur, t.dictado_id, t.animal_id):
                 raise HTTPException(404, "Dictado no encontrado")
