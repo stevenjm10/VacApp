@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.database.preparar import preparar
@@ -29,6 +30,20 @@ def test_cabeceras_de_seguridad(tmp_path, monkeypatch):
     assert "camera=(self)" in web.headers["Permissions-Policy"]  # sin esto no se escanea
     assert "default-src 'self'" in web.headers["Content-Security-Policy"]
     assert "Content-Security-Policy" not in api.headers
+
+
+@pytest.mark.parametrize("ambiente,visible", [("qa", True), ("produccion", False), (None, False)])
+def test_la_documentacion_solo_se_ve_en_qa(tmp_path, monkeypatch, ambiente, visible):
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "index.html").write_text("VacApp")
+    monkeypatch.chdir(tmp_path)
+    if ambiente is None:
+        monkeypatch.delenv("AMBIENTE", raising=False)
+    else:
+        monkeypatch.setenv("AMBIENTE", ambiente)
+    publicada = TestClient(app)
+    for ruta in ("/api/docs", "/api/redoc", "/api/openapi.json", "/docs", "/openapi.json"):
+        assert publicada.get(ruta).status_code == (200 if visible else 404)
 
 
 def test_preparar_la_base_otra_vez_conserva_los_datos(api, cuenta):

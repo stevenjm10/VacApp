@@ -75,6 +75,7 @@ PGTZ=America/Guayaquil
 ARCHIVOS_S3=$ARCHIVOS
 GROQ_API_KEY=$voz
 AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
+AMBIENTE=${IMAGEN##*:}
 FIN
 docker run --rm --env-file /etc/vacapp.env "$nueva" python -m app.database.preparar
 

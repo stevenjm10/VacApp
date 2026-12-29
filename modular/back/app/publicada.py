@@ -1,4 +1,6 @@
 """La app como se publica en QA y producción: la web en / y la API en /api."""
+import os
+
 from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
@@ -30,11 +32,17 @@ class Web(StaticFiles):
             return await super().get_response("index.html", scope)  # las pantallas las resuelve React
 
 
+RUTAS_DOCS = ("/api/docs", "/api/redoc", "/api/openapi.json", "/docs", "/redoc", "/openapi.json")
+
 app = FastAPI(openapi_url=None)
 
 
 @app.middleware("http")
 async def proteger(request: Request, call_next):
+    # La documentación de la API se ve en QA (AMBIENTE=qa), nunca en producción (VAC-79)
+    if request.url.path in RUTAS_DOCS and os.environ.get("AMBIENTE") != "qa":
+        from starlette.responses import Response
+        return Response("No encontrado", status_code=404)
     respuesta = await call_next(request)
     respuesta.headers.update(CABECERAS)
     if not request.url.path.startswith("/api/"):

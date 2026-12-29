@@ -54,6 +54,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-70 | [Ver la bitácora de la finca](VAC-70-bitacora.md) | En revisión |
 | VAC-71 | [Registrar lo aplicado al completar un recordatorio](VAC-71-registrar-lo-aplicado.md) | En revisión |
 | VAC-73 | [Probar los modelos de fotos y elegir](VAC-73-prueba-de-modelos.md) | En revisión |
+| VAC-79 | [Frenar intentos de contraseña y cerrar la documentación en producción](VAC-79-frenar-intentos-y-docs.md) | En revisión |
 | VAC-81 | [Rediseñar la pantalla de Inicio](VAC-81-nuevo-inicio.md) | En revisión |
 | VAC-83 | [Poner el peso al registrar un animal](VAC-83-peso-al-registrar.md) | En revisión |
 
