@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import App from '../App.jsx'
+
+const mora = { id: 'a1', nombre: 'Mora', arete: '027', especie: 'bovino' }
+let pedidos, fallo, subidas
+
+beforeEach(() => {
+  pedidos = []
+  fallo = null
+  subidas = 0
+  window.scrollTo = vi.fn()
+  URL.createObjectURL = () => 'blob:foto'
+  URL.revokeObjectURL = () => {}
+  vi.stubGlobal('localStorage', { getItem: (clave) => (clave === 'sesion' ? '{"nombre":"Ana","finca_nombre":"La Norte"}' : 'token') })
+  vi.stubGlobal('fetch', vi.fn(async (ruta, { method, body } = {}) => {
+    const responder = (datos, status = 200) => new Response(JSON.stringify(datos), { status })
+    if (ruta === '/api/archivos') return responder({ id: `f${(subidas += 1)}` })
+    if (ruta === '/api/analisis' && method === 'POST') {
+      pedidos.push(JSON.parse(body))
+      return fallo ? responder({ mensaje: fallo }, 502) : responder({ id: 'z1', nivel: 'VETERINARIO', motivo: 'Los dos modelos ven algo.', fotos: ['f1'] })
+    }
+    return responder(ruta === '/api/animales' ? [mora] : [])
+  }))
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
+})
+
+const abrir = (ruta) => {
+  window.history.replaceState(null, '', ruta)
+  render(<App />)
+}
+const tomar = (etiqueta) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { files: [new File(['x'], 'a.jpg', { type: 'image/jpeg' })] } })
+const boton = () => screen.getByText('Analizar', { selector: 'main button' })
+
+test('desde el menú se elige el animal, guía cada foto y muestra señales sin diagnosticar', async () => {
+  abrir('/')
+  fireEvent.click(await screen.findByText('Analizar', { selector: '.navegacion span' }))
+  expect(screen.getByText('Foto 1. El animal completo')).toBeTruthy()
+  tomar('Tomar o elegir la foto')
+  expect(await screen.findByText(/La zona del problema/)).toBeTruthy()
+  expect(boton().disabled).toBe(true) // falta el animal
+  fireEvent.change(screen.getByLabelText('Animal'), { target: { value: 'a1' } })
+  tomar('Agregar otra foto')
+  await waitFor(() => expect(boton().disabled).toBe(false))
+  fireEvent.click(boton())
+  expect(await screen.findByText('Llama al veterinario')).toBeTruthy()
+  expect(screen.getByText(/no un diagnóstico/)).toBeTruthy()
+  expect(pedidos[0]).toMatchObject({ animal_id: 'a1', fotos: ['f1', 'f2'] })
+  expect(screen.getByText('Ver la ficha').getAttribute('href')).toBe('/animales/a1')
+})
+
+test('si falla lo dice y el reintento no se guarda dos veces', async () => {
+  fallo = 'No se pudieron analizar las fotos. Inténtalo otra vez.'
+  abrir('/animales/a1/analizar')
+  await screen.findByText('Mora')
+  tomar('Tomar o elegir la foto')
+  await waitFor(() => expect(boton().disabled).toBe(false))
+  fireEvent.click(boton())
+  expect(await screen.findByText(/^No se pudieron analizar/)).toBeTruthy()
+  fallo = null
+  fireEvent.click(boton())
+  await screen.findByText('Llama al veterinario')
+  expect(pedidos[1].clave_idempotencia).toBe(pedidos[0].clave_idempotencia)
+})
+
+test('las fotos del dictado llegan listas y no pasan de 3', async () => {
+  abrir('/animales/a1/analizar?fotos=f7,f8,f9,f10')
+  await waitFor(() => expect(boton().disabled).toBe(false))
+  expect(screen.queryByText(/Agregar otra foto/)).toBeNull()
+  fireEvent.click(boton())
+  await screen.findByText('Llama al veterinario')
+  expect(pedidos[0].fotos).toEqual(['f7', 'f8', 'f9'])
+})

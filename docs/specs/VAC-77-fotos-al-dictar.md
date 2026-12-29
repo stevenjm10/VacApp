@@ -20,7 +20,7 @@ Que la bitácora guarde lo dictado y también lo que se ve.
 |---|---|---|---|
 | 1 | Al revisar el dictado se pueden agregar hasta 3 fotos por animal | `Dictar.test.jsx` y navegador | Cumple |
 | 2 | Las fotos son opcionales y se guardan con la novedad | `Dictar.test.jsx` y navegador: la novedad guarda sus 2 fotos | Cumple |
-| 3 | Si el animal está identificado, se ofrece analizarlas | Necesita la pantalla de análisis (VAC-75) | Pendiente |
+| 3 | Si el animal está identificado, se ofrece analizarlas | `Dictar.test.jsx`: al guardar aparece «Analizar las fotos» | Cumple |
 
 ## Cómo está hecho
 
@@ -28,7 +28,3 @@ Que la bitácora guarde lo dictado y también lo que se ve.
 - El límite suma todas las novedades del mismo animal en ese dictado.
 - Mientras una foto sube no se puede guardar, para no perderla.
 - La API no cambió: las fotos van a `POST /archivos` y su identificador viaja con el registro.
-
-## Pendiente
-
-- Ofrecer el análisis de las fotos. Se agrega con VAC-75, que crea esa pantalla.

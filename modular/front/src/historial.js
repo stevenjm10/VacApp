@@ -7,7 +7,15 @@ export const CATEGORIAS = {
   tratamiento: ['Tratamiento', 'Tratamientos'],
   observacion: ['Observación', 'Observaciones'],
   tarea: ['Tarea cumplida', 'Tareas cumplidas'], // solo sale en la bitácora
+  analisis: ['Análisis de fotos', 'Análisis de fotos'], // solo sale en la ficha
   nacimiento: ['Nacimiento', 'Nacimiento'],
+}
+
+// Los tres resultados que puede dar el análisis de fotos (VAC-73)
+export const NIVELES = {
+  SIN_SENALES: { titulo: 'Sin señales visibles', icono: 'confirmar' },
+  REVISAR: { titulo: 'Conviene revisar', icono: 'buscar' },
+  VETERINARIO: { titulo: 'Llama al veterinario', icono: 'aviso' },
 }
 
 const UNIDADES = { horas: 'hora', dias: 'día', semanas: 'semana', meses: 'mes' }
@@ -73,6 +81,13 @@ function deTarea(t) {
   return { id: t.id, fotos: [], dia: diaDe(t.completado), registrado: t.completado, categoria: 'tarea', titulo: t.descripcion, detalle: '' }
 }
 
+function deAnalisis(a) {
+  return {
+    id: a.id, fotos: a.fotos, dia: diaDe(a.creado_en), registrado: a.creado_en, categoria: 'analisis',
+    titulo: NIVELES[a.nivel].titulo, detalle: `${a.motivo} Lo pidió ${a.analizado_por}.`,
+  }
+}
+
 function deNovedad(n) {
   return {
     id: n.id,
@@ -87,8 +102,8 @@ function deNovedad(n) {
   }
 }
 
-export function armarHistorial({ animal, tratamientos, novedades, tareas = [] }) {
-  const entradas = [...tratamientos.map(deTratamiento), ...novedades.map(deNovedad), ...tareas.map(deTarea)]
+export function armarHistorial({ animal, tratamientos, novedades, tareas = [], analisis = [] }) {
+  const entradas = [...tratamientos.map(deTratamiento), ...novedades.map(deNovedad), ...tareas.map(deTarea), ...analisis.map(deAnalisis)]
   entradas.sort((a, b) => b.dia.localeCompare(a.dia) || new Date(b.registrado) - new Date(a.registrado))
   if (animal.nacimiento) {
     entradas.push({
