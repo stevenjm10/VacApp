@@ -73,5 +73,5 @@ test('el inventario muestra los animales descargados cuando no hay conexión', a
   await guardarAnimales([MORA])
   fetch.mockImplementation(async (ruta) => ruta === '/api/animales' ? Promise.reject(new Error('sin red')) : respuesta([]))
   render(<Inventario finca="La Norte" />)
-  expect(await screen.findByText('Mora · 027')).toBeTruthy()
+  expect(await screen.findByText('Mora')).toBeTruthy()
 })

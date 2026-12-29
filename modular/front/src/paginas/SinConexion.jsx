@@ -16,7 +16,7 @@ export default function SinConexion({ animales }) {
   const [nota, setNota] = useState('')
   const [fecha, setFecha] = useState(hoy())
   const [fotos, setFotos] = useState([])
-  const [motivo, setMotivo] = useState('')
+  const [motivo, setMotivo] = useState('Foto pendiente')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
 
@@ -69,7 +69,7 @@ export default function SinConexion({ animales }) {
     await guardarPendientes([...(await pendientes()), entrada])
     setNota('')
     setFotos([])
-    setMotivo('')
+    setMotivo('Foto pendiente')
     setGuardando(false)
     await recargar()
   }
