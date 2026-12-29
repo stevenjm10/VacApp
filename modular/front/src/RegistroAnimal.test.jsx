@@ -56,3 +56,20 @@ test('si falla muestra el motivo y conserva lo escrito', async () => {
   expect((await screen.findByRole('alert')).textContent).toContain('Sin servicio')
   expect(screen.getByLabelText('Arete').value).toBe('052')
 })
+
+test('un animal analizado antes de comprarlo conserva sus análisis, aunque haya que reintentar', async () => {
+  window.history.replaceState(null, '', '/animales/registrar?analizado=Toro')
+  let falla = true
+  fetch.mockImplementation(async (ruta) => (ruta.includes('compras') && falla ? respuesta({ mensaje: 'Sin servicio' }, 500) : respuesta({ id: 'a9' })))
+  render(<RegistroAnimal />)
+  expect(screen.getByLabelText('Nombre (opcional)').value).toBe('Toro')
+  escribir('Arete', '052')
+  guardar()
+  expect((await screen.findByRole('alert')).textContent).toContain('El animal se guardó')
+  falla = false
+  guardar()
+  await vi.waitFor(() => expect(window.location.pathname).toBe('/animales/a9'))
+  const rutas = fetch.mock.calls.map(([ruta]) => ruta)
+  expect(rutas).toEqual(['/api/animales', '/api/analisis/compras', '/api/analisis/compras'])
+  expect(JSON.parse(fetch.mock.calls[2][1].body)).toEqual({ nombre: 'Toro', animal_id: 'a9' })
+})

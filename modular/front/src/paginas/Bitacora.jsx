@@ -13,7 +13,7 @@ import Estado from '../componentes/moleculas/Estado.jsx'
 import Panel from '../componentes/moleculas/Panel.jsx'
 import './Bitacora.css'
 
-const { nacimiento: _, ...TIPOS } = CATEGORIAS // los nacimientos no se anotan: salen de la ficha
+const { nacimiento: _, analisis: __, ...TIPOS } = CATEGORIAS // los nacimientos y los análisis solo salen en la ficha
 const SIN_ANIMAL = { nombre: 'Toda la finca' }
 
 function masDias(dia, dias) {
@@ -24,11 +24,23 @@ function masDias(dia, dias) {
 
 // La API cuenta los días en UTC: lo anotado de noche en Ecuador cae en el siguiente. Se pide un día más y se recorta aquí
 async function leer(desde, hasta) {
-  const { tratamientos, bitacoras } = await pedir(`/api/reportes?${new URLSearchParams({ desde, hasta: masDias(hasta, 1) })}`, undefined, undefined, 'GET')
-  const animalDe = Object.fromEntries([...tratamientos, ...bitacoras].map((registro) => [registro.id, registro.animal_id]))
-  return armarHistorial({ animal: {}, tratamientos, novedades: bitacoras })
+  const { tratamientos, bitacoras, tareas } = await pedir(`/api/reportes?${new URLSearchParams({ desde, hasta: masDias(hasta, 1) })}`, undefined, undefined, 'GET')
+  const animalDe = Object.fromEntries([...tratamientos, ...bitacoras, ...tareas].map((registro) => [registro.id, registro.animal_id]))
+  return armarHistorial({ animal: {}, tratamientos, novedades: bitacoras, tareas })
     .filter(({ dia }) => dia >= desde && dia <= hasta) // un tratamiento vigente pudo empezar antes
     .map((entrada) => ({ ...entrada, animal_id: animalDe[entrada.id] }))
+}
+
+// Para Excel en español: separa con punto y coma y lleva BOM por las tildes. El apóstrofo evita que un texto dictado se lea como fórmula
+export function aCsv(filas) {
+  const celda = (valor) => `"${String(valor ?? '').replace(/^(?=[=+\-@\t\r])/, "'").replaceAll('"', '""')}"`
+  return `\uFEFF${filas.map((fila) => fila.map(celda).join(';')).join('\r\n')}\r\n`
+}
+
+function descargar(nombre, texto) {
+  const direccion = URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' }))
+  Object.assign(document.createElement('a'), { href: direccion, download: nombre }).click()
+  setTimeout(() => URL.revokeObjectURL(direccion), 1000) // algunos navegadores empiezan a leerlo después del clic
 }
 
 // Lo que se registró en la finca, día por día. Los filtros van en la dirección para no perderlos al volver (VAC-70)
@@ -66,6 +78,15 @@ export default function Bitacora() {
   })
   const animalDe = (entrada) => (entrada.animal_id ? animales[entrada.animal_id] ?? {} : SIN_ANIMAL)
 
+  const nombre = (animal) => animal.nombre ?? animal.lote ?? 'Sin nombre'
+
+  function descargarReporte(visibles) {
+    descargar(`vacapp-reporte-${desde}-a-${hasta}.csv`, aCsv([
+      ['Fecha', 'Animal', 'Arete', 'Tipo', 'Registro', 'Detalle'],
+      ...visibles.map((e) => [e.dia, nombre(animalDe(e)), animalDe(e).arete, CATEGORIAS[e.categoria][0], e.titulo, e.detalle]),
+    ]))
+  }
+
   function contenido() {
     if (fechasMal) return <Estado titulo="Revisa las fechas">La fecha «Desde» no puede ser posterior a «Hasta».</Estado>
     if (error) {
@@ -93,7 +114,10 @@ export default function Bitacora() {
     }
     return (
       <>
-        <p className="bitacora-total" role="status">{contar(visibles.length, 'registro', 'registros')}</p>
+        <div className="bitacora-total">
+          <p role="status">{contar(visibles.length, 'registro', 'registros')}</p>
+          <button type="button" className="boton-texto" onClick={() => descargarReporte(visibles)}>Descargar reporte</button>
+        </div>
         {[...new Set(visibles.map(({ dia }) => dia))].map((dia) => (
           <section key={dia} className="bitacora-dia">
             <h2><time dateTime={dia}>{fechaLarga(dia)}{dia.slice(0, 4) !== hoy().slice(0, 4) && ` de ${dia.slice(0, 4)}`}</time></h2>
@@ -111,7 +135,6 @@ export default function Bitacora() {
     )
   }
 
-  const nombre = (animal) => animal.nombre ?? animal.lote ?? 'Sin nombre'
   return (
     <main className="bitacora">
       <Cabecera titulo="Bitácora" detalle="Lo que se registró en la finca" />

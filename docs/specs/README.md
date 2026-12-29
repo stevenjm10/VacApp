@@ -31,6 +31,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-16 | [Escribir la bitácora diaria con foto](VAC-16-bitacora-diaria.md) | En revisión |
 | VAC-17 | [Registrar lo que se aplica con foto del medicamento](VAC-17-aplicaciones.md) | En curso |
 | VAC-18 | [Guardar fotos y audios](VAC-18-fotos-y-audios.md) | Listo |
+| VAC-19 | [Sacar reportes por animal y por finca](VAC-19-reportes.md) | En revisión |
 | VAC-20 | [Grabar un audio y convertirlo en texto](VAC-20-audio-a-texto.md) | Listo |
 | VAC-21 | [Convertir el dictado en novedades por animal](VAC-21-novedades-por-animal.md) | Listo |
 | VAC-22 | [Crear recordatorios desde el audio](VAC-22-crear-recordatorios.md) | Listo |
@@ -54,6 +55,10 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-70 | [Ver la bitácora de la finca](VAC-70-bitacora.md) | En revisión |
 | VAC-71 | [Registrar lo aplicado al completar un recordatorio](VAC-71-registrar-lo-aplicado.md) | En revisión |
 | VAC-73 | [Probar los modelos de fotos y elegir](VAC-73-prueba-de-modelos.md) | En revisión |
+| VAC-74 | [Conectar los modelos con la API y guardar los análisis](VAC-74-analizar-fotos.md) | En revisión |
+| VAC-75 | [Analizar un animal desde el menú y desde su ficha](VAC-75-pantalla-analizar.md) | En revisión |
+| VAC-76 | [Analizar un animal que no es de la finca](VAC-76-animal-de-otra-finca.md) | En revisión |
+| VAC-77 | [Agregar fotos al dictar una novedad](VAC-77-fotos-al-dictar.md) | En revisión |
 | VAC-81 | [Rediseñar la pantalla de Inicio](VAC-81-nuevo-inicio.md) | En revisión |
 | VAC-83 | [Poner el peso al registrar un animal](VAC-83-peso-al-registrar.md) | En revisión |
 

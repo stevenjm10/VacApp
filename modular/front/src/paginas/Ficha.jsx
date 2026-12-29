@@ -18,11 +18,12 @@ const leer = (ruta) => pedir(ruta, undefined, undefined, 'GET')
 
 // La ficha viene de VAC-60 y las novedades de la bitácora. El rango abierto trae todo desde el nacimiento
 async function leerFicha(id) {
-  const [ficha, novedades] = await Promise.all([
+  const [ficha, novedades, analisis] = await Promise.all([
     leer(`/api/tratamientos/ficha/${encodeURIComponent(id)}`),
     leer(`/api/bitacoras?desde=1900-01-01&hasta=2999-12-31&animal_id=${encodeURIComponent(id)}`),
+    leer(`/api/analisis?animal_id=${encodeURIComponent(id)}`),
   ])
-  return { ...ficha, novedades }
+  return { ...ficha, novedades, analisis }
 }
 
 export default function Ficha({ id }) {
@@ -97,6 +98,7 @@ export default function Ficha({ id }) {
         <Enlace a={`/animales/${id}/dictar?grabar`} className="boton ficha-dictar">
           <Icono nombre="microfono" /> {animal.lote ? 'Dictar para el lote' : 'Dictar novedad'}
         </Enlace>
+        <Enlace a={`/animales/${id}/analizar`} className="boton boton-borde ficha-analizar"><Icono nombre="analizar" /> Analizar</Enlace>
         {sinRegistros && resumen}
         {control && (
           <Enlace a="/recordatorios" className="tarjeta-enlace ficha-control">
