@@ -7,9 +7,11 @@ export function useAnimales() {
   const [animales, setAnimales] = useState({})
   useEffect(() => {
     let vigente = true
-    animalesGuardados().then((lista) => {
-      if (vigente && lista) setAnimales(Object.fromEntries(lista.map((animal) => [animal.id, animal])))
-    })
+    animalesGuardados()
+      .then((lista) => {
+        if (vigente && lista) setAnimales(Object.fromEntries(lista.map((animal) => [animal.id, animal])))
+      })
+      .catch(() => {})
     pedir('/api/animales', undefined, undefined, 'GET')
       .then((lista) => {
         void guardarAnimales(lista)
