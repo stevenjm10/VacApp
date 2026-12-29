@@ -152,6 +152,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "`DEMASIADOS_INTENTOS`: Demasiados intentos, espera antes de volver a probar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }

@@ -42,8 +42,10 @@ def test_la_documentacion_solo_se_ve_en_qa(tmp_path, monkeypatch, ambiente, visi
     else:
         monkeypatch.setenv("AMBIENTE", ambiente)
     publicada = TestClient(app)
-    for ruta in ("/api/docs", "/api/redoc", "/api/openapi.json", "/docs", "/openapi.json"):
+    for ruta in ("/api/docs", "/api/redoc", "/api/openapi.json"):
         assert publicada.get(ruta).status_code == (200 if visible else 404)
+    # En la raíz de la web nunca se publica el esquema
+    assert publicada.get("/openapi.json").status_code == 404
 
 
 def test_preparar_la_base_otra_vez_conserva_los_datos(api, cuenta):

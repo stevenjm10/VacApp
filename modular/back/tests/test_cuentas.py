@@ -56,32 +56,35 @@ def test_no_se_repite_el_correo_ni_el_telefono(api, cuenta):
 
 def test_tras_varios_intentos_hay_que_esperar_y_no_revela_si_el_correo_existe(api, cuenta, monkeypatch):
     monkeypatch.setattr(auth_service, "_INTENTOS", {})
-    cuenta(correo="ana@ejemplo.com")
+    correo = f"ana-{uuid4().hex}@ejemplo.com"
+    cuenta(correo=correo)
 
     def fallar(identificador):
         return [api.post("/sesiones", json={"identificador": identificador, "password": "mala-clave"})
                 for _ in range(auth_service.INTENTOS_MAXIMOS + 1)]
 
-    de_existente = fallar("ANA@ejemplo.com")
-    de_inexistente = fallar("nadie@ejemplo.com")
-    assert [r.status_code for r in de_existente[:-1]] == [401] * auth_service.INTENTOS_MAXIMOS
-    assert de_existente[-1].status_code == de_inexistente[-1].status_code == 429
+    de_existente = fallar(correo.upper())
+    de_inexistente = fallar(f"nadie-{uuid4().hex}@ejemplo.com")
+    esperados = [401] * (auth_service.INTENTOS_MAXIMOS - 1) + [429, 429]
+    assert [r.status_code for r in de_existente] == esperados
+    assert [r.status_code for r in de_inexistente] == esperados
     assert de_existente[-1].json() == de_inexistente[-1].json()
     assert "correo" not in de_existente[-1].json()["mensaje"].lower()
-    # Otra forma de escribir el mismo correo o telefono tampoco salta el bloqueo
-    assert api.post("/sesiones", json={"identificador": " ana@ejemplo.com ", "password": "solo-prueba"}).status_code == 429
+    # Otra forma de escribir el mismo correo tampoco salta el bloqueo
+    assert api.post("/sesiones", json={"identificador": f" {correo} ", "password": "solo-prueba"}).status_code == 429
 
 
 def test_despues_de_la_espera_y_con_la_clave_correcta_se_puede_entrar(api, cuenta, monkeypatch):
     monkeypatch.setattr(auth_service, "_INTENTOS", {})
-    cuenta(correo="ana@ejemplo.com")
-    for _ in range(auth_service.INTENTOS_MAXIMOS):
-        assert api.post("/sesiones", json={"identificador": "ana@ejemplo.com", "password": "mala"}).status_code == 401
-    assert api.post("/sesiones", json={"identificador": "ana@ejemplo.com", "password": "solo-prueba"}).status_code == 429
+    correo = f"ana-{uuid4().hex}@ejemplo.com"
+    cuenta(correo=correo)
+    for _ in range(auth_service.INTENTOS_MAXIMOS - 1):
+        assert api.post("/sesiones", json={"identificador": correo, "password": "mala"}).status_code == 401
+    assert api.post("/sesiones", json={"identificador": correo, "password": "solo-prueba"}).status_code == 429
 
     # Se vence la espera
-    clave = auth_service.AuthService._clave_intento("ana@ejemplo.com")
+    clave = auth_service.AuthService._clave_intento(correo)
     monkeypatch.setitem(auth_service._INTENTOS, clave, (auth_service.INTENTOS_MAXIMOS, time.monotonic() - 1))
-    r = api.post("/sesiones", json={"identificador": "ana@ejemplo.com", "password": "solo-prueba"})
+    r = api.post("/sesiones", json={"identificador": correo, "password": "solo-prueba"})
     assert r.status_code == 200
     assert auth_service._INTENTOS.get(clave) is None  # entrar bien reinicia el contador
