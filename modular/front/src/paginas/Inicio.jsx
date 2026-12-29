@@ -12,6 +12,7 @@ import './Inicio.css'
 
 const ACCESOS = [
   ['/dictar?grabar', 'microfono', 'Dictar'],
+  ['/analizar', 'analizar', 'Analizar'],
   ['/escanear', 'codigoqr', 'Escanear QR'],
   ['/animales/registrar', 'agregar', 'Registrar animal'],
 ]

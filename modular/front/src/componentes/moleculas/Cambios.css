@@ -1,0 +1,21 @@
+.cambios-lista {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cambios-lista li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
+  overflow-wrap: anywhere;
+}
+
+.cambios-lista time {
+  color: var(--pizarra);
+}
