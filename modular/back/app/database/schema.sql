@@ -190,6 +190,10 @@ CREATE TABLE IF NOT EXISTS estimaciones (
     creado_en                TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- VAC-74: resultado del análisis de fotos. No borra datos.
+ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS nivel TEXT CHECK (nivel IN ('SIN_SENALES', 'REVISAR', 'VETERINARIO'));
+ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS clave_idempotencia UUID UNIQUE;
+
 CREATE INDEX IF NOT EXISTS idx_estimaciones_animal ON estimaciones (animal_id, creado_en DESC);
 CREATE INDEX IF NOT EXISTS idx_estimaciones_usuario ON estimaciones (usuario_id, creado_en DESC);
 CREATE INDEX IF NOT EXISTS idx_estimaciones_reentrenar ON estimaciones (requiere_reentrenamiento) WHERE requiere_reentrenamiento = TRUE;
