@@ -11,11 +11,6 @@ const respuesta = (datos, status = 200) => ({ ok: status < 400, status, json: as
 beforeEach(() => {
   localStorage.clear()
   window.history.replaceState(null, '', '/sin-conexion')
-  vi.stubGlobal('localStorage', {
-    getItem: (k) => window.localStorage.getItem(k),
-    setItem: (k, v) => window.localStorage.setItem(k, v),
-    removeItem: (k) => window.localStorage.removeItem(k),
-  })
   vi.stubGlobal('fetch', vi.fn(async (ruta, opciones = {}) => {
     if (ruta === '/api/archivos') return respuesta({ id: 'foto-1' })
     if (ruta === '/api/bitacoras') return respuesta({ id: 'novedad-1', ...JSON.parse(opciones.body) })

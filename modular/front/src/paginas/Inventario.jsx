@@ -42,7 +42,10 @@ export default function Inventario({ finca }) {
     setError(null)
     leer('/api/animales')
       .then((lista) => { setAnimales(lista); void guardarCache(lista) })
-      .catch(() => animalesGuardados().then((lista) => { setAnimales(lista ?? []); setError(null) })) // sin señal se ven los descargados
+      .catch((fallo) => animalesGuardados().then((lista) => { // sin señal se ven los descargados; sin caché se ofrece reintentar
+        setAnimales(lista ?? [])
+        if (!lista?.length) setError(fallo)
+      }))
     leer('/api/recordatorios').then((lista) => setControles(proximos(lista))).catch(() => setControles(null)) // sin ellos se ve igual el inventario
   }, [])
   useEffect(cargar, [cargar])
