@@ -127,7 +127,7 @@ def extraer_tratamiento(texto: str) -> dict:
 AUDIO = {"requestBody": {"required": True, "content": {"audio/*": {"schema": {"type": "string", "format": "binary"}}}}}
 
 
-@router.post("/transcribir", responses=errores(400, 401, 413, 415, 502, 503), openapi_extra=AUDIO)
+@router.post("/transcribir", responses=errores(400, 401, 413, 415, 429, 502, 503), openapi_extra=AUDIO)
 async def transcribir(request: Request, sesion: Sesion) -> Transcripcion:
     """Recibe el audio en el cuerpo y devuelve el texto para que la persona lo corrija."""
     audio = await request.body()
@@ -135,7 +135,7 @@ async def transcribir(request: Request, sesion: Sesion) -> Transcripcion:
     return {"texto": await run_in_threadpool(voz_service.transcribir, audio, tipo)}
 
 
-@router.post("/interpretar", responses=errores(401, 404, 422, 502, 503))
+@router.post("/interpretar", responses=errores(401, 404, 422, 429, 502, 503))
 def interpretar(d: TextoDictado, sesion: Sesion) -> Interpretacion:
     """Propone las novedades y recordatorios de un dictado. No guarda nada."""
     hoy = d.hoy or date.today()

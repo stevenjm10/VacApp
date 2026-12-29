@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.database.db import get_conn
 from app.errores import errores
-from app.comun.cambios import corregir
+from app.comun.cambios import corregir, correcciones
 from app.comun.usuarios_service import Sesion
 
 router = APIRouter(prefix="/animales", tags=["animales"])
@@ -47,6 +47,16 @@ class AnimalRegistrado(Animal):
     qr: str  # lo crea el servidor al registrar el animal
     ultimo_peso_real_kg: float | None
     creado_en: datetime
+
+
+class Movimiento(BaseModel):
+    """Un registro o una corrección, para la ficha (VAC-33)."""
+    accion: Literal["REGISTRO", "CORRECCION"]
+    persona: str
+    fecha: datetime
+    registro: str = Field(description="A qué dato se refiere")
+    antes: dict = Field(default_factory=dict)
+    despues: dict = Field(default_factory=dict)
 
 
 def _validar(a: Animal):
@@ -124,6 +134,38 @@ def inventario(sesion: Sesion, especie: Especie | None = None) -> list[AnimalReg
             params.append(especie)
         cur.execute(sql + " ORDER BY creado_en", params)
         return cur.fetchall()
+
+
+@router.get("/{animal_id}/cambios", responses=errores(401, 404, 422))
+def quien_cambio(animal_id: UUID, sesion: Sesion) -> list[Movimiento]:
+    """Quién registró y quién corrigió los datos del animal, del más nuevo al más antiguo (VAC-33)."""
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """SELECT r.id, r.registro, r.fecha, u.nombre AS persona
+               FROM (
+                   SELECT id, usuario_id, creado_en AS fecha, 'Datos del animal' AS registro
+                     FROM animales WHERE id = %(id)s AND finca_id = %(finca)s
+                   UNION ALL
+                   SELECT id, usuario_id, COALESCE(creado_en, fecha), 'Novedad: ' || nota
+                     FROM novedades WHERE animal_id = %(id)s
+                   UNION ALL
+                   SELECT id, usuario_id, fecha, 'Aplicación: ' || producto
+                     FROM aplicaciones WHERE animal_id = %(id)s
+               ) r JOIN usuarios u ON u.id = r.usuario_id
+               WHERE EXISTS (SELECT 1 FROM animales WHERE id = %(id)s AND finca_id = %(finca)s)""",
+            {"id": str(animal_id), "finca": str(sesion.finca_id)},
+        )
+        registros = cur.fetchall()
+        if not registros:
+            raise HTTPException(404, "Animal no encontrado")
+        nombres = {str(r["id"]): r["registro"] for r in registros}
+        movimientos = [{"accion": "REGISTRO", **r} for r in registros]
+        movimientos += [
+            {"accion": "CORRECCION", "registro": nombres[str(c["entidad_id"])], **c["detalle"],
+             "persona": c["persona"], "fecha": c["fecha"]}
+            for c in correcciones(cur, list(nombres))
+        ]
+    return sorted(movimientos, key=lambda m: m["fecha"], reverse=True)
 
 
 @router.get(
