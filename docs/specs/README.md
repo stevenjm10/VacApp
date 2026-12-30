@@ -24,10 +24,10 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-2 | [Preparar repositorio, ramas y Docker](VAC-2-repositorio-y-docker.md) | Listo |
 | VAC-4 | [Actualizar el README con la idea nueva de VacApp](VAC-4-readme.md) | Listo |
 | VAC-11 | [Registrar un animal con su arete](VAC-11-registrar-animal.md) | Listo |
-| VAC-12 | [Crear el código QR de cada animal](VAC-12-qr-por-animal.md) | En revisión |
-| VAC-13 | [Escanear el QR y abrir la ficha](VAC-13-escanear-el-qr.md) | En revisión |
-| VAC-14 | [Lista de animales con símbolos por especie](VAC-14-inventario-por-especie.md) | En revisión |
-| VAC-15 | [Ficha de cada animal con su historial](VAC-15-ficha-del-animal.md) | En revisión |
+| VAC-12 | [Crear el código QR de cada animal](VAC-12-qr-por-animal.md) | Listo |
+| VAC-13 | [Escanear el QR y abrir la ficha](VAC-13-escanear-el-qr.md) | Listo |
+| VAC-14 | [Lista de animales con símbolos por especie](VAC-14-inventario-por-especie.md) | Listo |
+| VAC-15 | [Ficha de cada animal con su historial](VAC-15-ficha-del-animal.md) | Listo |
 | VAC-16 | [Escribir la bitácora diaria con foto](VAC-16-bitacora-diaria.md) | En revisión |
 | VAC-17 | [Registrar lo que se aplica con foto del medicamento](VAC-17-aplicaciones.md) | En curso |
 | VAC-18 | [Guardar fotos y audios](VAC-18-fotos-y-audios.md) | Listo |
@@ -50,7 +50,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-53 | [Desplegar automáticamente en QA](VAC-53-despliegue-automatico.md) | Listo |
 | VAC-55 | [Crear producción y publicar desde main](VAC-55-produccion.md) | Listo |
 | VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En revisión |
-| VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | En revisión |
+| VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | Listo |
 | VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
 | VAC-63 | [Documentar las pruebas y el análisis de fotos](VAC-63-pruebas-y-analisis.md) | En curso |
 | VAC-68 | [Dictar novedades desde la ficha del animal](VAC-68-dictado-desde-la-ficha.md) | En revisión |
