@@ -15,7 +15,8 @@ def enviar(para: str, asunto: str, texto: str) -> None:
     mensaje["To"] = para
     mensaje["Subject"] = asunto
     mensaje.set_content(texto)
+    contexto = ssl.create_default_context()  # exige un certificado válido
     with smtplib.SMTP(os.environ["SMTP_HOST"], int(os.environ.get("SMTP_PORT") or 587), timeout=20) as servidor:
-        servidor.starttls(context=ssl.create_default_context())
+        servidor.starttls(context=contexto)
         servidor.login(os.environ["SMTP_USER"], os.environ["SMTP_PASSWORD"])
         servidor.send_message(mensaje)
