@@ -60,10 +60,9 @@ Una foto puede tener más de un motivo.
 
 ## Pendiente
 
-- Repetir la medida de [VAC-73](VAC-73-prueba-de-modelos.md) con las 1.314 fotos: se hizo con las 1.683 y una muestra de 200.
 - Conseguir fotos sanas de pezuñas y bocas de cerca.
-- Pasar esta ficha y los datos a Confluence (páginas 08 y 13).
 
 ## Fuera de esta tarea
 
-- Medir los modelos (VAC-28) y elegirlos (VAC-73).
+- Elegir los modelos (VAC-73) y buscar los problemas en la app (VAC-28).
+- Medirlos con estas 1.314 fotos: el resultado está en la [página 08](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/851969) (VAC-63).
