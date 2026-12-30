@@ -127,6 +127,9 @@ y vuelve a subir: se revisa solo.
 Las pruebas de la API crean su propia base y la borran al terminar; tus datos no cambian. Si tu tarea
 cambia una ruta o una pantalla, cambia también su prueba.
 
+«Arranca con Docker» también recorre la app como una persona, en tamaño teléfono y computadora. Para repetirlo, con la
+app encendida, en `modular/front`: `npm ci`, `npx playwright install chromium` la primera vez y `npm run e2e`.
+
 ### Cambiar una ruta de la API
 
 [`docs/api/openapi.json`](docs/api/openapi.json) es el contrato entre la API y la app: qué recibe y qué
