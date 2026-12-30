@@ -160,7 +160,7 @@ test('edita el animal y solo envía lo que cambió', async () => {
   fireEvent.change(screen.getByLabelText('Fecha de nacimiento'), { target: { value: '' } })
   fireEvent.click(screen.getByText('Guardar cambios'))
   await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(enviado()).toEqual(['/api/animales/uno', { nombre: 'Lunita', nacimiento: null }])
+  expect(enviado()).toEqual(['/api/animales/uno', { nombre: 'Lunita', nacimiento: null, visto: { nombre: 'Luna', nacimiento: '2024-02-10' } }])
 })
 
 test('corrige una novedad y una aplicación desde el historial', async () => {
@@ -170,14 +170,14 @@ test('corrige una novedad y una aplicación desde el historial', async () => {
   fireEvent.change(screen.getByLabelText('Peso (kg)'), { target: { value: '301' } })
   fireEvent.click(screen.getByText('Guardar cambios'))
   await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(enviado()).toEqual(['/api/bitacoras/n1', { peso_real_kg: '301' }])
+  expect(enviado()).toEqual(['/api/bitacoras/n1', { peso_real_kg: '301', visto: { peso_real_kg: 310 } }])
 
   fetch.mockClear()
   fireEvent.click(screen.getByLabelText('Corregir Aftosa'))
   fireEvent.change(screen.getByLabelText('Repetir cada'), { target: { value: '6' } })
   fireEvent.click(screen.getByText('Guardar cambios'))
   await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-  expect(enviado()).toEqual(['/api/tratamientos/t1', { frecuencia_cantidad: '6', frecuencia_unidad: 'dias' }])
+  expect(enviado()).toEqual(['/api/tratamientos/t1', { frecuencia_cantidad: '6', frecuencia_unidad: 'dias', visto: { frecuencia_cantidad: null, frecuencia_unidad: null } }])
 })
 
 test('si no se guarda la corrección lo dice y conserva lo escrito', async () => {
@@ -196,4 +196,42 @@ test('de un lote se edita su nombre y su cantidad', async () => {
   expect(screen.getByLabelText('Nombre del lote').value).toBe('Lote Alto')
   expect(screen.getByLabelText('Animales sin arete').value).toBe('18')
   expect(screen.queryByLabelText('Arete')).toBeNull()
+})
+
+test('si otra persona cambió lo mismo muestra qué dice ahora y deja decidir', async () => {
+  const original = FICHAS.uno.animal
+  abrir('uno')
+  fireEvent.click(await screen.findByText('Editar'))
+  fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Lunita' } })
+  FICHAS.uno.animal = { ...original, nombre: 'Lunera', raza: 'Holstein' } // Beto guardó primero
+  const responder = fetch.getMockImplementation()
+  fetch.mockImplementation(async (ruta, opciones) => (opciones?.method === 'PATCH'
+    ? new Response(JSON.stringify({ mensaje: 'Beto cambió esto mientras lo corregías.' }), { status: 412 })
+    : responder(ruta, opciones)))
+  fireEvent.click(screen.getByText('Guardar cambios'))
+  const aviso = await screen.findByText(/ahora dice/)
+  expect(aviso.textContent).toBe('Beto cambió esto mientras lo corregías. Nombre: ahora dice «Lunera». Si guardas otra vez, queda lo tuyo.')
+  expect(screen.getByLabelText('Nombre').value).toBe('Lunita') // lo escrito se queda
+  expect(screen.getByLabelText('Raza').value).toBe('Holstein') // lo que no tocó se pone al día
+
+  fetch.mockClear()
+  fetch.mockImplementation(responder)
+  fireEvent.click(screen.getByText('Guardar cambios'))
+  await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(enviado()).toEqual(['/api/animales/uno', { nombre: 'Lunita', visto: { nombre: 'Lunera' } }])
+  FICHAS.uno.animal = original
+})
+
+test('si no puede releer lo que cambió la otra persona, lo dice y no pisa nada', async () => {
+  abrir('uno')
+  fireEvent.click(await screen.findByText('Editar'))
+  fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Lunita' } })
+  fallos = { '/api/animales/uno': 412, '/ficha/': 503 }
+  fireEvent.click(screen.getByText('Guardar cambios'))
+  expect((await screen.findByRole('alert')).textContent).toContain('Falló')
+  await vi.waitFor(() => expect(screen.getByText('Guardar cambios').disabled).toBe(false))
+  expect(screen.getByLabelText('Nombre').value).toBe('Lunita')
+  fetch.mockClear()
+  fireEvent.click(screen.getByText('Guardar cambios'))
+  expect(enviado()[1].visto).toEqual({ nombre: 'Luna' }) // sigue diciendo lo que vio: la API lo rechaza otra vez
 })
