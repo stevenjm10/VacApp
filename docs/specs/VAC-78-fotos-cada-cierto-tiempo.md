@@ -6,7 +6,7 @@
 | Responsable | Steven Morales |
 | Revisa | David Chalán |
 | Jira | [VAC-78](https://vacapp-uce.atlassian.net/browse/VAC-78) |
-| Pull requests | Por abrir |
+| Pull requests | [92](https://github.com/stevenjm10/VacApp/pull/92) |
 
 ## Para qué
 
