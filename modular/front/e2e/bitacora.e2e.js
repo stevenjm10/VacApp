@@ -31,7 +31,9 @@ test('CP-08 y CP-10: dictar para dos animales, uno con foto, y verlos en la bit�
   await page.getByRole('button', { name: /Mora.*Cojea/ }).click()
   await page.getByRole('link', { name: 'Ver su ficha' }).click()
   await page.getByRole('button', { name: 'Ver la foto' }).click()
-  await expect(page.getByRole('img', { name: 'Foto 1 de Cojea' })).toBeVisible()
+  const foto = page.getByRole('img', { name: 'Foto 1 de Cojea' })
+  await expect(foto).toBeVisible()
+  await expect(foto).not.toHaveJSProperty('naturalWidth', 0) // una foto que no cargó también cuenta como visible
 })
 
 test('CP-11: con un nombre repetido pregunta cuál es, y lo descartado no se guarda', async ({ page, cuenta }) => {
