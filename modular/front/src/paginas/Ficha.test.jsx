@@ -17,6 +17,7 @@ const FICHAS = {
   lote: { animal: luna('lote', null, { nombre: null, sexo: null, lote: 'Lote Alto', cantidad: 18, especie: 'avicola' }), tratamientos: [] },
 }
 const NOVEDADES = { uno: [{ id: 'n1', nota: 'Pesaje', fecha: '2025-10-01T12:00:00Z', peso_real_kg: 310, alimentacion: 'Pasto', registrada_por: 'Beto', fotos: ['f1', 'f2'] }], dos: [], lote: [] }
+const ANALISIS = {}
 let fallos
 let recordatorios
 
@@ -34,7 +35,7 @@ beforeEach(() => {
     if (opciones?.method === 'PATCH') return new Response('{}')
     if (ruta.endsWith('/qr') || ruta.includes('/archivos/')) return new Response('png')
     const id = url.searchParams.get('animal_id') ?? url.pathname.split('/').pop()
-    const datos = ruta.includes('recordatorios') ? recordatorios : ruta.includes('bitacoras') ? NOVEDADES[id] : FICHAS[id]
+    const datos = ruta.includes('recordatorios') ? recordatorios : ruta.includes('analisis') ? ANALISIS[id] ?? [] : ruta.includes('bitacoras') ? NOVEDADES[id] : FICHAS[id]
     return new Response(JSON.stringify(datos ?? { mensaje: 'Animal no encontrado' }), { status: datos ? 200 : 404 })
   }))
 })
@@ -136,6 +137,15 @@ test('volver regresa al inventario si se llegó por un enlace directo', async ()
   await screen.findByText('Aftosa')
   fireEvent.click(screen.getByText('Volver'))
   expect(window.location.pathname).toBe('/animales')
+})
+
+test('ofrece analizar y muestra los análisis en el historial', async () => {
+  ANALISIS.dos = [{ id: 'z1', nivel: 'REVISAR', motivo: 'Uno de los dos modelos ve algo.', fotos: ['f1'], analizado_por: 'Beto', creado_en: '2026-12-20T15:00:00Z' }]
+  abrir('dos')
+  expect(await screen.findByText('Conviene revisar')).toBeTruthy()
+  expect(screen.getByText(/Uno de los dos modelos ve algo\. Lo pidió Beto/)).toBeTruthy()
+  expect(screen.getByText('Analizar', { selector: '.ficha-datos a' }).getAttribute('href')).toBe('/animales/dos/analizar')
+  delete ANALISIS.dos
 })
 
 const enviado = () => {

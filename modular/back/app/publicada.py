@@ -34,13 +34,23 @@ class Web(StaticFiles):
 
 RUTAS_DOCS = ("/api/docs", "/api/redoc", "/api/openapi.json", "/docs", "/redoc", "/openapi.json")
 
+
+def _es_qa() -> bool:
+    """AMBIENTE lo escribe en-instancia.sh en los equipos nuevos; en los ya instalados,
+    APP_URL (del balanceador) sigue diciendo si es QA sin tener que reinstalar el reloj."""
+    ambiente = os.environ.get("AMBIENTE")
+    if ambiente:
+        return ambiente == "qa"
+    return "vacapp-qa" in os.environ.get("APP_URL", "").lower()
+
+
 app = FastAPI(openapi_url=None)
 
 
 @app.middleware("http")
 async def proteger(request: Request, call_next):
-    # La documentación de la API se ve en QA (AMBIENTE=qa), nunca en producción (VAC-79)
-    if request.url.path in RUTAS_DOCS and os.environ.get("AMBIENTE") != "qa":
+    # La documentación de la API se ve en QA, nunca en producción (VAC-79)
+    if request.url.path in RUTAS_DOCS and not _es_qa():
         from starlette.responses import Response
         return Response("No encontrado", status_code=404)
     respuesta = await call_next(request)

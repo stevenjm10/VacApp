@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import Bitacora from './Bitacora.jsx'
+import Bitacora, { aCsv } from './Bitacora.jsx'
 import Navegacion from '../componentes/organismos/Navegacion.jsx'
 import { hoy } from '../api.js'
 
@@ -15,6 +15,7 @@ beforeEach(() => {
   reporte = {
     bitacoras: [novedad('n1', '2026-12-10T15:00:00Z', 'Cojea'), novedad('n2', '2026-12-12T12:00:00Z', 'Se arregló la cerca', null)],
     tratamientos: [vacuna('t1', '2026-12-10', 'Aftosa'), vacuna('t0', '2026-11-01', 'Empezó antes')],
+    tareas: [],
   }
   window.history.replaceState(null, '', '/bitacora?desde=2026-12-01&hasta=2026-12-15')
   vi.stubGlobal('localStorage', { getItem: () => 'token' })
@@ -67,7 +68,7 @@ test('cada registro abre su detalle y lleva a la ficha del animal', async () => 
 
 test('lo anotado de noche sale en su día aunque en UTC ya sea el siguiente', async () => {
   vi.stubEnv('TZ', 'America/Guayaquil')
-  reporte = { tratamientos: [], bitacoras: [novedad('n3', '2026-12-16T02:30:00Z', 'Parió anoche'), novedad('n4', '2026-12-16T14:00:00Z', 'Del día siguiente')] }
+  reporte = { tareas: [], tratamientos: [], bitacoras: [novedad('n3', '2026-12-16T02:30:00Z', 'Parió anoche'), novedad('n4', '2026-12-16T14:00:00Z', 'Del día siguiente')] }
   render(<Bitacora />)
   await screen.findByText('Parió anoche')
   expect(screen.queryByText('Del día siguiente')).toBeNull()
@@ -88,4 +89,25 @@ test('está en el menú y abre los últimos 30 días', async () => {
   expect(screen.getByRole('link', { name: 'Bitácora' }).getAttribute('aria-current')).toBe('page')
   expect(screen.getByLabelText('Hasta').value).toBe(hoy())
   await screen.findByText(/registro/, { selector: '[role=status], h2' })
+})
+
+test('incluye las tareas cumplidas y descarga lo que se ve', async () => {
+  reporte.tareas = [{ id: 'r1', animal_id: 'a1', tipo: 'VACUNA', descripcion: 'Vacunar contra la rabia', completado: '2026-12-11T15:00:00Z' }]
+  let archivo
+  URL.createObjectURL = (blob) => { archivo = blob; return 'blob:reporte' }
+  const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function () { this.dataset.nombre = this.download })
+  render(<Bitacora />)
+  await screen.findByText('Mora · 027')
+  await screen.findByText('4 registros')
+  elegir('Tipo', 'tarea')
+  fireEvent.click(screen.getByText('Descargar reporte'))
+  expect(clic.mock.contexts[0].dataset.nombre).toBe('vacapp-reporte-2026-12-01-a-2026-12-15.csv')
+  const lineas = new TextDecoder().decode(await archivo.arrayBuffer()).split('\r\n')
+  expect(lineas).toContain('"2026-12-11";"Mora";"027";"Tarea cumplida";"Vacunar contra la rabia";""')
+  expect(lineas).toHaveLength(3) // encabezado, la tarea y el salto final
+  clic.mockRestore()
+})
+
+test('un texto dictado no se convierte en fórmula ni rompe las columnas', () => {
+  expect(aCsv([['=1+1', 'dijo "ya"; y siguió', null]])).toBe('\uFEFF"\'=1+1";"dijo ""ya""; y siguió";""\r\n')
 })

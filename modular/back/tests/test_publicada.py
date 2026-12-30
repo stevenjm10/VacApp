@@ -32,15 +32,22 @@ def test_cabeceras_de_seguridad(tmp_path, monkeypatch):
     assert "Content-Security-Policy" not in api.headers
 
 
-@pytest.mark.parametrize("ambiente,visible", [("qa", True), ("produccion", False), (None, False)])
-def test_la_documentacion_solo_se_ve_en_qa(tmp_path, monkeypatch, ambiente, visible):
+@pytest.mark.parametrize("ambiente,url,visible", [
+    ("qa", None, True),
+    ("produccion", None, False),
+    (None, "http://vacapp-qa-1234.us-east-1.elb.amazonaws.com", True),
+    (None, "http://vacapp-produccion-1234.us-east-1.elb.amazonaws.com", False),
+    (None, None, False),
+])
+def test_la_documentacion_solo_se_ve_en_qa(tmp_path, monkeypatch, ambiente, url, visible):
     (tmp_path / "web").mkdir()
     (tmp_path / "web" / "index.html").write_text("VacApp")
     monkeypatch.chdir(tmp_path)
-    if ambiente is None:
-        monkeypatch.delenv("AMBIENTE", raising=False)
-    else:
-        monkeypatch.setenv("AMBIENTE", ambiente)
+    for nombre, valor in (("AMBIENTE", ambiente), ("APP_URL", url)):
+        if valor is None:
+            monkeypatch.delenv(nombre, raising=False)
+        else:
+            monkeypatch.setenv(nombre, valor)
     publicada = TestClient(app)
     for ruta in ("/api/docs", "/api/redoc", "/api/openapi.json"):
         assert publicada.get(ruta).status_code == (200 if visible else 404)

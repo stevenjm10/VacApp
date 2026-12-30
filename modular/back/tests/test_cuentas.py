@@ -89,3 +89,21 @@ def test_despues_de_la_espera_y_con_la_clave_correcta_se_puede_entrar(api, cuent
     r = api.post("/sesiones", json={"identificador": correo, "password": "solo-prueba"})
     assert r.status_code == 200
     assert auth_service._INTENTOS.get(clave) is None  # entrar bien reinicia el contador
+
+
+def test_tras_la_espera_un_solo_fallo_no_vuelve_a_bloquear(api, cuenta, monkeypatch):
+    monkeypatch.setattr(auth_service, "_INTENTOS", {})
+    correo = f"ana-{uuid4().hex}@ejemplo.com"
+    cuenta(correo=correo)
+    for _ in range(auth_service.INTENTOS_MAXIMOS - 1):
+        assert api.post("/sesiones", json={"identificador": correo, "password": "mala"}).status_code == 401
+    r = api.post("/sesiones", json={"identificador": correo, "password": "mala"})
+    assert r.status_code == 429
+    assert r.headers["Retry-After"] == str(auth_service.ESPERA_SEGUNDOS)
+
+    clave = auth_service.AuthService._clave_intento(correo)
+    monkeypatch.setitem(auth_service._INTENTOS, clave, (auth_service.INTENTOS_MAXIMOS, time.monotonic() - 1))
+    # Cumplida la espera se abre una ventana nueva: un fallo no bloquea otra vez
+    respuestas = [api.post("/sesiones", json={"identificador": correo, "password": "mala"})
+                  for _ in range(auth_service.INTENTOS_MAXIMOS)]
+    assert [r.status_code for r in respuestas] == [401] * (auth_service.INTENTOS_MAXIMOS - 1) + [429]

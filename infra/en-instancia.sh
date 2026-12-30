@@ -1,6 +1,6 @@
 #!/bin/bash
 # Vive dentro de cada instancia. ambiente.sh lo envía una vez, con IMAGEN, TURNO, BASE_HOST, CLAVE,
-# ARCHIVOS y AWS_DEFAULT_REGION al principio, y sin argumentos se instala. Desde ahí un reloj lo ejecuta con
+# ARCHIVOS, APP_URL y AWS_DEFAULT_REGION al principio, y sin argumentos se instala. Desde ahí un reloj lo ejecuta con
 # "actualizar" cada cuatro minutos: si la imagen aprobada cambió, la publica; si no responde, vuelve a la anterior.
 set -euo pipefail
 
@@ -65,6 +65,8 @@ actual=$(docker container inspect -f '{{.Image}}' vacapp 2>/dev/null || true)
 clave=$(aws secretsmanager get-secret-value --secret-id "$CLAVE" --query SecretString --output text)
 voz=$(aws ssm get-parameter --name /vacapp/voz --with-decryption --query Parameter.Value --output text) ||
   { voz=""; echo "Sin clave de voz: el dictado no funcionará (infra/README.md)."; }
+correo=$(aws ssm get-parameter --name /vacapp/correo --with-decryption --query Parameter.Value --output text) ||
+  { correo=""; echo "Sin cuenta de correo: no se podrá recuperar la contraseña (infra/README.md)."; }
 umask 077
 cat > /etc/vacapp.env <<FIN
 DATABASE_URL=postgresql://vacapp@$BASE_HOST:5432/vacapp
@@ -74,6 +76,10 @@ PGSSLMODE=${PGSSLMODE:-require}
 PGTZ=America/Guayaquil
 ARCHIVOS_S3=$ARCHIVOS
 GROQ_API_KEY=$voz
+SMTP_HOST=${correo:+smtp.gmail.com}
+SMTP_USER=${correo%% *}
+SMTP_PASSWORD=$(cut -s -d' ' -f2- <<< "$correo" | tr -d ' ')
+APP_URL=$APP_URL
 AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
 AMBIENTE=${IMAGEN##*:}
 FIN

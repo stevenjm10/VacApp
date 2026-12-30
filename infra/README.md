@@ -51,7 +51,16 @@ AWS no deja que el balanceador viejo y el nuevo compartan las instancias.
    ```
 
    Si la clave cambia, repetir esto y volver a encender. Sin ella todo funciona menos el dictado.
-4. Encender. Al final sale la dirección, que ya no cambia: guardarla en GitHub, en
+4. Guardar la cuenta que envía los correos para recuperar la contraseña. Hace falta una cuenta de Gmail con
+   verificación en dos pasos y una [contraseña de aplicación](https://myaccount.google.com/apppasswords), no la normal.
+   Escribir la cuenta, un espacio y esa contraseña:
+
+   ```bash
+   read -rs CORREO && aws ssm put-parameter --region us-east-1 --name /vacapp/correo --type SecureString --overwrite --value "$CORREO"; unset CORREO
+   ```
+
+   Sin ella todo funciona menos «Olvidé mi contraseña».
+5. Encender. Al final sale la dirección, que ya no cambia: guardarla en GitHub, en
    **Settings → Environments → (qa o produccion) → Environment variables**, con el nombre `URL`.
    Con ella GitHub comprueba que cada versión quedó publicada.
 

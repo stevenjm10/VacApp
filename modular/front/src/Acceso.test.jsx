@@ -107,3 +107,29 @@ test('si la sesión venció lo dice al entrar', async () => {
   expect((await screen.findByRole('alert')).textContent).toContain('Tu sesión venció')
   expect(localStorage.getItem('sesion')).toBeNull()
 })
+
+test('pide el enlace para recuperar la contraseña', async () => {
+  respuestas['/api/recuperaciones'] = [{ mensaje: 'Si ese correo tiene una cuenta, te enviamos un enlace.' }, 200]
+  render(<App />)
+  fireEvent.click(screen.getByText('Olvidé mi contraseña'))
+  escribir('Correo', 'ana@ejemplo.com')
+  fireEvent.click(screen.getByText('Enviar enlace'))
+  expect(await screen.findByText(/Si ese correo tiene una cuenta/)).toBeTruthy()
+  expect(enviados['/api/recuperaciones']).toEqual({ correo: 'ana@ejemplo.com' })
+})
+
+test('el enlace del correo cambia la contraseña; si ya no sirve se pide otro', async () => {
+  window.history.replaceState(null, '', '/recuperar#abc.def')
+  respuestas['/api/recuperaciones/clave'] = [{ mensaje: 'Este enlace ya no sirve. Pide uno nuevo.' }, 400]
+  render(<App />)
+  escribir('Contraseña nueva', 'otra-clave')
+  fireEvent.click(screen.getByText('Cambiar contraseña'))
+  expect(await screen.findByText(/Este enlace ya no sirve/)).toBeTruthy()
+  expect(screen.getByText('Pedir otro enlace').getAttribute('href')).toBe('/recuperar')
+  respuestas['/api/recuperaciones/clave'] = [{ mensaje: 'Tu contraseña cambió. Ingresa con la nueva.' }, 200]
+  fireEvent.click(screen.getByText('Cambiar contraseña'))
+  expect(await screen.findByText(/Tu contraseña cambió/)).toBeTruthy()
+  expect(enviados['/api/recuperaciones/clave']).toEqual({ password: 'otra-clave', token: 'abc.def' })
+  fireEvent.click(screen.getByText('Ingresar'))
+  expect(screen.getByText('Ingresa a tu finca')).toBeTruthy()
+})

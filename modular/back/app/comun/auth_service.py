@@ -224,6 +224,8 @@ class AuthService:
             with _candado:
                 fallos, hasta = _INTENTOS.get(clave, (0, 0.0))
                 if hasta <= ahora:
+                    if fallos >= INTENTOS_MAXIMOS:  # cumplida la espera, empieza una ventana nueva
+                        fallos = 0
                     fallos += 1
                     hasta = ahora + ESPERA_SEGUNDOS if fallos >= INTENTOS_MAXIMOS else 0.0
                     if len(_INTENTOS) >= MAXIMO_CLAVES_EN_MEMORIA:  # no crecer sin limite
