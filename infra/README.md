@@ -24,10 +24,12 @@ y se actualiza sola. GitHub no entra a AWS y no guarda credenciales.
 2. Abrir **CloudShell** (el icono de terminal de la barra superior) y pegar, cambiando `qa` por `produccion` si toca:
 
    ```bash
-   git -C VacApp pull -q 2>/dev/null || git clone -q https://github.com/stevenjm10/VacApp
+   [ -d VacApp ] || git clone -q https://github.com/stevenjm10/VacApp
+   git -C VacApp fetch -q && git -C VacApp switch -q modular/qa && git -C VacApp pull -q
    bash VacApp/infra/ambiente.sh encender qa
    ```
 
+   `modular/qa` es la rama de la arquitectura en curso: de ahí salen los archivos de los dos ambientes.
    La primera vez tarda unos 15 minutos, casi todo por la base de datos. Hay que dejar la pestaña abierta.
    Si se corta, esperar unos minutos y repetir el comando.
 3. Al terminar de trabajar, lo mismo con `apagar`. Borra el balanceador y detiene las instancias y la base;
@@ -51,7 +53,16 @@ AWS no deja que el balanceador viejo y el nuevo compartan las instancias.
    ```
 
    Si la clave cambia, repetir esto y volver a encender. Sin ella todo funciona menos el dictado.
-4. Encender. Al final sale la dirección, que ya no cambia: guardarla en GitHub, en
+4. Guardar la cuenta que envía los correos para recuperar la contraseña. Hace falta una cuenta de Gmail con
+   verificación en dos pasos y una [contraseña de aplicación](https://myaccount.google.com/apppasswords), no la normal.
+   Escribir la cuenta, un espacio y esa contraseña:
+
+   ```bash
+   read -rs CORREO && aws ssm put-parameter --region us-east-1 --name /vacapp/correo --type SecureString --overwrite --value "$CORREO"; unset CORREO
+   ```
+
+   Sin ella todo funciona menos «Olvidé mi contraseña».
+5. Encender. Al final sale la dirección, que ya no cambia: guardarla en GitHub, en
    **Settings → Environments → (qa o produccion) → Environment variables**, con el nombre `URL`.
    Con ella GitHub comprueba que cada versión quedó publicada.
 
@@ -61,6 +72,7 @@ AWS no deja que el balanceador viejo y el nuevo compartan las instancias.
 - `ambiente.sh`: encender y apagar.
 - `en-instancia.sh`: lo que cada instancia ejecuta para actualizarse.
 - `comprobar.sh`: lo que GitHub ejecuta para saber qué versión quedó publicada.
+- `carga.js`: prueba de carga con k6. Cada corrida deja una finca «Prueba de carga» en ese ambiente.
 
 Cada arquitectura nueva necesita un `Dockerfile` en su carpeta que escuche en el puerto 8000, responda en
 `/api/health`, tenga `python -m app.database.preparar` y publique `VERSION` en `/version.txt`. Lo demás no cambia.
