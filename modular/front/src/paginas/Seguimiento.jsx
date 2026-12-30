@@ -48,11 +48,12 @@ export default function Seguimiento({ animalId }) {
       setActivo(false)
     }
     // El navegador suelta el bloqueo al ocultar la app: se vuelve a pedir al regresar
-    const mantenerEncendida = async () => {
+    const mantenerEncendida = () => {
       if (document.visibilityState !== 'visible') return
-      const bloqueo = await navigator.wakeLock?.request('screen').catch(() => null)
-      if (vigente) pantalla = bloqueo
-      else bloqueo?.release()
+      navigator.wakeLock?.request('screen').then((bloqueo) => {
+        if (vigente) pantalla = bloqueo
+        else bloqueo.release()
+      }).catch(() => {}) // sin permiso para esto, igual toma las fotos
     }
     const esperar = (ms) => {
       setProxima(new Date(Date.now() + ms))
@@ -80,11 +81,11 @@ export default function Seguimiento({ animalId }) {
       video.current.srcObject = flujo
       await video.current.play()
       await esperar(PRIMERA)
-      while (vigente) {
+      for (;;) {
         await tomar()
-        if (vigente) await esperar(minutos * 60_000)
+        if (!vigente) return undefined
+        await esperar(minutos * 60_000)
       }
-      return undefined
     }
 
     mantenerEncendida()
