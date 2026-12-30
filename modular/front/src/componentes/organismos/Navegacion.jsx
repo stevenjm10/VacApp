@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import Icono from '../atomos/Icono.jsx'
 import Cuenta from '../moleculas/Cuenta.jsx'
 import { pendientes } from '../../offline.js'
+import { estaSubiendo } from '../../sincronizar.js'
 import { Enlace } from '../../rutas.jsx'
 import './Navegacion.css'
 
@@ -20,7 +21,10 @@ const iniciales = (nombre) => nombre.split(/\s+/).slice(0, 2).map((parte) => par
 export default function Navegacion({ ruta, sesion, porHacer = 0, alSalir }) {
   const [porSubir, setPorSubir] = useState(0)
   useEffect(() => {
-    const contar = () => pendientes().then((lista) => setPorSubir(lista.filter((p) => p.estado !== 'subiendo').length))
+    const usuario = sesion?.usuario_id
+    const contar = () => pendientes()
+      .then((lista) => setPorSubir(lista.filter((p) => (!usuario || p.usuario_id === usuario) && !estaSubiendo(p.clave)).length))
+      .catch(() => setPorSubir(0))
     void contar()
     window.addEventListener('pendientes-cambiados', contar)
     window.addEventListener('online', contar)
@@ -28,7 +32,7 @@ export default function Navegacion({ ruta, sesion, porHacer = 0, alSalir }) {
       window.removeEventListener('pendientes-cambiados', contar)
       window.removeEventListener('online', contar)
     }
-  }, [])
+  }, [sesion?.usuario_id])
 
   return (
     <nav className="navegacion" aria-label="Principal">

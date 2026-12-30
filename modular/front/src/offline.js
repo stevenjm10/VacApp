@@ -70,7 +70,7 @@ export const guardarPendientes = (lista) => guardar('pendientes', lista)
 export function leerFoto(archivo) {
   return new Promise((resolver, rechazar) => {
     const lector = new FileReader()
-    lector.onload = () => resolver({ nombre: archivo.name, tipo: archivo.type, datos: lector.result })
+    lector.onload = () => resolver({ clave: crypto.randomUUID(), nombre: archivo.name, tipo: archivo.type, datos: lector.result })
     lector.onerror = () => rechazar(lector.error)
     lector.readAsDataURL(archivo)
   })

@@ -14,6 +14,8 @@ import Inicio from './paginas/Inicio.jsx'
 import SinConexion from './paginas/SinConexion.jsx'
 import { hoy } from './api.js'
 import { useAnimales } from './animales.js'
+import { guardarAnimales } from './offline.js'
+import { subirTodo } from './sincronizar.js'
 import { useRecordatorios } from './recordatorios.js'
 import { useRuta } from './rutas.jsx'
 
@@ -65,6 +67,7 @@ export default function App() {
   const salir = useCallback(() => {
     localStorage.removeItem('token')
     localStorage.removeItem('sesion')
+    void guardarAnimales(null) // no dejar los animales de esta persona en el teléfono
     setSesion(null)
   }, [])
 
@@ -88,6 +91,12 @@ export default function App() {
 // Las pantallas de quien ya entró
 function Finca({ ruta, sesion, alSalir, alVencer }) {
   const animales = useAnimales()
+  useEffect(() => {
+    const subir = () => void subirTodo(sesion.usuario_id)
+    subir() // lo que quedó pendiente al cerrar la app, solo de quien entró
+    window.addEventListener('online', subir)
+    return () => window.removeEventListener('online', subir)
+  }, [sesion.usuario_id])
   const recordatorios = useRecordatorios(ruta)
   const { lista, error } = recordatorios
   const vencida = error?.estado === 401
@@ -109,7 +118,7 @@ function Finca({ ruta, sesion, alSalir, alVencer }) {
     const analizar = ANALIZAR.exec(ruta)
     if (analizar || ruta === '/analizar') return <Analizar key={ruta} animalId={analizar?.[1]} />
     if (ruta === '/bitacora') return <Bitacora />
-    if (ruta === '/sin-conexion') return <SinConexion animales={animales} />
+    if (ruta === '/sin-conexion') return <SinConexion animales={animales} usuarioId={sesion.usuario_id} />
     if (ruta === '/recordatorios') return <Recordatorios {...recordatorios} />
     return <Inicio sesion={sesion} recordatorios={recordatorios} alSalir={alSalir} />
   }

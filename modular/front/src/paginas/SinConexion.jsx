@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { hoy } from '../api.js'
 import { guardarPendientes, leerFoto, pendientes } from '../offline.js'
-import { subirPendiente, subirTodo } from '../sincronizar.js'
+import { estaSubiendo, subirPendiente, subirTodo } from '../sincronizar.js'
 import { Enlace, volver } from '../rutas.jsx'
 import Campo from '../componentes/atomos/Campo.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
@@ -10,7 +10,7 @@ import Estado from '../componentes/moleculas/Estado.jsx'
 import './SinConexion.css'
 
 // Registrar la bitácora en el teléfono y subirla después (VAC-31)
-export default function SinConexion({ animales }) {
+export default function SinConexion({ animales, usuarioId }) {
   const [lista, setLista] = useState([])
   const [animalId, setAnimalId] = useState('')
   const [nota, setNota] = useState('')
@@ -20,20 +20,16 @@ export default function SinConexion({ animales }) {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState('')
 
-  const recargar = useCallback(() => pendientes().then(setLista), [])
+  const recargar = useCallback(
+    () => pendientes().then((todas) => setLista(usuarioId ? todas.filter((p) => p.usuario_id === usuarioId) : todas)),
+    [usuarioId],
+  )
   useEffect(() => {
     void recargar()
     const avisar = () => void recargar()
     window.addEventListener('pendientes-cambiados', avisar)
     return () => window.removeEventListener('pendientes-cambiados', avisar)
   }, [recargar])
-
-  // Al volver la señal se sube lo pendiente, sin duplicar nada
-  useEffect(() => {
-    const subir = () => void subirTodo().then(setLista)
-    window.addEventListener('online', subir)
-    return () => window.removeEventListener('online', subir)
-  }, [])
 
   async function elegirFotos(evento) {
     setError('')
@@ -57,6 +53,7 @@ export default function SinConexion({ animales }) {
     setError('')
     const entrada = {
       clave: crypto.randomUUID(),
+      usuario_id: usuarioId ?? null,
       animal_id: animalId,
       nota: nota.trim(),
       fecha,
@@ -74,8 +71,8 @@ export default function SinConexion({ animales }) {
     await recargar()
   }
 
-  const nombres = Object.fromEntries((animales ?? []).map((a) => [a.id, a.nombre || a.lote || a.arete]))
-  const pendientesDeSubir = lista.filter((p) => p.estado !== 'subiendo')
+  const nombres = Object.fromEntries(Object.values(animales ?? {}).map((a) => [a.id, a.nombre || a.lote || a.arete]))
+  const pendientesDeSubir = lista.filter((p) => !estaSubiendo(p.clave))
 
   return (
     <main className="sin-conexion">
@@ -104,7 +101,7 @@ export default function SinConexion({ animales }) {
         <div className="sin-conexion-titulo">
           <h2>Qué falta por subir ({pendientesDeSubir.length})</h2>
           {pendientesDeSubir.length > 0 && (
-            <button type="button" className="boton-texto" onClick={() => void subirTodo().then(setLista)}>Subir todo</button>
+            <button type="button" className="boton-texto" onClick={() => void subirTodo(usuarioId).then(recargar)}>Subir todo</button>
           )}
         </div>
         {!lista.length ? (
@@ -116,10 +113,10 @@ export default function SinConexion({ animales }) {
             <h3>{p.nota}</h3>
             <p>{nombres[p.animal_id] ?? p.animal_id} · {p.fecha} · {(p.fotos ?? []).length} fotos</p>
             {p.estado === 'error' && <p role="alert">No se pudo subir: {p.error}</p>}
-            {p.estado === 'subiendo' ? (
+            {estaSubiendo(p.clave) ? (
               <p role="status">Subiendo…</p>
             ) : (
-              <button type="button" className="boton boton-borde" onClick={() => void subirPendiente(p.clave).then(setLista)}>
+              <button type="button" className="boton boton-borde" onClick={() => void subirPendiente(p.clave, usuarioId).then(recargar)}>
                 <Icono nombre="reintentar" /> Subir ahora
               </button>
             )}

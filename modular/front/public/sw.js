@@ -1,6 +1,44 @@
-// Service worker de VacApp (VAC-24): recibe el aviso del servidor y abre el recordatorio al tocarlo.
-self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (evento) => evento.waitUntil(self.clients.claim()))
+// Service worker de VacApp (VAC-24, VAC-31): guarda la app para abrirla sin señal y recibe los avisos push.
+const CACHE = 'vacapp-app-1'
+const BASE = ['/', '/index.html', '/manifest.webmanifest', '/logo.svg']
+
+self.addEventListener('install', (evento) => {
+  evento.waitUntil(
+    caches.open(CACHE)
+      .then((cache) => cache.addAll(BASE))
+      .then(() => self.skipWaiting()),
+  )
+})
+
+self.addEventListener('activate', (evento) => {
+  evento.waitUntil(
+    caches.keys()
+      .then((nombres) => Promise.all(nombres.filter((n) => n !== CACHE).map((n) => caches.delete(n))))
+      .then(() => self.clients.claim()),
+  )
+})
+
+self.addEventListener('fetch', (evento) => {
+  const pedido = evento.request
+  if (pedido.method !== 'GET') return
+  const url = new URL(pedido.url)
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return
+
+  evento.respondWith(
+    caches.match(pedido).then((guardado) => {
+      const actualizar = fetch(pedido)
+        .then((respuesta) => {
+          if (respuesta.ok) {
+            const copia = respuesta.clone()
+            void caches.open(CACHE).then((cache) => cache.put(pedido, copia)).catch(() => {})
+          }
+          return respuesta
+        })
+        .catch(() => guardado ?? (pedido.mode === 'navigate' ? caches.match('/index.html') : Response.error()))
+      return guardado ?? actualizar
+    }),
+  )
+})
 
 self.addEventListener('push', (evento) => {
   let datos = {}
