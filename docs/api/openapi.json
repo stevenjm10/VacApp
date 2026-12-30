@@ -156,6 +156,110 @@
         }
       }
     },
+    "/recuperaciones": {
+      "post": {
+        "tags": [
+          "cuentas"
+        ],
+        "summary": "Pedir Enlace",
+        "description": "Envía el enlace si el correo tiene una cuenta. La respuesta es la misma si no la tiene.",
+        "operationId": "pedir_enlace",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pedido"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Aviso"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`SIN_CONFIGURAR`: Ese servicio no está configurado en el servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/recuperaciones/clave": {
+      "post": {
+        "tags": [
+          "cuentas"
+        ],
+        "summary": "Cambiar Clave",
+        "description": "Cambia la contraseña con el enlace del correo, que desde ese momento deja de servir.",
+        "operationId": "cambiar_clave",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClaveNueva"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Aviso"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/animales": {
       "post": {
         "tags": [
@@ -2605,6 +2709,19 @@
         ],
         "title": "Archivo"
       },
+      "Aviso": {
+        "properties": {
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mensaje"
+        ],
+        "title": "Aviso"
+      },
       "Bitacora": {
         "properties": {
           "animal_id": {
@@ -2951,6 +3068,24 @@
           "lote"
         ],
         "title": "Candidato"
+      },
+      "ClaveNueva": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "password"
+        ],
+        "title": "ClaveNueva"
       },
       "Compra": {
         "properties": {
@@ -4212,6 +4347,19 @@
           "especie"
         ],
         "title": "NuevoAnimal"
+      },
+      "Pedido": {
+        "properties": {
+          "correo": {
+            "type": "string",
+            "title": "Correo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "correo"
+        ],
+        "title": "Pedido"
       },
       "PedidoDeAnalisis": {
         "properties": {

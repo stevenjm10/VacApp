@@ -54,6 +54,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-69 | [Editar animales y corregir registros](VAC-69-editar-animales-y-registros.md) | En revisión |
 | VAC-70 | [Ver la bitácora de la finca](VAC-70-bitacora.md) | En revisión |
 | VAC-71 | [Registrar lo aplicado al completar un recordatorio](VAC-71-registrar-lo-aplicado.md) | En revisión |
+| VAC-72 | [Recuperar la contraseña](VAC-72-recuperar-clave.md) | En revisión |
 | VAC-73 | [Probar los modelos de fotos y elegir](VAC-73-prueba-de-modelos.md) | En revisión |
 | VAC-74 | [Conectar los modelos con la API y guardar los análisis](VAC-74-analizar-fotos.md) | En revisión |
 | VAC-75 | [Analizar un animal desde el menú y desde su ficha](VAC-75-pantalla-analizar.md) | En revisión |
