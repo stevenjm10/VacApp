@@ -45,6 +45,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-46 | [Diagrama de infraestructura en AWS](VAC-46-diagrama-aws.md) | Listo |
 | VAC-47 | [Definir cómo probamos y quién aprueba](VAC-47-proceso-de-qa.md) | Listo |
 | VAC-49 | [Análisis de calidad y seguridad](VAC-49-calidad-y-seguridad.md) | Listo |
+| VAC-50 | [Prueba de carga](VAC-50-prueba-de-carga.md) | En curso |
 | VAC-51 | [CI en cada pull request](VAC-51-ci-en-cada-pull-request.md) | Listo |
 | VAC-52 | [Crear el entorno de QA en AWS](VAC-52-entorno-qa.md) | Listo |
 | VAC-53 | [Desplegar automáticamente en QA](VAC-53-despliegue-automatico.md) | Listo |
@@ -53,15 +54,18 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | Listo |
 | VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
 | VAC-63 | [Documentar las pruebas y el análisis de fotos](VAC-63-pruebas-y-analisis.md) | En curso |
+| VAC-64 | [Documentar la infraestructura, los reportes y el glosario](VAC-64-infraestructura-y-glosario.md) | En curso |
 | VAC-68 | [Dictar novedades desde la ficha del animal](VAC-68-dictado-desde-la-ficha.md) | En revisión |
 | VAC-69 | [Editar animales y corregir registros](VAC-69-editar-animales-y-registros.md) | En revisión |
 | VAC-70 | [Ver la bitácora de la finca](VAC-70-bitacora.md) | En revisión |
 | VAC-71 | [Registrar lo aplicado al completar un recordatorio](VAC-71-registrar-lo-aplicado.md) | En revisión |
+| VAC-72 | [Recuperar la contraseña](VAC-72-recuperar-clave.md) | En revisión |
 | VAC-73 | [Probar los modelos de fotos y elegir](VAC-73-prueba-de-modelos.md) | En revisión |
 | VAC-74 | [Conectar los modelos con la API y guardar los análisis](VAC-74-analizar-fotos.md) | En revisión |
 | VAC-75 | [Analizar un animal desde el menú y desde su ficha](VAC-75-pantalla-analizar.md) | En revisión |
 | VAC-76 | [Analizar un animal que no es de la finca](VAC-76-animal-de-otra-finca.md) | En revisión |
 | VAC-77 | [Agregar fotos al dictar una novedad](VAC-77-fotos-al-dictar.md) | En revisión |
+| VAC-78 | [Analizar con una cámara cada cierto tiempo](VAC-78-fotos-cada-cierto-tiempo.md) | En revisión |
 | VAC-81 | [Rediseñar la pantalla de Inicio](VAC-81-nuevo-inicio.md) | En revisión |
 | VAC-83 | [Poner el peso al registrar un animal](VAC-83-peso-al-registrar.md) | En revisión |
 
