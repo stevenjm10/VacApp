@@ -1,5 +1,7 @@
 // Prueba de carga (VAC-50): 20 personas de una finca usan VacApp a la vez.
 // k6 run -e URL=https://direccion-de-qa/api infra/carga.js
+import { randomBytes } from 'k6/crypto'
+import { b64encode } from 'k6/encoding'
 import http from 'k6/http'
 import { check, fail, sleep } from 'k6'
 
@@ -23,9 +25,9 @@ const enviar = (ruta, datos, token) => http.post(`${URL}${ruta}`, JSON.stringify
 
 // Una cuenta nueva por corrida, con clave al azar: no toca los datos de nadie.
 export function setup() {
-  const unico = `${Date.now()}${Math.floor(Math.random() * 1e6)}`
+  const unico = Date.now()
   const correo = `carga-${unico}@ejemplo.com`
-  const password = `${Math.random()}-${Math.random()}`
+  const password = b64encode(randomBytes(24))
   const cuenta = enviar('/usuarios', { finca_nombre: `Prueba de carga ${unico}`, nombre: 'Prueba de carga', correo, password })
   if (cuenta.status !== 200) fail(`No se creó la cuenta: ${cuenta.status} ${cuenta.body}`)
   const animales = []
@@ -45,17 +47,19 @@ export default function ({ correo, password, animales }) {
     if (!check(entrada, { 'entra a la finca': (r) => r.status === 200 })) return sleep(1)
     token = entrada.json('token')
   }
+  const turno = __VU + __ITER // reparte animales, pausas y novedades igual en cada corrida
+  const pausa = 1 + (turno % 10) / 10
   const leer = { headers: cabeceras(token) }
 
   const inicio = http.batch(['/animales', '/recordatorios', `/bitacoras?desde=${HOY}&hasta=${HOY}`].map((ruta) => ['GET', URL + ruta, null, leer]))
   check(inicio, { 've el inicio': (todas) => todas.every((r) => r.status === 200) })
-  sleep(1 + Math.random())
+  sleep(pausa)
 
-  const animal_id = animales[Math.floor(Math.random() * animales.length)]
+  const animal_id = animales[turno % animales.length]
   check(http.get(`${URL}/tratamientos/ficha/${animal_id}`, { ...leer, tags: { name: 'ficha' } }), { 'abre una ficha': (r) => r.status === 200 })
-  sleep(1 + Math.random())
+  sleep(pausa)
 
-  if (Math.random() < 0.2) {
+  if (turno % 5 === 0) {
     const novedad = enviar('/bitacoras', { animal_id, nota: 'Prueba de carga', motivo_sin_foto: 'Prueba de carga' }, token)
     check(novedad, { 'anota una novedad': (r) => r.status === 200 })
   }
