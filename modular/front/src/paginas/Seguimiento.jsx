@@ -51,8 +51,9 @@ export default function Seguimiento({ animalId }) {
     const mantenerEncendida = () => {
       if (document.visibilityState !== 'visible') return
       navigator.wakeLock?.request('screen').then((bloqueo) => {
-        if (vigente) pantalla = bloqueo
-        else bloqueo.release()
+        if (!vigente) return bloqueo.release()
+        pantalla = bloqueo
+        return undefined
       }).catch(() => {}) // sin permiso para esto, igual toma las fotos
     }
     const esperar = (ms) => {
