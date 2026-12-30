@@ -6,8 +6,15 @@ from types import SimpleNamespace
 from pywebpush import WebPushException
 
 from app.comun import push_service
+from app.database import db
 
 SUB = {"endpoint": "https://push.ejemplo.com/abc", "p256dh": "clave-publica", "auth": "secreto"}
+
+
+def _vencer_hace_poco(id_recordatorio):
+    """Un aviso recién vencido, sin depender de la hora a la que corran las pruebas."""
+    with db.get_conn() as conn, conn.cursor() as cur:
+        cur.execute("UPDATE recordatorios SET vence = now() - interval '2 hours' WHERE id = %s", (id_recordatorio,))
 
 
 def test_sin_vapid_la_configuracion_no_se_ve(api, monkeypatch):
@@ -61,6 +68,7 @@ def test_el_despachador_envia_una_vez_y_abre_el_recordatorio(api, cuenta, monkey
     })
     assert recordatorio.status_code == 200
     id_recordatorio = recordatorio.json()["id"]
+    _vencer_hace_poco(id_recordatorio)
     assert api.post("/push/suscripciones", headers=ana, json=SUB).status_code == 200
 
     enviados = []
@@ -81,10 +89,12 @@ def test_el_despachador_envia_una_vez_y_abre_el_recordatorio(api, cuenta, monkey
 def test_una_suscripcion_caida_se_borra(api, cuenta, monkeypatch):
     ana, sesion = cuenta()
     vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "nombre": "Mora", "arete": "1"}).json()["id"]
-    assert api.post("/recordatorios", headers=ana, json={
+    rec = api.post("/recordatorios", headers=ana, json={
         "animal_id": vaca, "tipo": "VACUNA", "descripcion": "Vacunar a Mora",
         "vence": (date.today() - timedelta(days=1)).isoformat(),
-    }).status_code == 200
+    })
+    assert rec.status_code == 200
+    _vencer_hace_poco(rec.json()["id"])
     assert api.post("/push/suscripciones", headers=ana, json=SUB).status_code == 200
     monkeypatch.setenv("VAPID_PUBLIC_KEY", "publica")
     monkeypatch.setenv("VAPID_PRIVATE_KEY", "privada")
@@ -96,3 +106,22 @@ def test_una_suscripcion_caida_se_borra(api, cuenta, monkeypatch):
     monkeypatch.setattr(push_service, "webpush", fallar)
     assert push_service.enviar_avisi() == 0
     assert push_service.suscripciones_de(sesion["usuario_id"]) == []
+
+
+def test_un_recordatorio_vencido_hace_mas_de_un_dia_no_se_avisa(api, cuenta, monkeypatch):
+    ana, _ = cuenta()
+    vaca = api.post("/animales", headers=ana, json={"especie": "bovino", "nombre": "Mora", "arete": "1"}).json()["id"]
+    assert api.post("/recordatorios", headers=ana, json={
+        "animal_id": vaca, "tipo": "VACUNA", "descripcion": "Vacunar a Mora",
+        "vence": (date.today() - timedelta(days=3)).isoformat(),
+    }).status_code == 200
+    assert api.post("/push/suscripciones", headers=ana, json=SUB).status_code == 200
+
+    enviados = []
+    monkeypatch.setenv("VAPID_PUBLIC_KEY", "publica")
+    monkeypatch.setenv("VAPID_PRIVATE_KEY", "privada")
+    monkeypatch.setenv("VAPID_SUBJECT", "mailto:avisos@vacapp.ec")
+    monkeypatch.setattr(push_service, "webpush", lambda **datos: enviados.append(datos))
+
+    assert push_service.enviar_avisi() == 0
+    assert enviados == []

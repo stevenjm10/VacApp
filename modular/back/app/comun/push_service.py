@@ -14,6 +14,7 @@ from fastapi import APIRouter, HTTPException
 from pywebpush import WebPushException, webpush
 from pydantic import BaseModel, Field
 from psycopg2.extras import Json
+from requests import RequestException
 
 from app.comun.usuarios_service import Sesion
 from app.database.db import get_conn
@@ -142,9 +143,10 @@ def enviar_avisi() -> int:
                     data=datos,
                     vapid_private_key=privada,
                     vapid_claims={"sub": asunto},
+                    timeout=10,
                 )
                 ok = True
-            except WebPushException as error:
+            except (WebPushException, RequestException) as error:
                 if error.response is not None and error.response.status_code in (404, 410):
                     _quitar_suscripcion(suscripcion["endpoint"])
                 else:

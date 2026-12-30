@@ -81,6 +81,7 @@ def recordatorios_vencidos() -> list[dict]:
                       u.finca_id, (r.vence AT TIME ZONE 'UTC')::date AS vence
                FROM recordatorios r JOIN usuarios u ON u.id = r.usuario_id
                WHERE r.completado IS NULL AND r.vence <= now()
+                 AND r.vence > now() - interval '1 day'
                ORDER BY r.vence"""
         )
         filas = cur.fetchall()

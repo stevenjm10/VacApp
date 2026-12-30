@@ -63,6 +63,15 @@ class Resumen(BaseModel):
     tratamientos: int
     animales_tratados: int
     bitacoras: int
+    tareas: int
+
+
+class TareaCumplida(BaseModel):
+    id: UUID
+    animal_id: UUID
+    tipo: str
+    descripcion: str | None
+    completado: datetime
 
 
 class Reporte(BaseModel):
@@ -71,6 +80,7 @@ class Reporte(BaseModel):
     resumen: Resumen
     tratamientos: list[TratamientoConAnimal]
     bitacoras: list[NovedadConAutor]
+    tareas: list[TareaCumplida]
 
 
 LEER = """SELECT n.*, u.nombre AS registrada_por,
@@ -176,7 +186,9 @@ def leer_bitacoras(
 
 @router.get("/reportes", responses=errores(400, 401, 422))
 def reporte(sesion: Sesion, desde: date, hasta: date) -> Reporte:
-    """Auditoría de un periodo: tratamientos aplicados y bitácoras escritas."""
+    """Auditoría de un periodo: tratamientos aplicados, bitácoras escritas y tareas cumplidas (VAC-19)."""
+    from app.modulos.animales.dependencias import tareas_cumplidas
+
     if hasta < desde:
         raise HTTPException(400, "'hasta' no puede ser anterior a 'desde'")
     with get_conn() as conn, conn.cursor() as cur:
@@ -193,6 +205,7 @@ def reporte(sesion: Sesion, desde: date, hasta: date) -> Reporte:
             for fila in cur.fetchall()
         ]
         bitacoras = leer_bitacoras(sesion, desde, hasta)
+        tareas = tareas_cumplidas(cur, sesion.finca_id, desde, hasta)
     return {
         "desde": desde,
         "hasta": hasta,
@@ -200,7 +213,9 @@ def reporte(sesion: Sesion, desde: date, hasta: date) -> Reporte:
             "tratamientos": len(tratamientos),
             "animales_tratados": len({t["animal_id"] for t in tratamientos}),
             "bitacoras": len(bitacoras),
+            "tareas": len(tareas),
         },
         "tratamientos": tratamientos,
         "bitacoras": bitacoras,
+        "tareas": tareas,
     }
