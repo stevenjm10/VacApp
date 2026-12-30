@@ -25,9 +25,25 @@ AccuracySec=1s
 [Install]
 WantedBy=timers.target
 FIN
+  cat > /etc/systemd/system/vacapp-avisos.service <<'FIN'
+[Unit]
+Description=Envía los avisos push de los recordatorios vencidos
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec --env-file /etc/vacapp.env vacapp python -m app.comun.push_service
+FIN
+  cat > /etc/systemd/system/vacapp-avisos.timer <<'FIN'
+[Unit]
+Description=Revisa cada minuto los recordatorios vencidos (VAC-24)
+[Timer]
+OnCalendar=*:0/1
+AccuracySec=1s
+[Install]
+WantedBy=timers.target
+FIN
   systemctl daemon-reload
-  systemctl enable vacapp.timer
-  systemctl restart vacapp.timer
+  systemctl enable vacapp.timer vacapp-avisos.timer
+  systemctl restart vacapp.timer vacapp-avisos.timer
   rm -f /etc/vacapp.env # al encender se vuelven a leer las claves, aunque la versión sea la misma
   desde=$(date +%s)
   resultado=0
@@ -65,6 +81,8 @@ actual=$(docker container inspect -f '{{.Image}}' vacapp 2>/dev/null || true)
 clave=$(aws secretsmanager get-secret-value --secret-id "$CLAVE" --query SecretString --output text)
 voz=$(aws ssm get-parameter --name /vacapp/voz --with-decryption --query Parameter.Value --output text) ||
   { voz=""; echo "Sin clave de voz: el dictado no funcionará (infra/README.md)."; }
+vapid=$(aws secretsmanager get-secret-value --secret-id /vacapp/vapid --query SecretString --output text 2>/dev/null) ||
+  { vapid=""; echo "Sin claves de avisos: las notificaciones push no funcionarán (infra/README.md)."; }
 umask 077
 cat > /etc/vacapp.env <<FIN
 DATABASE_URL=postgresql://vacapp@$BASE_HOST:5432/vacapp
@@ -75,7 +93,15 @@ PGTZ=America/Guayaquil
 ARCHIVOS_S3=$ARCHIVOS
 GROQ_API_KEY=$voz
 AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
+AMBIENTE=${IMAGEN##*:}
 FIN
+if [[ -n "$vapid" ]]; then
+  VAPID_PUBLIC_KEY=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("public",""))' <<<"$vapid")
+  VAPID_PRIVATE_KEY=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("private",""))' <<<"$vapid")
+  VAPID_SUBJECT=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("subject",""))' <<<"$vapid")
+  printf 'VAPID_PUBLIC_KEY=%s\nVAPID_PRIVATE_KEY=%s\nVAPID_SUBJECT=%s\n' \
+    "$VAPID_PUBLIC_KEY" "$VAPID_PRIVATE_KEY" "$VAPID_SUBJECT" >> /etc/vacapp.env
+fi
 docker run --rm --env-file /etc/vacapp.env "$nueva" python -m app.database.preparar
 
 if [[ -n "$actual" ]]; then

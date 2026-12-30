@@ -1,7 +1,10 @@
 from __future__ import annotations 
 
+import hashlib
 import os
 import re
+import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol
@@ -12,9 +15,19 @@ import jwt
 
 JWT_SECRET = os.environ["JWT_SECRET"]  # sin valor por defecto: si falta, la API no arranca
 
+INTENTOS_MAXIMOS = 5  # VAC-79: tras cinco claves equivocadas hay que esperar
+ESPERA_SEGUNDOS = 15 * 60
+MAXIMO_CLAVES_EN_MEMORIA = 10_000
+_INTENTOS: dict[str, tuple[int, float]] = {}  # clave del identificador -> (fallos, hasta)
+_candado = threading.Lock()
+
 
 class AuthError(Exception):
     """Error de autenticacion, validacion o aislamiento por finca."""
+
+
+class AuthBloqueado(AuthError):
+    """Demasiados intentos fallidos para este identificador (VAC-79)."""
 
 
 class AuthRepository(Protocol):
@@ -198,9 +211,31 @@ class AuthService:
         if not raw:
             raise AuthError("Ingresa tu correo o telefono.")
 
+        clave = self._clave_intento(raw)
+        ahora = time.monotonic()
+        with _candado:
+            fallos, hasta = _INTENTOS.get(clave, (0, 0.0))
+            if hasta > ahora:
+                minutos = max(1, round((hasta - ahora) / 60))
+                raise AuthBloqueado(f"Demasiados intentos. Espera {minutos} minutos y vuelve a probar.")
+
         usuario = self._buscar_usuario_por_identificador(raw)
         if not usuario or not _verify_password(password, usuario["clave_hash"]):
+            with _candado:
+                fallos, hasta = _INTENTOS.get(clave, (0, 0.0))
+                if hasta <= ahora:
+                    fallos += 1
+                    hasta = ahora + ESPERA_SEGUNDOS if fallos >= INTENTOS_MAXIMOS else 0.0
+                    if len(_INTENTOS) >= MAXIMO_CLAVES_EN_MEMORIA:  # no crecer sin limite
+                        _INTENTOS.clear()
+                    _INTENTOS[clave] = (fallos, hasta)
+                if hasta > ahora:
+                    minutos = max(1, round((hasta - ahora) / 60))
+                    raise AuthBloqueado(f"Demasiados intentos. Espera {minutos} minutos y vuelve a probar.")
             raise AuthError("Credenciales invalidas.")
+
+        with _candado:
+            _INTENTOS.pop(clave, None)  # entrar bien reinicia el contador
 
         sesion = SesionFinca(
             usuario_id=UUID(str(usuario["id"])),
@@ -241,6 +276,15 @@ class AuthService:
         """Garantiza aislamiento estricto: solo se opera sobre datos de la propia finca."""
         if sesion.finca_id != entidad_finca_id:
             raise AuthError("Acceso denegado: el recurso pertenece a otra finca.")
+
+    @staticmethod
+    def _clave_intento(raw: str) -> str:
+        """La misma clave para un correo con mayusculas o un telefono con espacios; nunca se guarda el correo."""
+        if "@" in raw:
+            normalizado = normalizar_correo(raw) or raw.lower()
+        else:
+            normalizado = normalizar_telefono(raw) or raw.lower()
+        return hashlib.sha256(normalizado.encode("utf-8")).hexdigest()
 
     def _buscar_usuario_por_identificador(self, raw: str) -> dict[str, Any] | None:
         if "@" in raw:
