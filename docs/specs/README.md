@@ -36,6 +36,8 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-21 | [Convertir el dictado en novedades por animal](VAC-21-novedades-por-animal.md) | Listo |
 | VAC-22 | [Crear recordatorios desde el audio](VAC-22-crear-recordatorios.md) | Listo |
 | VAC-23 | [Ver la sección de recordatorios](VAC-23-ver-recordatorios.md) | Listo |
+| VAC-25 | [Preparar las fotos de prueba](VAC-25-fotos-de-prueba.md) | En revisión |
+| VAC-27 | [Preguntar qué se nota en el animal](VAC-27-que-se-nota-en-el-animal.md) | En revisión |
 | VAC-42 | [Diagramas UML de casos de uso y actividades](VAC-42-diagramas-uml.md) | Listo |
 | VAC-43 | [Diagramas UML de clases y secuencia](VAC-43-clases-y-secuencia.md) | En revisión |
 | VAC-44 | [Modelo de datos](VAC-44-modelo-de-datos.md) | Listo |
@@ -50,6 +52,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En revisión |
 | VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | En revisión |
 | VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
+| VAC-63 | [Documentar las pruebas y el análisis de fotos](VAC-63-pruebas-y-analisis.md) | En curso |
 | VAC-68 | [Dictar novedades desde la ficha del animal](VAC-68-dictado-desde-la-ficha.md) | En revisión |
 | VAC-69 | [Editar animales y corregir registros](VAC-69-editar-animales-y-registros.md) | En revisión |
 | VAC-70 | [Ver la bitácora de la finca](VAC-70-bitacora.md) | En revisión |

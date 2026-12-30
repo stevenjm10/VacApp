@@ -91,4 +91,4 @@ La aplicación se aparta de Figma en esto:
 
 - Programar las pantallas de funciones que aún no existen: cada una va en la tarea de su requisito.
 - Editar un animal: Figma muestra «Editar», pero la API no lo permite. Queda como función futura, sin tarea en Jira.
-- Estimar el peso con fotos (RF-12): sus pantallas se diseñan en VAC-27.
+- Preguntar qué se nota en el animal (RF-12): va en VAC-27. El peso ya no se estima con fotos (VAC-73).
