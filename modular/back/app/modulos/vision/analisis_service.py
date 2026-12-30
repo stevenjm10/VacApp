@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -19,6 +19,16 @@ registro = logging.getLogger(__name__)
 
 Nivel = Literal["SIN_SENALES", "REVISAR", "VETERINARIO"]
 NIVELES: tuple[Nivel, ...] = ("SIN_SENALES", "REVISAR", "VETERINARIO")  # según cuántos modelos ven algo
+Senal = Literal["NO_COME", "BULTOS", "UBRE_HINCHADA", "COJEA", "HERIDAS", "OJOS_LLOROSOS"]
+# Lo que nota la persona y el nivel que pide cada cosa (VAC-27). Las tres primeras son graves
+SENALES: dict[Senal, tuple[str, Nivel]] = {
+    "NO_COME": ("no come", "VETERINARIO"),
+    "BULTOS": ("tiene bultos", "VETERINARIO"),
+    "UBRE_HINCHADA": ("tiene la ubre hinchada", "VETERINARIO"),
+    "COJEA": ("cojea", "REVISAR"),
+    "HERIDAS": ("tiene heridas", "REVISAR"),
+    "OJOS_LLOROSOS": ("tiene los ojos llorosos", "REVISAR"),
+}
 MOTIVOS = {
     "SIN_SENALES": "Ninguno de los dos modelos ve algo fuera de lo normal. Eso no significa que el animal esté sano.",
     "REVISAR": "Uno de los dos modelos ve algo fuera de lo normal. Puede ser una falsa alarma: mira al animal de cerca.",
@@ -30,19 +40,30 @@ def _sin_repetir(fotos: list[UUID]) -> list[UUID]:
     return list(dict.fromkeys(fotos))
 
 
+def _en_orden(senales: list[Senal]) -> list[Senal]:
+    return [senal for senal in SENALES if senal in senales]
+
+
 Nombre = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 
 
 class PedidoDeAnalisis(BaseModel):
     animal_id: UUID | None = None
     nombre: Nombre | None = Field(None, description="Nombre o nota, si el animal no es de la finca")
-    fotos: Annotated[list[UUID], AfterValidator(_sin_repetir)] = Field(min_length=1, max_length=3)
+    fotos: Annotated[list[UUID], AfterValidator(_sin_repetir)] = Field([], max_length=3)
+    senales: Annotated[list[Senal], AfterValidator(_en_orden)] = Field([], description="Lo que nota la persona")
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
 
     @model_validator(mode="after")
     def _uno_de_los_dos(self):
         if bool(self.animal_id) == bool(self.nombre):
             raise ValueError("Indica el animal de la finca o un nombre, no ambos")
+        return self
+
+    @model_validator(mode="after")
+    def _algo_que_revisar(self):
+        if not self.fotos and not self.senales:
+            raise ValueError("Toma una foto o marca lo que notas en el animal")
         return self
 
 
@@ -58,7 +79,8 @@ class Analisis(BaseModel):
     nivel: Nivel
     motivo: str  # se muestra a la persona; nunca es un diagnóstico
     fotos: list[UUID]
-    modelo: str
+    senales: list[Senal]
+    modelo: str | None  # vacío: no se analizaron fotos
     analizado_por: str
     creado_en: datetime
 
@@ -67,10 +89,26 @@ LEER = """SELECT e.*, u.nombre AS analizado_por,
             ARRAY(SELECT archivo_id FROM estimacion_archivos WHERE estimacion_id = e.id ORDER BY orden_angulo) AS fotos
           FROM estimaciones e JOIN usuarios u ON u.id = e.usuario_id
           WHERE e.tipo = 'SALUD' AND u.finca_id = %s"""
+GUARDADO = LEER + " AND e.clave_idempotencia = %s"
 
 
 def _con_motivo(fila: dict) -> dict:
-    return fila | {"motivo": MOTIVOS[fila["nivel"]]}
+    """Junta las fotos con lo que notó la persona: manda el nivel más alto, así que nunca baja (VAC-27)."""
+    de_fotos, senales = fila["nivel"], fila["senales"]
+    if not senales:
+        return fila | {"motivo": MOTIVOS[de_fotos]}
+    nivel = max(filter(None, [de_fotos, *(SENALES[senal][1] for senal in senales)]), key=NIVELES.index)
+    *otras, ultima = [SENALES[senal][0] for senal in senales]
+    motivo = [f"Se notó que {', '.join(otras)} y {ultima}." if otras else f"Se notó que {ultima}."]
+    if de_fotos == "SIN_SENALES":
+        motivo.append("En las fotos no se ve nada fuera de lo normal.")
+    elif de_fotos:
+        motivo.append(MOTIVOS[de_fotos].split(".")[0] + ".")
+    elif fila["fotos"]:
+        motivo.append("Las fotos no se pudieron analizar.")
+    if nivel == "REVISAR":
+        motivo.append("Míralo de cerca y, si sigue igual o empeora, llama al veterinario.")
+    return fila | {"nivel": nivel, "motivo": " ".join(motivo)}
 
 
 def _mirar(rutas: list[str]) -> tuple[Nivel, float]:
@@ -89,10 +127,9 @@ def _mirar(rutas: list[str]) -> tuple[Nivel, float]:
 
 @router.post("", responses=errores(401, 404, 409, 415, 422, 502))
 def analizar(pedido: PedidoDeAnalisis, sesion: Sesion) -> Analisis:
-    """Busca señales visibles en 1 a 3 fotos y guarda el resultado con el modelo usado (VAC-74)."""
-    guardado = LEER + " AND e.clave_idempotencia = %s"
+    """Busca señales visibles en hasta 3 fotos, las junta con lo que nota la persona y guarda el resultado."""
     with get_conn() as conn, conn.cursor() as cur:
-        cur.execute(guardado, (sesion.finca_id, pedido.clave_idempotencia))
+        cur.execute(GUARDADO, (sesion.finca_id, pedido.clave_idempotencia))
         if anterior := cur.fetchone():
             return _con_motivo(anterior)
         if pedido.animal_id:
@@ -100,6 +137,8 @@ def analizar(pedido: PedidoDeAnalisis, sesion: Sesion) -> Analisis:
         exigir_archivos(cur, "FOTO", pedido.fotos, sesion)
         cur.execute("SELECT id, url_almacenamiento FROM archivos WHERE id = ANY(%s::uuid[])", (pedido.fotos,))
         rutas = {fila["id"]: fila["url_almacenamiento"] for fila in cur.fetchall()}
+    if not pedido.fotos:
+        return _guardar(pedido, sesion)
     # La conexión se suelta mientras se analiza: tarda cerca de un segundo por foto
     try:
         nivel, valor = _mirar([rutas[foto] for foto in pedido.fotos])
@@ -107,19 +146,29 @@ def analizar(pedido: PedidoDeAnalisis, sesion: Sesion) -> Analisis:
         raise
     except Exception:
         registro.exception("Falló el análisis de fotos")
+        if pedido.senales:  # lo que notó la persona sirve aunque fallen los modelos
+            return _guardar(pedido, sesion)
         raise HTTPException(502, "No se pudieron analizar las fotos. Inténtalo otra vez.") from None
+    return _guardar(pedido, sesion, nivel, valor)
+
+
+def _guardar(pedido: PedidoDeAnalisis, sesion: Sesion, nivel: Nivel | None = None, valor: float | None = None) -> dict:
+    """`nivel` y `valor` son los de las fotos; quedan vacíos si no se analizaron."""
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
-            """INSERT INTO estimaciones (animal_id, nombre, usuario_id, tipo, nivel, valor, modelo, clave_idempotencia)
-               VALUES (%s, %s, %s, 'SALUD', %s, %s, %s, %s) ON CONFLICT (clave_idempotencia) DO NOTHING RETURNING id""",
-            (pedido.animal_id, pedido.nombre, sesion.usuario_id, nivel, valor, modelos.MODELO, pedido.clave_idempotencia),
+            """INSERT INTO estimaciones
+                   (animal_id, nombre, usuario_id, tipo, nivel, valor, modelo, senales, clave_idempotencia)
+               VALUES (%s, %s, %s, 'SALUD', %s, %s, %s, %s, %s)
+               ON CONFLICT (clave_idempotencia) DO NOTHING RETURNING id""",
+            (pedido.animal_id, pedido.nombre, sesion.usuario_id, nivel, valor, nivel and modelos.MODELO,
+             pedido.senales, pedido.clave_idempotencia),
         )
         if nuevo := cur.fetchone():
             cur.executemany(
                 "INSERT INTO estimacion_archivos (estimacion_id, archivo_id, orden_angulo) VALUES (%s, %s, %s)",
                 [(nuevo["id"], foto, orden) for orden, foto in enumerate(pedido.fotos, 1)],
             )
-        cur.execute(guardado, (sesion.finca_id, pedido.clave_idempotencia))
+        cur.execute(GUARDADO, (sesion.finca_id, pedido.clave_idempotencia))
         analisis = cur.fetchone()
         if not analisis:
             raise HTTPException(409, "Esa clave de idempotencia ya se usó")
@@ -133,6 +182,19 @@ def historial_de_analisis(sesion: Sesion, animal_id: UUID | None = None) -> list
         if animal_id:
             exigir_animal(cur, animal_id, sesion)
         cur.execute(LEER + " AND e.animal_id IS NOT DISTINCT FROM %s ORDER BY e.creado_en DESC", (sesion.finca_id, animal_id))
+        return [_con_motivo(fila) for fila in cur.fetchall()]
+
+
+@router.get("/bitacora", responses=errores(400, 401, 422))
+def analisis_para_la_bitacora(sesion: Sesion, desde: date, hasta: date) -> list[Analisis]:
+    """Los análisis de los animales de la finca entre dos fechas (VAC-27). Los de fuera no son de su bitácora."""
+    if hasta < desde:
+        raise HTTPException(400, "'hasta' no puede ser anterior a 'desde'")
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            LEER + " AND e.animal_id IS NOT NULL AND e.creado_en::date BETWEEN %s AND %s ORDER BY e.creado_en DESC",
+            (sesion.finca_id, desde, hasta),
+        )
         return [_con_motivo(fila) for fila in cur.fetchall()]
 
 
