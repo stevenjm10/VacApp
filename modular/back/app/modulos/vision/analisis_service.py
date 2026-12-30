@@ -26,7 +26,8 @@ MOTIVOS = {
     "VETERINARIO": "Los dos modelos ven algo fuera de lo normal en la misma foto.",
 }
 
-REPETIR = "Agrega una foto de lado, con el animal completo, a 2 o 3 metros y con buena luz."
+REPETIR = "de lado, con el animal completo, a 2 o 3 metros y con buena luz."
+SIN_BOVINO = "No se ve ningún bovino."
 BORDE = 0.002  # más cerca del borde que esto, el animal sale cortado
 
 
@@ -87,12 +88,12 @@ def _abrir(numero: int, datos: bytes) -> Image.Image:
 def _por_que_no_sirve(cajas: list[modelos.Caja]) -> str | None:
     """Sirve si hay un solo animal, entero. Los que se ven pequeños al fondo no estorban."""
     if not cajas:
-        return "No se ve ningún bovino. El análisis todavía no sirve para otras especies."
+        return SIN_BOVINO
     principal, *otros = cajas
     if otros and modelos.area(otros[0]) >= modelos.area(principal) / 2:
         return "Se ven varios animales. Acércate a uno solo."
     if min(principal[0], principal[1], 1 - principal[2], 1 - principal[3]) <= BORDE:
-        return "El animal sale cortado."
+        return "El animal sale cortado o muy justo. Aléjate un poco."
     return None
 
 
@@ -104,7 +105,9 @@ def _exigir_un_animal_completo(fotos: list[bytes]) -> None:
         if not falla:
             return
         fallas.append(falla)
-    raise HTTPException(422, f"{fallas[0]} {REPETIR}")
+    falla = next((f for f in fallas if f != SIN_BOVINO), SIN_BOVINO)  # en un acercamiento es normal no verlo
+    pedir = "Cambia una foto por otra" if len(fotos) == 3 else "Agrega una foto"  # caben 3
+    raise HTTPException(422, f"{falla} {pedir} {REPETIR}")
 
 
 def _mirar(fotos: list[bytes]) -> tuple[Nivel, float]:
@@ -125,7 +128,9 @@ def analizar(pedido: PedidoDeAnalisis, sesion: Sesion) -> Analisis:
         if anterior := cur.fetchone():
             return _con_motivo(anterior)
         if pedido.animal_id:
-            exigir_animal(cur, pedido.animal_id, sesion)
+            especie = exigir_animal(cur, pedido.animal_id, sesion)
+            if pedido.fotos and especie != "bovino":  # los modelos solo conocen vacas
+                raise HTTPException(422, "El análisis de fotos solo sirve para bovinos por ahora.")
         exigir_archivos(cur, "FOTO", pedido.fotos, sesion)
         cur.execute("SELECT id, url_almacenamiento FROM archivos WHERE id = ANY(%s::uuid[])", (pedido.fotos,))
         rutas = {fila["id"]: fila["url_almacenamiento"] for fila in cur.fetchall()}

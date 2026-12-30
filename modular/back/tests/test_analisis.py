@@ -141,6 +141,21 @@ def test_si_la_foto_no_sirve_no_se_analiza_y_dice_como_repetirla(api, finca, mon
     assert api.get("/analisis", headers=cabeceras, params={"animal_id": animal}).json() == []
 
 
+def test_un_animal_que_no_es_bovino_no_se_analiza(api, finca):
+    cabeceras, _, analizar = finca
+    oveja = api.post("/animales", headers=cabeceras, json={"especie": "ovino", "nombre": "Nube", "arete": "2"}).json()["id"]
+    r = analizar(animal_id=oveja)
+    assert r.status_code == 422 and "solo sirve para bovinos" in r.json()["mensaje"]
+    assert api.get("/analisis", headers=cabeceras, params={"animal_id": oveja}).json() == []
+
+
+def test_el_aviso_no_se_queda_con_el_acercamiento_y_con_3_fotos_pide_cambiar_una(finca, monkeypatch):
+    fotos = iter([[], [(0.0, 0.1, 0.9, 0.9)], []])
+    monkeypatch.setattr(modelos, "animales", lambda _: next(fotos))
+    mensaje = finca[2](3).json()["mensaje"]
+    assert "sale cortado" in mensaje and "Cambia una foto por otra de lado" in mensaje
+
+
 def test_basta_una_foto_del_animal_entero_y_los_del_fondo_no_estorban(finca, monkeypatch):
     fotos = iter([[], [ENTERO, (0, 0, 0.2, 0.2)]])  # primero el acercamiento
     monkeypatch.setattr(modelos, "animales", lambda _: next(fotos))
