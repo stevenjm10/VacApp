@@ -7,7 +7,7 @@
 | Revisa | David Chalán |
 | Jira | [VAC-63](https://vacapp-uce.atlassian.net/browse/VAC-63) |
 | Requisitos | RF-11, RF-12, RF-13 |
-| Pull requests | PR_AQUI |
+| Pull requests | [PR 88](https://github.com/stevenjm10/VacApp/pull/88) |
 | Página del expediente | [07 · Plan de pruebas y QA](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/819201) y [08 · Análisis de fotos](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/851969) |
 
 ## Para qué
@@ -21,7 +21,7 @@ Que cualquiera del equipo sepa qué se probó, con qué resultado y cuánto se e
 | 1 | La página 07 tiene los resultados de la API y de punta a punta | Tabla de los 20 casos con su resultado y el total de cada nivel | Cumple |
 | 2 | La página 08 explica los datos, los modelos y su margen de error | Datos de VAC-25, los dos modelos, la regla y lo medido con 1.314 fotos | Cumple |
 | 3 | Las páginas 02 y 03 coinciden con la app | Comparadas con el código: sin peso por foto, con lo que nota la persona y con los dos diagramas de casos de uso cambiados | Cumple |
-| 4 | Tienen ficha VAC-25, VAC-27 y VAC-48, aquí y en la página 13 | FICHAS_13 | ESTADO_13 |
+| 4 | Tienen ficha VAC-25, VAC-27 y VAC-48, aquí y en la página 13 | Páginas hijas con el mismo texto que la ficha, añadidas a la tabla de la página 13 | Cumple |
 
 ## Pruebas automáticas al 30/12/2026
 
@@ -53,7 +53,7 @@ Se analizaron una por una las 1.314 fotos válidas de VAC-25 (524 con problemas 
 
 - Pasar a «Aprobado» los casos de VAC-24, VAC-26, VAC-31 y VAC-32 cuando se integren.
 - Probar en QA con un teléfono: cámara, micrófono y avisos.
-- Integrar este PR al final: agrega las filas del índice donde otros PR abiertos ponen las suyas.
+- Integrar este PR al final: agrega las filas del índice donde otros PR abiertos ponen las suyas. Si cambia una ficha, cambiar también su copia en Confluence.
 
 ## Fuera de esta tarea
 
