@@ -7,7 +7,7 @@
 | Revisa | David Chalán |
 | Jira | [VAC-27](https://vacapp-uce.atlassian.net/browse/VAC-27) |
 | Requisitos | RF-12, CA-24, RN-10 |
-| Pull requests | PR_AQUI |
+| Pull requests | [PR 87](https://github.com/stevenjm10/VacApp/pull/87) |
 | Página del expediente | [03 · Requisitos](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/753665) |
 
 ## Para qué
