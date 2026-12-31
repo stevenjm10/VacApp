@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, HTTPException
+from PIL import Image
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
 from app.comun.archivos_service import exigir_archivos
@@ -34,6 +35,10 @@ MOTIVOS = {
     "REVISAR": "Uno de los dos modelos ve algo fuera de lo normal. Puede ser una falsa alarma: mira al animal de cerca.",
     "VETERINARIO": "Los dos modelos ven algo fuera de lo normal en la misma foto.",
 }
+
+REPETIR = "de lado, con el animal completo, a 2 o 3 metros y con buena luz."
+SIN_BOVINO = "No se ve ningún bovino."
+BORDE = 0.002  # más cerca del borde que esto, el animal sale cortado
 
 
 def _sin_repetir(fotos: list[UUID]) -> list[UUID]:
@@ -111,16 +116,43 @@ def _con_motivo(fila: dict) -> dict:
     return fila | {"nivel": nivel, "motivo": " ".join(motivo)}
 
 
-def _mirar(rutas: list[str]) -> tuple[Nivel, float]:
+def _abrir(numero: int, datos: bytes) -> Image.Image:
+    try:
+        return modelos.abrir(datos)
+    except (OSError, ValueError, SyntaxError):  # lo que lanza Pillow con una foto dañada
+        raise HTTPException(415, f"No se pudo leer la foto {numero}. Tómala otra vez.") from None
+
+
+def _por_que_no_sirve(cajas: list[modelos.Caja]) -> str | None:
+    """Sirve si hay un solo animal, entero. Los que se ven pequeños al fondo no estorban."""
+    if not cajas:
+        return SIN_BOVINO
+    principal, *otros = cajas
+    if otros and modelos.area(otros[0]) >= modelos.area(principal) / 2:
+        return "Se ven varios animales. Acércate a uno solo."
+    if min(principal[0], principal[1], 1 - principal[2], 1 - principal[3]) <= BORDE:
+        return "El animal sale cortado o muy justo. Aléjate un poco."
+    return None
+
+
+def _exigir_un_animal_completo(fotos: list[bytes]) -> None:
+    """Basta una foto con el animal entero: las otras son acercamientos a la zona del problema (VAC-26)."""
+    fallas = []
+    for numero, datos in enumerate(fotos, 1):
+        falla = _por_que_no_sirve(modelos.animales(_abrir(numero, datos)))
+        if not falla:
+            return
+        fallas.append(falla)
+    falla = next((f for f in fallas if f != SIN_BOVINO), SIN_BOVINO)  # en un acercamiento es normal no verlo
+    pedir = "Cambia una foto por otra" if len(fotos) == 3 else "Agrega una foto"  # caben 3
+    raise HTTPException(422, f"{falla} {pedir} {REPETIR}")
+
+
+def _mirar(fotos: list[bytes]) -> tuple[Nivel, float]:
     """El peor resultado entre las fotos: cuántos modelos ven algo y qué tan seguro está el que más."""
     peor = (0, 0.0)
-    for numero, ruta in enumerate(rutas, 1):
-        datos = almacen.leer(ruta)
-        try:
-            foto = modelos.abrir(datos)
-        except (OSError, ValueError, SyntaxError):  # lo que lanza Pillow con una foto dañada
-            raise HTTPException(415, f"No se pudo leer la foto {numero}. Tómala otra vez.") from None
-        vistos = modelos.problemas(foto)
+    for numero, datos in enumerate(fotos, 1):
+        vistos = modelos.problemas(_abrir(numero, datos))
         peor = max(peor, (sum(p > 0.5 for p in vistos), max(vistos)))
     return NIVELES[peor[0]], round(peor[1] * 100, 2)
 
@@ -133,7 +165,9 @@ def analizar(pedido: PedidoDeAnalisis, sesion: Sesion) -> Analisis:
         if anterior := cur.fetchone():
             return _con_motivo(anterior)
         if pedido.animal_id:
-            exigir_animal(cur, pedido.animal_id, sesion)
+            especie = exigir_animal(cur, pedido.animal_id, sesion)
+            if pedido.fotos and especie != "bovino":  # los modelos solo conocen vacas
+                raise HTTPException(422, "El análisis de fotos solo sirve para bovinos por ahora.")
         exigir_archivos(cur, "FOTO", pedido.fotos, sesion)
         cur.execute("SELECT id, url_almacenamiento FROM archivos WHERE id = ANY(%s::uuid[])", (pedido.fotos,))
         rutas = {fila["id"]: fila["url_almacenamiento"] for fila in cur.fetchall()}
@@ -141,7 +175,9 @@ def analizar(pedido: PedidoDeAnalisis, sesion: Sesion) -> Analisis:
         return _guardar(pedido, sesion)
     # La conexión se suelta mientras se analiza: tarda cerca de un segundo por foto
     try:
-        nivel, valor = _mirar([rutas[foto] for foto in pedido.fotos])
+        fotos = [almacen.leer(rutas[foto]) for foto in pedido.fotos]
+        _exigir_un_animal_completo(fotos)
+        nivel, valor = _mirar(fotos)
     except HTTPException:
         raise
     except Exception:
