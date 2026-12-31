@@ -61,12 +61,37 @@ export async function guardar(nombre, valor) {
   }
 }
 
+// El localStorage puede haber sido tocado por otra página: solo se aceptan los campos esperados
+function pendientesDeLocal() {
+  const guardado = leerLocal('pendientes')
+  if (!Array.isArray(guardado)) return []
+  return guardado
+    .filter((p) => p && typeof p === 'object' && typeof p.clave === 'string' && typeof p.animal_id === 'string'
+      && typeof p.nota === 'string' && typeof p.fecha === 'string')
+    .map((p) => ({
+      clave: p.clave,
+      usuario_id: typeof p.usuario_id === 'string' ? p.usuario_id : null,
+      animal_id: p.animal_id,
+      nota: p.nota,
+      fecha: p.fecha,
+      motivo_sin_foto: typeof p.motivo_sin_foto === 'string' ? p.motivo_sin_foto : null,
+      estado: typeof p.estado === 'string' ? p.estado : 'pendiente',
+      error: typeof p.error === 'string' ? p.error : '',
+      creado_en: typeof p.creado_en === 'string' ? p.creado_en : '',
+      fotos: Array.isArray(p.fotos)
+        ? p.fotos
+          .filter((f) => f && typeof f.clave === 'string' && typeof f.datos === 'string' && typeof f.nombre === 'string')
+          .map((f) => ({ clave: f.clave, datos: f.datos, nombre: f.nombre, tipo: typeof f.tipo === 'string' ? f.tipo : 'image/jpeg' }))
+        : [],
+    }))
+}
+
 // Lee y escribe en una sola transacción: si se anota y se sube a la vez, ninguna escritura pisa a la otra.
 // Si el teléfono no puede guardar, falla: quien llama debe decirlo
 export async function cambiarPendientes(cambio) {
   const db = await abrir().catch(() => null)
   if (!db) {
-    const lista = cambio(leerLocal('pendientes') ?? [])
+    const lista = cambio(pendientesDeLocal())
     localStorage.setItem(claveLocal('pendientes'), JSON.stringify(lista))
     return lista
   }
