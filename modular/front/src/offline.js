@@ -21,14 +21,7 @@ function claveLocal(nombre) {
 
 function leerLocal(nombre) {
   try {
-    const crudo = localStorage.getItem(claveLocal(nombre))
-    if (!crudo) return null
-    // Antes se guardaba JSON directo; ahora va codificado para no inyectar nada al leerlo
-    try {
-      return JSON.parse(decodeURIComponent(crudo))
-    } catch {
-      return JSON.parse(crudo)
-    }
+    return JSON.parse(localStorage.getItem(claveLocal(nombre)) ?? 'null')
   } catch {
     return null
   }
@@ -36,7 +29,7 @@ function leerLocal(nombre) {
 
 function escribirLocal(nombre, valor) {
   try {
-    localStorage.setItem(claveLocal(nombre), encodeURIComponent(JSON.stringify(valor)))
+    localStorage.setItem(claveLocal(nombre), JSON.stringify(valor))
   } catch {
     // Sin almacenamiento disponible (por ejemplo, en una prueba): no romper la pantalla
   }
@@ -99,7 +92,7 @@ export async function cambiarPendientes(cambio) {
   const db = await abrir().catch(() => null)
   if (!db) {
     const lista = cambio(pendientesDeLocal())
-    localStorage.setItem(claveLocal('pendientes'), encodeURIComponent(JSON.stringify(lista)))
+    localStorage.setItem(claveLocal('pendientes'), JSON.stringify(lista))
     return lista
   }
   return new Promise((resolver, rechazar) => {
