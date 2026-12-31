@@ -71,6 +71,27 @@ def _etiqueta_animal(animal: dict | None) -> str:
     return " · ".join(partes)
 
 
+def recordatorios_vencidos() -> list[dict]:
+    """Los pendientes cuya fecha ya llegó, condueños y etiqueta del animal (VAC-24)."""
+    from app.modulos.animales import listar_animales_finca
+
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """SELECT r.id, r.usuario_id, r.animal_id, r.tipo, r.descripcion,
+                      u.finca_id, (r.vence AT TIME ZONE 'UTC')::date AS vence
+               FROM recordatorios r JOIN usuarios u ON u.id = r.usuario_id
+               WHERE r.completado IS NULL AND r.vence <= now()
+                 AND r.vence > now() - interval '1 day'
+               ORDER BY r.vence"""
+        )
+        filas = cur.fetchall()
+    por_finca = {
+        finca: {a["id"]: a for a in listar_animales_finca(finca)}
+        for finca in {f["finca_id"] for f in filas}
+    }
+    return [f | {"animal": _etiqueta_animal(por_finca[f["finca_id"]].get(f["animal_id"]))} for f in filas]
+
+
 def _armar(fila: dict, animales_por_id: dict[UUID, dict]) -> dict:
     cantidad, unidad = fila["repeticion"].split() if fila["repeticion"] else (None, None)
     return fila | {

@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react'
 import Icono from '../atomos/Icono.jsx'
 import Cuenta from '../moleculas/Cuenta.jsx'
+import { pendientes } from '../../offline.js'
+import { estaSubiendo } from '../../sincronizar.js'
 import { Enlace } from '../../rutas.jsx'
 import './Navegacion.css'
 
@@ -9,12 +12,28 @@ const DESTINOS = [
   ['/analizar', 'Analizar', 'analizar'],
   ['/bitacora', 'Bitácora', 'bitacora'],
   ['/recordatorios', 'Recordatorios', 'recordatorios'],
+  ['/sin-conexion', 'Por subir', 'sinconexion'],
 ]
 
 const iniciales = (nombre) => nombre.split(/\s+/).slice(0, 2).map((parte) => parte.charAt(0).toUpperCase()).join('')
 
 // Barra inferior en el teléfono y menú lateral en la computadora
 export default function Navegacion({ ruta, sesion, porHacer = 0, alSalir }) {
+  const [porSubir, setPorSubir] = useState(0)
+  useEffect(() => {
+    const usuario = sesion?.usuario_id
+    const contar = () => pendientes()
+      .then((lista) => setPorSubir(lista.filter((p) => (!usuario || p.usuario_id === usuario) && !estaSubiendo(p.clave)).length))
+      .catch(() => setPorSubir(0))
+    void contar()
+    window.addEventListener('pendientes-cambiados', contar)
+    window.addEventListener('online', contar)
+    return () => {
+      window.removeEventListener('pendientes-cambiados', contar)
+      window.removeEventListener('online', contar)
+    }
+  }, [sesion?.usuario_id])
+
   return (
     <nav className="navegacion" aria-label="Principal">
       <span className="logotipo" role="img" aria-label="VacApp" />
@@ -27,6 +46,7 @@ export default function Navegacion({ ruta, sesion, porHacer = 0, alSalir }) {
               <Enlace a={a} aria-current={activa ? 'page' : undefined}>
                 <Icono nombre={icono} /> <span>{texto}</span>
                 {a === '/recordatorios' && porHacer > 0 && <span className="navegacion-cuenta">{porHacer}<span className="solo-lector"> por hacer</span></span>}
+                {a === '/sin-conexion' && porSubir > 0 && <span className="navegacion-cuenta">{porSubir}<span className="solo-lector"> por subir</span></span>}
               </Enlace>
             </li>
           )

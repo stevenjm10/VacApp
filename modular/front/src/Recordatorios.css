@@ -31,6 +31,22 @@
   display: none;
 }
 
+.avisos-push {
+  padding: 4px 0 8px;
+}
+
+.avisos-push .boton-texto {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.avisos-push p {
+  margin: 4px 0 0;
+  color: var(--ocre-oscuro);
+  font-size: 14px;
+}
+
 .recordatorios-grupos,
 .recordatorios-grupos > div {
   display: grid;
