@@ -76,6 +76,11 @@ export default function Ficha({ id }) {
   const historial = armarHistorial(datos)
   const resumen = <Resumen datos={datos} historial={historial} />
   const sinRegistros = historial.every((entrada) => entrada.categoria === 'nacimiento') // aún no hay qué resumir: primero se dicta
+  async function releer() {
+    const nuevos = await leerFicha(id)
+    setDatos(nuevos)
+    return { animales: [nuevos.animal], bitacoras: nuevos.novedades, tratamientos: nuevos.tratamientos }[corrigiendo.ruta].find((r) => r.id === corrigiendo.registro.id)
+  }
   return (
     <main className="ficha">
       <header className="ficha-identidad">
@@ -116,7 +121,7 @@ export default function Ficha({ id }) {
       </aside>
       <Historial key={id} entradas={historial} esLote={Boolean(animal.lote)} sinNacimiento={!animal.nacimiento} alCorregir={(entrada) => setCorrigiendo({ ...entrada, titulo: 'Corregir registro' })} />
       {corrigiendo && (
-        <Corregir key={corrigiendo.registro.id} {...corrigiendo} alCerrar={() => setCorrigiendo(null)} alGuardar={() => leerFicha(id).then(setDatos, setError)} />
+        <Corregir key={corrigiendo.registro.id} {...corrigiendo} alCerrar={() => setCorrigiendo(null)} alGuardar={() => leerFicha(id).then(setDatos, setError)} alReleer={releer} />
       )}
     </main>
   )
