@@ -22,20 +22,22 @@ app = FastAPI(
     },
 )
 
-# Aquí se conectan los módulos, para que animales no importe voz_recordatorios
-animales.registrar_verificadores_dictado(
-    lambda cur, *datos: voz_recordatorios.DictadosPg(cur).es_de_la_finca(*datos),
-    lambda cur, *datos: voz_recordatorios.DictadosPg(cur).es_del_animal(*datos),
+# Aquí se eligen los adaptadores y se conectan los módulos, para que no se importen en círculo
+de_animales, de_tratamientos, de_bitacoras, de_qr = animales.crear_rutas(
+    dictados=voz_recordatorios.DictadosPg, tareas=voz_recordatorios.RecordatoriosPg
 )
-animales.registrar_tareas_cumplidas(lambda cur, *datos: voz_recordatorios.RecordatoriosPg(cur).cumplidos(*datos))
 
 for router in (
-    rutas.crear_cuentas(cuentas), rutas.crear_recuperacion(RecuperacionService(cuentas.transaccion, correo)),
-    animales.router, rutas.crear_archivos(ArchivosService(transaccion(archivos=ArchivosPg), almacen)),
+    rutas.crear_cuentas(cuentas),
+    rutas.crear_recuperacion(RecuperacionService(cuentas.transaccion, correo)),
+    de_animales,
+    rutas.crear_archivos(ArchivosService(transaccion(archivos=ArchivosPg), almacen)),
     voz_recordatorios.crear_rutas_dictados(animales=animales.AnimalesPg),
-    animales.tratamientos_router, animales.bitacoras_router,
+    de_tratamientos,
+    de_bitacoras,
     voz_recordatorios.crear_rutas_recordatorios(animales=animales.AnimalesPg),
-    animales.router_qr, vision.crear_rutas(animales=animales.AnimalesPg),
+    de_qr,
+    vision.crear_rutas(animales=animales.AnimalesPg),
 ):
     app.include_router(router)
 

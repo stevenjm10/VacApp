@@ -12,8 +12,6 @@ CALCULAN = {"jwt", "bcrypt", "segno"}
 # Son de la biblioteca estándar, pero hablan con el exterior
 HABLAN_AFUERA = {"http", "smtplib", "socket", "sqlite3", "ssl", "subprocess", "urllib"}
 PERMITIDOS = (sys.stdlib_module_names - HABLAN_AFUERA) | CALCULAN
-# Todavía mezclan reglas con SQL y FastAPI. Se borra cada uno al separarlo
-PENDIENTES = {"modulos/animales"}
 
 
 def importados(archivo: Path):
@@ -39,8 +37,7 @@ def test_el_sql_solo_esta_en_los_adaptadores():
     faltas = []
     for archivo in APP.rglob("*.py"):
         ruta = archivo.relative_to(APP)
-        carpeta = ruta.parts[0] if ruta.parts[0] != "modulos" else "/".join(ruta.parts[:2])
-        if carpeta == "database" or "adaptadores" in ruta.parts or carpeta in PENDIENTES:
+        if ruta.parts[0] == "database" or "adaptadores" in ruta.parts:
             continue
         if any(isinstance(n, ast.Attribute) and n.attr in ("execute", "executemany", "cursor")
                for n in ast.walk(ast.parse(archivo.read_text(encoding="utf-8")))):

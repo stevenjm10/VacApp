@@ -4,8 +4,11 @@ from decimal import Decimal
 from functools import partial
 
 from psycopg2 import sql
+from psycopg2.errors import UniqueViolation
 from psycopg2.extras import Json
 from pydantic_core import to_jsonable_python
+
+from app.comun.nucleo.errores import Conflicto
 
 EN_JSON = partial(json.dumps, default=str)  # fechas y decimales van como texto
 
@@ -25,13 +28,14 @@ class CambiosPg:
 
     def actualizar(self, entidad, entidad_id, valores):
         """Cada entidad se llama igual que su tabla."""
-        self.cur.execute(
-            sql.SQL("UPDATE {} SET {} WHERE id = %s RETURNING *").format(
-                sql.Identifier(entidad),
-                sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(campo)) for campo in valores),
-            ),
-            [*valores.values(), entidad_id],
+        consulta = sql.SQL("UPDATE {} SET {} WHERE id = %s RETURNING *").format(
+            sql.Identifier(entidad),
+            sql.SQL(", ").join(sql.SQL("{} = %s").format(sql.Identifier(campo)) for campo in valores),
         )
+        try:
+            self.cur.execute(consulta, [*valores.values(), entidad_id])
+        except UniqueViolation as error:
+            raise Conflicto("Otro registro ya tiene ese dato.") from error
         return self.cur.fetchone()
 
     def registrar(self, usuario_id, entidad, entidad_id, detalle):

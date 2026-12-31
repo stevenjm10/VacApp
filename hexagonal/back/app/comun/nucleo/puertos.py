@@ -55,7 +55,9 @@ class Cambios(Protocol):
     def quien_cambio(self, entidad_id: UUID, campos: list[str]) -> str | None:
         """La última persona que cambió alguno de esos campos."""
 
-    def actualizar(self, entidad: str, entidad_id: UUID, valores: dict) -> dict: ...
+    def actualizar(self, entidad: str, entidad_id: UUID, valores: dict) -> dict:
+        """Lanza Conflicto si otro registro ya tiene un dato que no se puede repetir."""
+
     def registrar(self, usuario_id: UUID, entidad: str, entidad_id: UUID, detalle: dict) -> None: ...
     def de(self, ids: list[UUID]) -> list[dict]:
         """Quién corrigió esos registros, cuándo y qué decían antes."""

@@ -1,32 +1,24 @@
 """Animales, bitácora y tratamientos. Interfaz pública del módulo."""
-from uuid import UUID
-
-from app.comun.nucleo.errores import exigir
-from app.modulos.animales import animales_service, bitacoras_service, tratamientos_service
-from app.modulos.animales.adaptadores.postgres import AnimalesPg
-from app.modulos.animales.dependencias import registrar_tareas_cumplidas, registrar_verificadores_dictado
-from app.modulos.animales.tratamientos_service import Tipo, Unidad
-
-router = animales_service.router
-router_qr = animales_service.router_qr
-tratamientos_router = tratamientos_service.router
-bitacoras_router = bitacoras_service.router
+from app.comun.adaptadores.postgres import ArchivosPg, CambiosPg
+from app.database.transaccion import transaccion
+from app.modulos.animales.adaptadores import rutas
+from app.modulos.animales.adaptadores.postgres import AnimalesPg, AplicacionesPg, NovedadesPg
+from app.modulos.animales.nucleo.animales_service import AnimalesService
+from app.modulos.animales.nucleo.bitacoras_service import BitacorasService
+from app.modulos.animales.nucleo.tratamientos_service import Tipo, TratamientosService, Unidad
 
 
-def exigir_animal(cur, animal_id: UUID, sesion) -> str:
-    """Valida que el animal exista y pertenezca a la finca de la sesión (404 si no). Devuelve su especie."""
-    return exigir(AnimalesPg(cur).especie(animal_id, sesion.finca_id), "Animal no encontrado")
+def crear_rutas(dictados, tareas):
+    """Las de animales, tratamientos, bitácora y QR. `dictados` y `tareas` son adaptadores de otro módulo: los elige app/main.py."""
+    repos = transaccion(
+        animales=AnimalesPg, novedades=NovedadesPg, aplicaciones=AplicacionesPg, archivos=ArchivosPg,
+        cambios=CambiosPg, dictados=dictados, tareas=tareas,
+    )
+    animales = AnimalesService(repos)
+    return (
+        rutas.crear_animales(animales), rutas.crear_tratamientos(TratamientosService(repos)),
+        rutas.crear_bitacoras(BitacorasService(repos)), rutas.crear_qr(animales),
+    )
 
 
-__all__ = [
-    "AnimalesPg",
-    "Tipo",
-    "Unidad",
-    "bitacoras_router",
-    "exigir_animal",
-    "registrar_tareas_cumplidas",
-    "registrar_verificadores_dictado",
-    "router",
-    "router_qr",
-    "tratamientos_router",
-]
+__all__ = ["AnimalesPg", "Tipo", "Unidad", "crear_rutas"]
