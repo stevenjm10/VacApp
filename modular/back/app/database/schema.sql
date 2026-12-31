@@ -200,6 +200,11 @@ ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS clave_idempotencia UUID UNIQUE
 -- VAC-76: un animal que no es de la finca no tiene ficha; se guarda con un nombre hasta que se registre.
 ALTER TABLE estimaciones ALTER COLUMN animal_id DROP NOT NULL;
 ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS nombre TEXT;
+-- VAC-27: lo que nota la persona. `nivel`, `valor` y `modelo` son de las fotos: sin ellas quedan vacíos.
+ALTER TABLE estimaciones ADD COLUMN IF NOT EXISTS senales TEXT[] NOT NULL DEFAULT '{}'
+    CHECK (senales <@ ARRAY['NO_COME', 'BULTOS', 'UBRE_HINCHADA', 'COJEA', 'HERIDAS', 'OJOS_LLOROSOS']);
+ALTER TABLE estimaciones ALTER COLUMN valor DROP NOT NULL;
+ALTER TABLE estimaciones ALTER COLUMN modelo DROP NOT NULL;
 
 CREATE INDEX IF NOT EXISTS idx_estimaciones_animal ON estimaciones (animal_id, creado_en DESC);
 CREATE INDEX IF NOT EXISTS idx_estimaciones_usuario ON estimaciones (usuario_id, creado_en DESC);
