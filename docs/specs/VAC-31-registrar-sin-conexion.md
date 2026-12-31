@@ -20,7 +20,7 @@ fotos en el teléfono y subir todo al volver la conexión sin perder ni duplicar
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
 | 1 | La app abre y muestra los animales ya descargados | `useAnimales` y `Inventario` leen la caché de `offline.js` cuando `/api/animales` falla; `SinConexion.test.jsx` | Cumple |
-| 2 | La bitácora y sus fotos se guardan en el teléfono | `offline.js` guarda las entradas y las fotos como datos en IndexedDB (o localStorage si no hay IndexedDB); si el teléfono no puede guardar, avisa y conserva lo escrito; `SinConexion.test.jsx` | Cumple |
+| 2 | La bitácora y sus fotos se guardan en el teléfono | `offline.js` guarda las entradas y las fotos como datos en IndexedDB; si el teléfono no puede guardar, avisa y conserva lo escrito; `SinConexion.test.jsx` | Cumple |
 | 3 | Se ve qué falta por subir | Pantalla `/sin-conexion` («Por subir» en el menú, con contador) lista cada pendiente, el número de fotos y el error si la subida falló; `SinConexion.test.jsx` | Cumple |
 | 4 | Sin perder ni trabar registros, y sin duplicar fotos | `cambiarPendientes` lee y escribe en una sola transacción de IndexedDB para no pisar notas escritas mientras se sube; cada pendiente y cada foto llevan su clave estable; reintenta las que quedaron a medias al cerrar la app; `SinConexion.test.jsx` | Cumple |
 | 5 | Cada persona ve y sube solo lo suyo | Cada pendiente guarda `usuario_id`; la lista, el contador «Por subir» y `subirTodo` filtran por la sesión; `salir()` borra los animales guardados; `SinConexion.test.jsx` y `App.test.jsx` | Cumple |
@@ -31,7 +31,7 @@ fotos en el teléfono y subir todo al volver la conexión sin perder ni duplicar
 
 | Pieza | Qué ofrece |
 |---|---|
-| `offline.js` | Caché de `animales` y cola `pendientes` en IndexedDB con respaldo en localStorage; `cambiarPendientes` transaccional; `leerFoto` y `fotoDeDatos` |
+| `offline.js` | Caché de `animales` y cola `pendientes` en IndexedDB; `cambiarPendientes` transaccional; `leerFoto` y `fotoDeDatos` |
 | `/sin-conexion` | Formulario de bitácora sin señal, lista de pendientes y botones «Subir ahora» / «Subir todo» |
 | `sincronizar.js` | Sube las fotos a `POST /api/archivos` y la bitácora a `POST /api/bitacoras` con la misma `clave_idempotencia`; al volver `online` intenta subir todo |
 | Navegacion | Enlace «Por subir» con contador de pendientes |

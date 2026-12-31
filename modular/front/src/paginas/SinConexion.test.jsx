@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { IDBFactory } from 'fake-indexeddb'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import Inventario from './Inventario.jsx'
@@ -11,6 +12,7 @@ const POR_ID = { a1: MORA }
 const respuesta = (datos, status = 200) => ({ ok: status < 400, status, json: async () => datos })
 
 beforeEach(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
   localStorage.clear()
   window.history.replaceState(null, '', '/sin-conexion')
   vi.stubGlobal('fetch', vi.fn(async (ruta, opciones = {}) => {
@@ -119,4 +121,14 @@ test('no acepta una foto que el servidor va a rechazar por su tamaño', async ()
   fireEvent.change(screen.getByLabelText(/Fotos/), { target: { files: [pesada] } })
   expect(await screen.findByText(/menos de 8 MB/)).toBeTruthy()
   expect(screen.queryByText(/foto guardada en el teléfono/)).toBeNull()
+})
+
+test('si el teléfono no puede guardar, avisa y conserva lo escrito', async () => {
+  vi.stubGlobal('indexedDB', { open: () => { throw new Error('sin espacio') } })
+  render(<SinConexion animales={POR_ID} usuarioId="u-ana" />)
+  fireEvent.change(screen.getByLabelText('Animal'), { target: { value: 'a1' } })
+  fireEvent.change(screen.getByLabelText('Qué pasó'), { target: { value: 'Cojea' } })
+  fireEvent.click(screen.getByRole('button', { name: /Guardar en el teléfono/ }))
+  expect(await screen.findByText(/No se guardó/)).toBeTruthy()
+  expect(screen.getByLabelText('Qué pasó').value).toBe('Cojea')
 })

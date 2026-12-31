@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+import { IDBFactory } from 'fake-indexeddb'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
 import { animalesGuardados, guardarAnimales } from './offline.js'
 
 beforeEach(() => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
   localStorage.clear()
   window.history.replaceState(null, '', '/')
 })

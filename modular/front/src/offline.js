@@ -1,7 +1,7 @@
 // Datos guardados en el teléfono para trabajar sin señal (VAC-31):
 // - 'animales': la última lista descargada de la finca
 // - 'pendientes': bitácoras con sus fotos que aún no subieron
-// IndexedDB guarda fotos grandes; si no está disponible, se usa localStorage.
+// Van en IndexedDB, que admite fotos grandes.
 const BASE = 'vacapp-offline'
 const Version = 1
 
@@ -15,26 +15,6 @@ function abrir() {
   })
 }
 
-function claveLocal(nombre) {
-  return `${BASE}:${nombre}`
-}
-
-function leerLocal(nombre) {
-  try {
-    return JSON.parse(localStorage.getItem(claveLocal(nombre)) ?? 'null')
-  } catch {
-    return null
-  }
-}
-
-function escribirLocal(nombre, valor) {
-  try {
-    localStorage.setItem(claveLocal(nombre), JSON.stringify(valor))
-  } catch {
-    // Sin almacenamiento disponible (por ejemplo, en una prueba): no romper la pantalla
-  }
-}
-
 export async function leer(nombre) {
   try {
     const db = await abrir()
@@ -44,7 +24,7 @@ export async function leer(nombre) {
       peticion.onerror = () => rechazar(peticion.error)
     })
   } catch {
-    return leerLocal(nombre)
+    return null
   }
 }
 
@@ -57,19 +37,14 @@ export async function guardar(nombre, valor) {
       peticion.onerror = () => rechazar(peticion.error)
     })
   } catch {
-    escribirLocal(nombre, valor)
+    // Sin almacenamiento la app sigue funcionando con señal
   }
 }
 
 // Lee y escribe en una sola transacción: si se anota y se sube a la vez, ninguna escritura pisa a la otra.
 // Si el teléfono no puede guardar, falla: quien llama debe decirlo
 export async function cambiarPendientes(cambio) {
-  const db = await abrir().catch(() => null)
-  if (!db) {
-    const lista = cambio(leerLocal('pendientes') ?? [])
-    localStorage.setItem(claveLocal('pendientes'), JSON.stringify(lista))
-    return lista
-  }
+  const db = await abrir()
   return new Promise((resolver, rechazar) => {
     const transaccion = db.transaction('datos', 'readwrite')
     const datos = transaccion.objectStore('datos')
