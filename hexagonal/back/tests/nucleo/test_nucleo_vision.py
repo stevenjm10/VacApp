@@ -131,8 +131,11 @@ def test_rechaza_lo_que_no_se_puede_analizar(finca):
 
 
 def test_reintentar_no_duplica_y_la_clave_de_otra_persona_choca(finca):
-    pedido = Pedido(finca.vaca, senales=["COJEA"])
-    assert finca.servicio.analizar(pedido, finca.ana) == finca.servicio.analizar(pedido, finca.ana)
+    pedido = Pedido(finca.vaca, fotos=[finca.foto()])
+    primero = finca.servicio.analizar(pedido, finca.ana)
+    finca.modelos.vistos = AssertionError("no debía analizarse otra vez")
+    assert finca.servicio.analizar(pedido, finca.ana) == primero
+    assert len(finca.analisis.filas) == 1
     otra = sesion()
     finca.analisis.finca_de[otra.usuario_id] = otra.finca_id
     with pytest.raises(Conflicto):
