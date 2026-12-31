@@ -12,6 +12,8 @@ import Ficha from './paginas/Ficha.jsx'
 import Inventario from './paginas/Inventario.jsx'
 import Inicio from './paginas/Inicio.jsx'
 import SinConexion from './paginas/SinConexion.jsx'
+import Recuperar from './paginas/Recuperar.jsx'
+import Seguimiento from './paginas/Seguimiento.jsx'
 import { hoy } from './api.js'
 import { useAnimales } from './animales.js'
 import { guardarAnimales } from './offline.js'
@@ -21,9 +23,10 @@ import { useRuta } from './rutas.jsx'
 
 const FICHA = /^\/animales\/(?!registrar$)([^/]+)$/
 const ANALIZAR = /^\/animales\/([^/]+)\/analizar$/
+const SEGUIMIENTO = /^\/animales\/([^/]+)\/seguimiento$/
 const DICTAR = /^(?:\/animales\/([^/]+))?\/dictar$/
 const QR = /^\/qr\/([^/]+)$/
-const SIN_BARRA = new RegExp(`${FICHA.source}|${ANALIZAR.source}|${DICTAR.source}|${QR.source}|^/(escanear|animales/registrar)$`)
+const SIN_BARRA = new RegExp(`${FICHA.source}|${ANALIZAR.source}|${SEGUIMIENTO.source}|${DICTAR.source}|${QR.source}|^/(escanear|animales/registrar)$`)
 const SIN_API = 'No pudimos conectar con VacApp. Revisa tu internet e inténtalo otra vez.'
 
 const textoSeguro = (valor) => {
@@ -77,6 +80,7 @@ export default function App() {
   }, [salir])
 
   const conexion = <p role="status" className={estado === SIN_API ? 'sin-conexion' : 'solo-lector'}>{estado}</p>
+  if (ruta === '/recuperar') return <>{conexion}<Recuperar /></>
   if (!sesion) { // primero se entra; la dirección pedida se conserva
     return <>{conexion}<Acceso alEntrar={entrar} porQr={QR.test(ruta)} vencida={vencida} /></>
   }
@@ -117,6 +121,8 @@ function Finca({ ruta, sesion, alSalir, alVencer }) {
     if (dictar) return <Dictar key={ruta} animalId={dictar[1]} />
     const analizar = ANALIZAR.exec(ruta)
     if (analizar || ruta === '/analizar') return <Analizar key={ruta} animalId={analizar?.[1]} />
+    const seguimiento = SEGUIMIENTO.exec(ruta)
+    if (seguimiento) return <Seguimiento animalId={seguimiento[1]} />
     if (ruta === '/bitacora') return <Bitacora />
     if (ruta === '/sin-conexion') return <SinConexion animales={animales} usuarioId={sesion.usuario_id} />
     if (ruta === '/recordatorios') return <Recordatorios {...recordatorios} />

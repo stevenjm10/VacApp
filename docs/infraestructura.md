@@ -6,6 +6,10 @@ Fuente editable. Los costos y lo que permite la cuenta están en
 Los ambientes se crean con los archivos de [`infra/`](../infra/README.md). Los dos ya existen y están
 apagados: se encienden solo para usarlos, y mientras tanto sus direcciones no responden. Línea punteada: es opcional, o todavía no se ha usado.
 
+**Monolito modular.** Usa los mismos ambientes, sin piezas nuevas: sigue siendo un solo contenedor con la web y la
+API. Todavía no se publica; lo último que hubo en AWS es el monolito. Llega a QA al integrar en `modular/qa` y a
+producción al integrar en `modular/main`.
+
 ```mermaid
 flowchart TB
   U["<b>Web y app Android</b>"]
@@ -27,7 +31,7 @@ flowchart TB
       PG --> PL --> P1 & P2
       P1 & P2 --> PD & PS
     end
-    subgraph QA["QA · funciona"]
+    subgraph QA["QA · probada, apagada"]
       direction TB
       QG["<b>API Gateway</b><br/>Dirección con HTTPS"]
       QL["<b>Balanceador</b><br/>Application Load Balancer<br/>red privada"]
@@ -40,7 +44,7 @@ flowchart TB
     end
   end
   G -->|"imagen de la rama qa"| QA
-  G -.->|"imagen de la rama main"| PROD
+  G -->|"imagen de la rama main"| PROD
   classDef parte fill:#E3FCEF,stroke:#1F845A,color:#172B4D
   classDef futuro fill:#fff,stroke:#626F86,color:#172B4D,stroke-dasharray:5 4
   classDef externo fill:#F1F2F4,stroke:#626F86,color:#172B4D
