@@ -7,7 +7,7 @@
 | Revisa | Steven Morales |
 | Jira | [VAC-35](https://vacapp-uce.atlassian.net/browse/VAC-35) |
 | Requisitos | |
-| Pull requests | |
+| Pull requests | [PR 96](https://github.com/stevenjm10/VacApp/pull/96) |
 | Página del expediente | [05 · Arquitectura técnica](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/786433) |
 
 ## Para qué
