@@ -40,7 +40,7 @@ flowchart TB
     W["<b>App</b><br/>[React y Vite, PWA]<br/>Pantallas, cámara, micrófono y QR"]
     X[("<b>Datos en el teléfono</b><br/>[IndexedDB]<br/>Sprint 3")]
     A["<b>API</b><br/>[Python, FastAPI]<br/>Reglas, acceso y coordinación"]
-    M["<b>Modelos de visión</b><br/>[Python]<br/>Calidad de foto, peso y salud<br/>Sprint 2"]
+    M["<b>Modelos de visión</b><br/>[Python]<br/>Calidad de foto y salud<br/>Sprint 2"]
     B[("<b>Base de datos</b><br/>[PostgreSQL 16]<br/>Fincas, animales y registros")]
     F[("<b>Archivos</b><br/>[Carpeta local, S3 en AWS]<br/>Fotos y audios")]
   end

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { pedir } from './api.js'
+import { Enlace } from './rutas.jsx'
 import Campo from './componentes/atomos/Campo.jsx'
 import Icono from './componentes/atomos/Icono.jsx'
 import Aviso from './componentes/moleculas/Aviso.jsx'
@@ -87,7 +88,10 @@ export default function Acceso({ alEntrar, porQr = false, vencida = false }) {
           <button type="button" className="boton boton-grande boton-borde" onClick={() => cambiar('entrar')}>Iniciar sesión con esta cuenta</button>
         )}
         {entra ? (
-          <button type="button" className="boton-texto" onClick={() => cambiar('finca')}>Crear cuenta</button>
+          <>
+            <Enlace a="/recuperar" className="boton-texto">Olvidé mi contraseña</Enlace>
+            <button type="button" className="boton-texto" onClick={() => cambiar('finca')}>Crear cuenta</button>
+          </>
         ) : (
           <>
             <button type="button" className="boton-texto" onClick={() => cambiar(modo === 'finca' ? 'codigo' : 'finca')}>
