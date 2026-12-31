@@ -5,6 +5,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
+from app.comun.nucleo import errores as nucleo
+
 CODIGOS = {
     400: ("DATOS_INVALIDOS", "Los datos no cuadran"),
     401: ("NO_AUTORIZADO", "Falta iniciar sesión, la sesión venció o la clave es incorrecta"),
@@ -17,6 +19,21 @@ CODIGOS = {
     429: ("DEMASIADOS_PEDIDOS", "Se llegó al límite de pedidos; la cabecera Retry-After dice cuántos segundos esperar"),
     502: ("SERVICIO_EXTERNO", "Falló un servicio del que depende la API"),
     503: ("SIN_CONFIGURAR", "Ese servicio no está configurado en el servidor"),
+}
+
+# Con qué estado se responde cada error del núcleo
+ESTADOS = {
+    nucleo.DatosInvalidos: 400,
+    nucleo.NoAutorizado: 401,
+    nucleo.NoEncontrado: 404,
+    nucleo.Conflicto: 409,
+    nucleo.DatoCambiado: 412,
+    nucleo.ArchivoMuyGrande: 413,
+    nucleo.FormatoNoAceptado: 415,
+    nucleo.NoSirve: 422,
+    nucleo.LimiteAlcanzado: 429,
+    nucleo.ServicioExterno: 502,
+    nucleo.SinConfigurar: 503,
 }
 
 
@@ -38,6 +55,11 @@ def _responder(estado, mensaje, campo=None, cabeceras=None):
 
 async def error_http(_: Request, error: HTTPException):
     return _responder(error.status_code, error.detail, cabeceras=error.headers)
+
+
+async def error_del_nucleo(_: Request, error: nucleo.ErrorDelNucleo):
+    cabeceras = {"Retry-After": str(error.segundos)} if isinstance(error, nucleo.LimiteAlcanzado) else None
+    return _responder(ESTADOS[type(error)], str(error), cabeceras=cabeceras)
 
 
 async def error_de_validacion(_: Request, error: RequestValidationError):
