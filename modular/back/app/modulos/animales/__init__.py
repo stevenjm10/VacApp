@@ -11,16 +11,18 @@ tratamientos_router = tratamientos_service.router
 bitacoras_router = bitacoras_service.router
 
 
-def exigir_animal(cur, animal_id: UUID, sesion) -> None:
-    """Valida que el animal exista y pertenezca a la finca de la sesión (404 si no)."""
+def exigir_animal(cur, animal_id: UUID, sesion) -> str:
+    """Valida que el animal exista y pertenezca a la finca de la sesión (404 si no). Devuelve su especie."""
     cur.execute(
-        "SELECT 1 FROM animales WHERE id = %s AND finca_id = %s",
+        "SELECT especie FROM animales WHERE id = %s AND finca_id = %s",
         (animal_id, sesion.finca_id),
     )
-    if not cur.fetchone():
+    animal = cur.fetchone()
+    if not animal:
         from fastapi import HTTPException
 
         raise HTTPException(404, "Animal no encontrado")
+    return animal["especie"]
 
 
 def listar_animales_finca(finca_id: UUID):

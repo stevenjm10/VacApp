@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { AVISOS, CAUSAS } from '../camara.js'
 import { crearLector, esCodigo } from '../lector.js'
 import { Enlace, ir, volver } from '../rutas.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
@@ -7,13 +8,6 @@ import './Escanear.css'
 
 const ESPERA = 20_000 // sin leer nada en este tiempo, se ofrece ayuda
 const PAUSA = 150 // entre lecturas, para no gastar batería
-
-const CAUSAS = { NotAllowedError: 'bloqueada', SecurityError: 'bloqueada', NotFoundError: 'sin-camara' }
-const AVISOS = {
-  bloqueada: ['Cámara bloqueada', 'Abre los permisos de este sitio en tu navegador. En Cámara, elige Permitir y vuelve aquí.'],
-  'sin-camara': ['No encontramos una cámara', 'Puedes buscar al animal por su arete o nombre.'],
-  fallo: ['No pudimos abrir la cámara', 'Cierra otras aplicaciones que la estén usando e inténtalo otra vez.'],
-}
 
 async function estadoInicial() {
   if (!navigator.mediaDevices?.getUserMedia) return 'sin-camara' // también pasa sin HTTPS

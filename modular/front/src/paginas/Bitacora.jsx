@@ -13,7 +13,7 @@ import Estado from '../componentes/moleculas/Estado.jsx'
 import Panel from '../componentes/moleculas/Panel.jsx'
 import './Bitacora.css'
 
-const { nacimiento: _, analisis: __, ...TIPOS } = CATEGORIAS // los nacimientos y los análisis solo salen en la ficha
+const { nacimiento: _, ...TIPOS } = CATEGORIAS // los nacimientos solo salen en la ficha
 const SIN_ANIMAL = { nombre: 'Toda la finca' }
 
 function masDias(dia, dias) {
@@ -24,9 +24,12 @@ function masDias(dia, dias) {
 
 // La API cuenta los días en UTC: lo anotado de noche en Ecuador cae en el siguiente. Se pide un día más y se recorta aquí
 async function leer(desde, hasta) {
-  const { tratamientos, bitacoras, tareas } = await pedir(`/api/reportes?${new URLSearchParams({ desde, hasta: masDias(hasta, 1) })}`, undefined, undefined, 'GET')
-  const animalDe = Object.fromEntries([...tratamientos, ...bitacoras, ...tareas].map((registro) => [registro.id, registro.animal_id]))
-  return armarHistorial({ animal: {}, tratamientos, novedades: bitacoras, tareas })
+  const fechas = new URLSearchParams({ desde, hasta: masDias(hasta, 1) })
+  const [{ tratamientos, bitacoras, tareas }, analisis] = await Promise.all(
+    ['/api/reportes', '/api/analisis/bitacora'].map((ruta) => pedir(`${ruta}?${fechas}`, undefined, undefined, 'GET')),
+  )
+  const animalDe = Object.fromEntries([...tratamientos, ...bitacoras, ...tareas, ...analisis].map((registro) => [registro.id, registro.animal_id]))
+  return armarHistorial({ animal: {}, tratamientos, novedades: bitacoras, tareas, analisis })
     .filter(({ dia }) => dia >= desde && dia <= hasta) // un tratamiento vigente pudo empezar antes
     .map((entrada) => ({ ...entrada, animal_id: animalDe[entrada.id] }))
 }

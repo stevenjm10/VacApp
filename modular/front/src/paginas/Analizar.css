@@ -52,6 +52,38 @@
   outline-offset: 2px;
 }
 
+.analizar-senales {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 8px;
+}
+
+.analizar-senales label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 52px;
+  padding: 4px 10px;
+  border: 1px solid var(--piedra-oscura);
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.analizar-senales label:has(:checked) {
+  background: var(--rosa-arcilla);
+}
+
+.analizar-senales input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--arcilla);
+}
+
 .analizar-fotos {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
