@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from app.database.auth_repository import AuthRepositoryPg
 from app.database.db import get_conn
 from app.errores import errores
-from app.comun.auth_service import AuthError, AuthService, SesionFinca
+from app.comun.auth_service import ESPERA_SEGUNDOS, AuthBloqueado, AuthError, AuthService, SesionFinca
 
 router = APIRouter(tags=["cuentas"])
 
@@ -59,11 +59,7 @@ def sesion_actual(
 Sesion = Annotated[SesionFinca, Depends(sesion_actual)]
 
 
-def exigir_animal(cur, animal_id: UUID, sesion: SesionFinca):
-    """404 también si es de otra finca: no se revela que existe."""
-    cur.execute("SELECT 1 FROM animales WHERE id = %s AND finca_id = %s", (animal_id, sesion.finca_id))
-    if not cur.fetchone():
-        raise HTTPException(404, "Animal no encontrado")
+
 
 
 @router.post("/usuarios", responses=errores(400, 409, 422))
@@ -78,11 +74,13 @@ def crear_cuenta(c: CuentaNueva) -> SesionAbierta:
     return {"token": token, "sesion": sesion}
 
 
-@router.post("/sesiones", responses=errores(401, 422))
+@router.post("/sesiones", responses=errores(401, 422, 429))
 def entrar(a: Acceso) -> SesionAbierta:
     with get_conn() as conn, conn.cursor() as cur:
         try:
             token, sesion = AuthService(AuthRepositoryPg(cur)).login(a.identificador, a.password)
+        except AuthBloqueado as error:
+            raise HTTPException(429, str(error), headers={"Retry-After": str(ESPERA_SEGUNDOS)}) from error
         except AuthError as error:
             raise HTTPException(401, str(error)) from error
     return {"token": token, "sesion": sesion}

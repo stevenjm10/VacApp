@@ -10,9 +10,11 @@ CODIGOS = {
     401: ("NO_AUTORIZADO", "Falta iniciar sesión, la sesión venció o la clave es incorrecta"),
     404: ("NO_ENCONTRADO", "No existe o es de otra finca"),
     409: ("CONFLICTO", "Choca con algo que ya existe"),
+    412: ("DATO_CAMBIADO", "Otra persona cambió lo mismo después de que se leyó"),
     413: ("ARCHIVO_MUY_GRANDE", "El archivo pasa del tamaño máximo"),
     415: ("FORMATO_NO_ACEPTADO", "No es una foto o un audio de los que se aceptan"),
     422: ("DATOS_INVALIDOS", "Falta un campo o no tiene el formato correcto"),
+    429: ("DEMASIADOS_PEDIDOS", "Se llegó al límite de pedidos; la cabecera Retry-After dice cuántos segundos esperar"),
     502: ("SERVICIO_EXTERNO", "Falló un servicio del que depende la API"),
     503: ("SIN_CONFIGURAR", "Ese servicio no está configurado en el servidor"),
 }

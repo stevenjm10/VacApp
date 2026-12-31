@@ -101,3 +101,31 @@ def test_otra_finca_no_ve_ni_cambia(api, cuenta):
     otra = cuenta()[0]
     assert lista(api, otra) == []
     assert completar(api, otra, ident).status_code == 404
+
+def test_cambiar_recordatorio_de_otra_finca_responde_igual_que_inexistente(api, cuenta):
+    cabeceras = cuenta()[0]
+    ident = crear(api, cabeceras, vaca(api, cabeceras)).json()["id"]
+    otra = cuenta()[0]
+
+    r_inexistente = completar(api, otra, str(uuid4()))
+    r_otra_finca = completar(api, otra, ident)
+
+    assert r_inexistente.status_code == 404
+    assert r_otra_finca.status_code == 404
+    assert r_otra_finca.json() == r_inexistente.json()
+
+
+def test_el_reporte_incluye_las_tareas_cumplidas_de_la_finca(api, cuenta):
+    cabeceras = cuenta()[0]
+    animal = vaca(api, cabeceras)
+    hecha = crear(api, cabeceras, animal).json()["id"]
+    crear(api, cabeceras, animal)  # esta queda pendiente
+    completar(api, cabeceras, hecha)
+    periodo = {"desde": "2020-01-01", "hasta": "2100-01-01"}
+
+    reporte = api.get("/reportes", headers=cabeceras, params=periodo).json()
+    assert [t["id"] for t in reporte["tareas"]] == [hecha]
+    assert reporte["resumen"]["tareas"] == 1
+    assert api.get("/reportes", headers=cuenta()[0], params=periodo).json()["tareas"] == []
+    antes = {"desde": "2020-01-01", "hasta": "2020-12-31"}
+    assert api.get("/reportes", headers=cabeceras, params=antes).json()["tareas"] == []

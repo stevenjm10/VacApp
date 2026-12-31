@@ -9,8 +9,8 @@ from app.database.db import get_conn
 from app.errores import errores
 from app.modulos.animales.animales_service import AnimalRegistrado, Especie, Texto
 from app.comun.archivos_service import exigir_archivos
-from app.comun.cambios import corregir
-from app.comun.usuarios_service import Sesion, exigir_animal
+from app.comun.cambios import Correccion, corregir, exigir_vigente
+from app.comun.usuarios_service import Sesion
 
 router = APIRouter(prefix="/tratamientos", tags=["tratamientos"])
 
@@ -36,7 +36,7 @@ class Tratamiento(BaseModel):
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
 
 
-class CorreccionTratamiento(BaseModel):
+class CorreccionTratamiento(Correccion):
     """Solo se cambia lo que se envía; vacío borra el dato, salvo tipo, producto, dosis y fecha de inicio."""
     tipo: Tipo = Field(None)
     producto: Texto = Field(None)
@@ -96,11 +96,13 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistra
     if not fotos and not motivo:
         raise HTTPException(400, "Adjunta al menos una foto o escribe el motivo por el que falta")
     with get_conn() as conn, conn.cursor() as cur:
+        from app.modulos.animales import exigir_animal
         exigir_animal(cur, t.animal_id, sesion)
         exigir_archivos(cur, "FOTO", fotos, sesion)
         if t.dictado_id:
-            cur.execute("SELECT 1 FROM dictados WHERE id = %s AND animal_id = %s", (t.dictado_id, t.animal_id))
-            if not cur.fetchone():
+            from app.modulos.animales.dependencias import existe_dictado_de_animal
+
+            if not existe_dictado_de_animal(cur, t.dictado_id, t.animal_id):
                 raise HTTPException(404, "Dictado no encontrado")
         cur.execute(
             """INSERT INTO aplicaciones (animal_id, usuario_id, clave_idempotencia, dictado_id, tipo, producto, dosis,
@@ -122,10 +124,10 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistra
         return aplicacion | {"fotos": fotos, "foto_pendiente": not fotos}
 
 
-@router.patch("/{tratamiento_id}", responses=errores(400, 401, 404, 422))
+@router.patch("/{tratamiento_id}", responses=errores(400, 401, 404, 412, 422))
 def corregir_tratamiento(tratamiento_id: UUID, c: CorreccionTratamiento, sesion: Sesion) -> TratamientoRegistrado:
     """Corrige una aplicación ya guardada y conserva qué decía antes (VAC-69)."""
-    cambios = c.model_dump(exclude_unset=True)
+    cambios = c.cambios()
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
             f"""SELECT t.*, {FOTOS} FROM aplicaciones t JOIN animales a ON a.id = t.animal_id
@@ -135,6 +137,7 @@ def corregir_tratamiento(tratamiento_id: UUID, c: CorreccionTratamiento, sesion:
         actual = cur.fetchone()
         if not actual:
             raise HTTPException(404, "Aplicación no encontrada")
+        exigir_vigente(cur, actual, cambios, c.visto)
         _validar(Tratamiento.model_construct(**(actual | cambios)))
         fila = corregir(cur, "aplicaciones", actual, cambios, sesion)
         return fila | {"foto_pendiente": bool(fila["motivo_sin_foto"]) and not fila["fotos"]}

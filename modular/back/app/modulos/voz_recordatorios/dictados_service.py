@@ -11,7 +11,7 @@ from app.modulos.voz_recordatorios import fechas, interprete_service, voz_servic
 from app.comun.archivos_service import exigir_archivos
 from app.modulos.voz_recordatorios.recordatorios_service import TipoRecordatorio, UnidadRepeticion
 from app.modulos.animales import Tipo, Unidad
-from app.comun.usuarios_service import Sesion, exigir_animal
+from app.comun.usuarios_service import Sesion
 
 router = APIRouter(prefix="/dictados", tags=["dictados"])
 
@@ -127,7 +127,7 @@ def extraer_tratamiento(texto: str) -> dict:
 AUDIO = {"requestBody": {"required": True, "content": {"audio/*": {"schema": {"type": "string", "format": "binary"}}}}}
 
 
-@router.post("/transcribir", responses=errores(400, 401, 413, 415, 502, 503), openapi_extra=AUDIO)
+@router.post("/transcribir", responses=errores(400, 401, 413, 415, 429, 502, 503), openapi_extra=AUDIO)
 async def transcribir(request: Request, sesion: Sesion) -> Transcripcion:
     """Recibe el audio en el cuerpo y devuelve el texto para que la persona lo corrija."""
     audio = await request.body()
@@ -135,17 +135,18 @@ async def transcribir(request: Request, sesion: Sesion) -> Transcripcion:
     return {"texto": await run_in_threadpool(voz_service.transcribir, audio, tipo)}
 
 
-@router.post("/interpretar", responses=errores(401, 404, 422, 502, 503))
+@router.post("/interpretar", responses=errores(401, 404, 422, 429, 502, 503))
 def interpretar(d: TextoDictado, sesion: Sesion) -> Interpretacion:
     """Propone las novedades y recordatorios de un dictado. No guarda nada."""
     hoy = d.hoy or date.today()
     if d.animal_id:  # antes de llamar a la IA
         with get_conn() as conn, conn.cursor() as cur:
+            from app.modulos.animales import exigir_animal
             exigir_animal(cur, d.animal_id, sesion)
     propuestas, pendientes = interprete_service.extraer(d.texto, hoy)
-    with get_conn() as conn, conn.cursor() as cur:
-        cur.execute("SELECT id, nombre, arete, lote FROM animales WHERE finca_id = %s ORDER BY creado_en", (sesion.finca_id,))
-        animales = cur.fetchall()
+    from app.modulos.animales import listar_animales_finca
+
+    animales = listar_animales_finca(sesion.finca_id)
 
     def con_animal(p: dict) -> dict:
         animal_id, posibles = interprete_service.candidatos(p["animal"], animales, d.animal_id)
@@ -170,6 +171,7 @@ def crear_dictado(d: Dictado, sesion: Sesion) -> DictadoCreado:
     """Guarda el dictado y devuelve el borrador del tratamiento para que el ganadero lo revise.
     Al confirmarlo, la app lo envía a POST /tratamientos con el dictado_id."""
     with get_conn() as conn, conn.cursor() as cur:
+        from app.modulos.animales import exigir_animal
         exigir_animal(cur, d.animal_id, sesion)
         exigir_archivos(cur, "AUDIO", [d.referencia_audio], sesion)
         cur.execute(

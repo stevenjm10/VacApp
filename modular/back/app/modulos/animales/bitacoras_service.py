@@ -9,9 +9,9 @@ from app.database.db import get_conn
 from app.errores import errores
 from app.modulos.animales.animales_service import Texto
 from app.comun.archivos_service import exigir_archivos
-from app.comun.cambios import corregir
+from app.comun.cambios import Correccion, corregir, exigir_vigente
 from app.modulos.animales.tratamientos_service import FOTOS, TratamientoConAnimal
-from app.comun.usuarios_service import Sesion, exigir_animal
+from app.comun.usuarios_service import Sesion
 
 router = APIRouter(tags=["bitacoras y reportes"])
 
@@ -28,7 +28,7 @@ class Bitacora(BaseModel):
     clave_idempotencia: UUID = Field(default_factory=uuid4)  # la crea el teléfono: reintentar no duplica
 
 
-class CorreccionNovedad(BaseModel):
+class CorreccionNovedad(Correccion):
     """Solo se cambia lo que se envía; vacío borra el peso o la alimentación."""
     nota: Texto = Field(None)
     fecha: date = Field(None)
@@ -63,6 +63,15 @@ class Resumen(BaseModel):
     tratamientos: int
     animales_tratados: int
     bitacoras: int
+    tareas: int
+
+
+class TareaCumplida(BaseModel):
+    id: UUID
+    animal_id: UUID
+    tipo: str
+    descripcion: str | None
+    completado: datetime
 
 
 class Reporte(BaseModel):
@@ -71,6 +80,7 @@ class Reporte(BaseModel):
     resumen: Resumen
     tratamientos: list[TratamientoConAnimal]
     bitacoras: list[NovedadConAutor]
+    tareas: list[TareaCumplida]
 
 
 LEER = """SELECT n.*, u.nombre AS registrada_por,
@@ -104,16 +114,14 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
         raise HTTPException(400, "Adjunta al menos una foto o escribe el motivo por el que falta")
     with get_conn() as conn, conn.cursor() as cur:
         if b.animal_id:
+            from app.modulos.animales import exigir_animal
             exigir_animal(cur, b.animal_id, sesion)
         if b.dictado_id:
             if not b.animal_id:
                 raise HTTPException(400, "Un dictado necesita el animal al que pertenece")
-            cur.execute(
-                """SELECT 1 FROM dictados d JOIN usuarios u ON u.id = d.usuario_id
-                   WHERE d.id = %s AND d.animal_id = %s AND u.finca_id = %s""",
-                (b.dictado_id, b.animal_id, sesion.finca_id),
-            )
-            if not cur.fetchone():
+            from app.modulos.animales.dependencias import existe_dictado_en_finca
+
+            if not existe_dictado_en_finca(cur, b.dictado_id, b.animal_id, sesion.finca_id):
                 raise HTTPException(404, "Dictado no encontrado")
         exigir_archivos(cur, "FOTO", fotos, sesion)
         origen = "DICTADO_VOZ" if b.dictado_id else "MANUAL"
@@ -140,10 +148,10 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
         return novedad | {"fotos": fotos, "foto_pendiente": not fotos, "registrada_por": sesion.nombre}
 
 
-@router.patch("/bitacoras/{novedad_id}", responses=errores(400, 401, 404, 422))
+@router.patch("/bitacoras/{novedad_id}", responses=errores(400, 401, 404, 412, 422))
 def corregir_bitacora(novedad_id: UUID, c: CorreccionNovedad, sesion: Sesion) -> Novedad:
     """Corrige una novedad ya guardada, conserva qué decía antes y pone al día el peso del animal (VAC-69)."""
-    cambios = c.model_dump(exclude_unset=True)
+    cambios = c.cambios()
     if cambios.get("nota") == "":
         raise HTTPException(400, "Escribe qué pasó con el animal")
     with get_conn() as conn, conn.cursor() as cur:
@@ -153,6 +161,7 @@ def corregir_bitacora(novedad_id: UUID, c: CorreccionNovedad, sesion: Sesion) ->
             raise HTTPException(404, "Novedad no encontrada")
         if cambios.get("fecha") == actual["fecha"].date():
             del cambios["fecha"]  # el mismo día conserva la hora
+        exigir_vigente(cur, actual, cambios, c.visto)
         fila = corregir(cur, "novedades", actual, cambios, sesion)
         if actual["animal_id"] and cambios.keys() & {"peso_real_kg", "fecha"}:
             _poner_ultimo_peso(cur, actual["animal_id"])
@@ -178,7 +187,9 @@ def leer_bitacoras(
 
 @router.get("/reportes", responses=errores(400, 401, 422))
 def reporte(sesion: Sesion, desde: date, hasta: date) -> Reporte:
-    """Auditoría de un periodo: tratamientos aplicados y bitácoras escritas."""
+    """Auditoría de un periodo: tratamientos aplicados, bitácoras escritas y tareas cumplidas (VAC-19)."""
+    from app.modulos.animales.dependencias import tareas_cumplidas
+
     if hasta < desde:
         raise HTTPException(400, "'hasta' no puede ser anterior a 'desde'")
     with get_conn() as conn, conn.cursor() as cur:
@@ -195,6 +206,7 @@ def reporte(sesion: Sesion, desde: date, hasta: date) -> Reporte:
             for fila in cur.fetchall()
         ]
         bitacoras = leer_bitacoras(sesion, desde, hasta)
+        tareas = tareas_cumplidas(cur, sesion.finca_id, desde, hasta)
     return {
         "desde": desde,
         "hasta": hasta,
@@ -202,7 +214,9 @@ def reporte(sesion: Sesion, desde: date, hasta: date) -> Reporte:
             "tratamientos": len(tratamientos),
             "animales_tratados": len({t["animal_id"] for t in tratamientos}),
             "bitacoras": len(bitacoras),
+            "tareas": len(tareas),
         },
         "tratamientos": tratamientos,
         "bitacoras": bitacoras,
+        "tareas": tareas,
     }

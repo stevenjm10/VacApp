@@ -26,6 +26,10 @@ services:
       PGPASSWORD: vacapp  # la misma clave local de arriba
       JWT_SECRET: solo-para-la-computadora-no-usar-en-aws
       GROQ_API_KEY: ${GROQ_API_KEY:-}  # va en modular/.env, que Git ignora
+      SMTP_HOST: ${SMTP_HOST:-}  # sin esto no se puede recuperar la contraseña
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      APP_URL: http://localhost:5173
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

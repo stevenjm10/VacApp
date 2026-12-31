@@ -23,3 +23,7 @@ __pycache__/
 .coverage
 coverage.xml
 coverage/
+
+# Resultados de las pruebas de punta a punta
+playwright-report/
+test-results/

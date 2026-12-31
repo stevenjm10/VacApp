@@ -157,6 +157,10 @@ erDiagram
         numeric error_kg
         boolean requiere_reentrenamiento
         text modelo
+        text nivel
+        text nombre
+        text[] senales
+        uuid clave_idempotencia UK
         timestamptz creado_en
     }
 
@@ -210,7 +214,7 @@ una novedad es opcional (`novedad_contraste_id`). `Archivo` se une a `Estimacion
 | `novedades` | `id` | `animal_id → animales.id`; `usuario_id → usuarios.id`; `dictado_id → dictados.id`; `clave_idempotencia` única | `nota` obligatoria; `motivo_sin_foto` guarda por qué falta la foto (RN-05); `origen` `MANUAL/DICTADO_VOZ`; `peso_real_kg > 0`; `estado_sync` válido. |
 | `aplicaciones` | `id` | `animal_id → animales.id`; `usuario_id → usuarios.id`; `dictado_id → dictados.id`; `clave_idempotencia` única | `tipo` en `vacuna/medicamento/desparasitante/vitamina`; `producto` y `dosis` obligatorios; `motivo_sin_foto` guarda por qué falta la foto del envase (RN-05); `frecuencia_cantidad > 0`; `frecuencia_unidad` en `horas/dias/semanas/meses`; `fecha_fin >= fecha_inicio`. |
 | `recordatorios` | `id` | `animal_id → animales.id`; `usuario_id → usuarios.id`; `aplicacion_id → aplicaciones.id` | `tipo` en `VACUNA/DESPARASITANTE/REFUERZO/OTRO`; `vence` y `creado_en` con zona horaria; `completado` nulo mientras está pendiente. |
-| `estimaciones` | `id` | `animal_id → animales.id`; `usuario_id → usuarios.id`; `novedad_contraste_id → novedades.id` | `tipo` en `PESO/SALUD/EMOCIONAL`; `error_kg` es columna generada `peso_real_kg - valor`; `requiere_reentrenamiento` booleana. |
+| `estimaciones` | `id` | `animal_id → animales.id`; `usuario_id → usuarios.id`; `novedad_contraste_id → novedades.id` | `tipo` en `PESO/SALUD/EMOCIONAL`; `error_kg` es columna generada `peso_real_kg - valor`; `requiere_reentrenamiento` booleana. Hoy solo se guarda `SALUD` (VAC-74): `nivel` en `SIN_SENALES/REVISAR/VETERINARIO`, `valor` es la seguridad en % y `clave_idempotencia` es única. Con `animal_id` vacío, `nombre` identifica a un animal que no es de la finca (VAC-76). `senales` guarda lo que nota la persona (VAC-27); `nivel`, `valor` y `modelo` son de las fotos y quedan vacíos sin ellas. |
 | `archivos` | `id` | `usuario_id → usuarios.id`; `clave_idempotencia` única | `tipo` en `FOTO/AUDIO`; `url_almacenamiento` y `hash_integridad` obligatorios; `estado_sync` válido. |
 | `estimacion_archivos` | `(estimacion_id, archivo_id)` | `estimacion_id → estimaciones.id`; `archivo_id → archivos.id`; único `(estimacion_id, orden_angulo)` | `orden_angulo` entre 1 y 4 según el `CHECK` del esquema actual; una estimación puede tener una o varias fotos en esta tabla puente, sin cuatro columnas fijas. |
 | `novedad_archivos` | `(novedad_id, archivo_id)` | `novedad_id → novedades.id`; `archivo_id → archivos.id` | Une una novedad con sus fotos; si no hay filas y `motivo_sin_foto` no es nulo, la foto queda pendiente. |

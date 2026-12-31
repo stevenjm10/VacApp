@@ -40,7 +40,7 @@ flowchart TB
     W["<b>App</b><br/>[React y Vite, PWA]<br/>Pantallas, cámara, micrófono y QR"]
     X[("<b>Datos en el teléfono</b><br/>[IndexedDB]<br/>Sprint 3")]
     A["<b>API</b><br/>[Python, FastAPI]<br/>Reglas, acceso y coordinación"]
-    M["<b>Modelos de visión</b><br/>[Python]<br/>Calidad de foto, peso y salud<br/>Sprint 2"]
+    M["<b>Modelos de visión</b><br/>[Python]<br/>Calidad de foto y salud<br/>Sprint 2"]
     B[("<b>Base de datos</b><br/>[PostgreSQL 16]<br/>Fincas, animales y registros")]
     F[("<b>Archivos</b><br/>[Carpeta local, S3 en AWS]<br/>Fotos y audios")]
   end
@@ -66,34 +66,57 @@ flowchart TB
   class T,I,N externo
 ```
 
-## Nivel 3 · Componentes de la API del monolito
+## Nivel 3 · Módulos de la API (monolito modular)
+
+La API es un solo programa con una sola base de datos, dividido en módulos dentro de `modular/back/app/modulos`.
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 80, "rankSpacing": 90}}}%%
 flowchart TB
-  W["<b>App</b><br/>[React y Vite, PWA]"]
-  subgraph API["API · monolito"]
-    direction TB
-    R["<b>main.py</b><br/>Junta las rutas y expone /health"]
-    U["<b>usuarios_service</b><br/>Cuentas y acceso a la finca<br/>VAC-1"]
-    AN["<b>animales_service</b><br/>Registro, inventario y QR<br/>VAC-11, 12, 13, 14"]
-    BI["<b>bitacoras_service</b><br/>Novedades y reportes<br/>VAC-16"]
-    TR["<b>tratamientos_service</b><br/>Aplicaciones y ficha del animal<br/>VAC-15, 17"]
-    DI["<b>dictados_service</b><br/>Del audio al borrador<br/>VAC-20, 21"]
-    RE["<b>recordatorios_service</b><br/>Crear desde el dictado<br/>VAC-22"]
-    AR["<b>archivos_service</b><br/>Fotos y audios<br/>VAC-18"]
-    DB["<b>database/db.py</b><br/>Conexión y transacciones"]
-  end
-  B[("<b>PostgreSQL</b>")]
-  F[("<b>Archivos</b>")]
-  E["<b>Voz e IA</b><br/>[Sistemas externos]"]
-  W --> R
-  R --> U & AN & BI & TR & DI & RE & AR
-  U & AN & BI & TR & DI & RE & AR --> DB
-  DI --> E
-  AR --> F
-  DB --> B
-  classDef parte fill:#E3FCEF,stroke:#1F845A,color:#172B4D
-  classDef externo fill:#F1F2F4,stroke:#626F86,color:#172B4D
-  class R,U,AN,BI,TR,DI,RE,AR,DB,B,F parte
-  class W,E externo
+    R["<b>main.py</b><br/>Junta las rutas y conecta los módulos"]
+
+    subgraph MOD["Módulos (app/modulos)"]
+        direction LR
+        VR["<b>voz_recordatorios</b><br/>Dictado y recordatorios"]
+        AN["<b>animales</b><br/>Registro, QR, bitácora,<br/>tratamientos, reportes e historial"]
+        VI["<b>vision</b><br/>Análisis de fotos"]
+        SI["<b>sincronizacion</b><br/>Sin código todavía"]
+
+        VR -- "interfaz pública" --> AN
+        AN -. "funciones vía main.py" .-> VR
+        VI -- "interfaz pública" --> AN
+        AN ~~~ SI
+    end
+
+    C["<b>comun</b><br/>Cuentas, sesión, archivos y cambios"]
+    DB[("<b>PostgreSQL</b><br/>Una sola base de datos")]
+
+    R --> MOD
+    R --> C
+    MOD --> C
+    MOD --> DB
+    C --> DB
+
+    classDef parte fill:#E3FCEF,stroke:#1F845A,color:#172B4D
+    classDef futuro fill:#fff,stroke:#1F845A,color:#172B4D,stroke-dasharray:5 4
+    class R,VR,AN,VI,C,DB parte
+    class SI futuro
 ```
+
+### Cómo se comunican
+
+| Quién | Necesita | Cómo lo obtiene |
+|---|---|---|
+| `voz_recordatorios` | Comprobar y listar animales, tipos de aplicación | Importa la interfaz pública de `animales` |
+| `vision` | Comprobar que el animal es de la finca | `exigir_animal`, de la interfaz pública de `animales` |
+| `animales` | Comprobar dictados y saber las tareas cumplidas | `main.py` le pasa las funciones de `voz_recordatorios` (`animales/dependencias.py`) |
+
+La flecha punteada es en tiempo de ejecución: `animales` no importa `voz_recordatorios`.
+
+### Reglas
+
+- Un módulo usa de otro solo lo que publica en el `__all__` de su `__init__.py`.
+- Sin dependencias circulares entre módulos.
+- Un módulo no lee las tablas de otro.
+
+Las dos primeras las comprueba `modular/back/tests/test_modulos.py`. La tercera no la comprueba ninguna prueba: hay que revisarla en el código.

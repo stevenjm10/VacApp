@@ -17,13 +17,13 @@ Proyecto de Arquitectura de Software, Universidad Central del Ecuador.
 - **Animales:** registro, QR del arete, ficha e inventario de bovinos, ovinos, porcinos y aves.
 - **Bitácora:** novedades y medicamentos, con foto.
 - **Voz:** un dictado se convierte en registros y recordatorios que la persona confirma.
-- **Fotos:** estimación de peso y señales de salud, empezando por bovinos.
+- **Fotos:** señales de que un bovino puede estar enfermo. No es un diagnóstico.
 - **Sin conexión:** se registra en el campo y se sincroniza al volver la señal.
 
 La usan dueños y cuidadores, cada uno con su cuenta. Dentro de una finca todos ven y hacen lo mismo.
 
-**Hoy** la API tiene cuentas por finca, animales, dictados, aplicaciones, bitácora, recordatorios, fotos y
-audios. La web permite dictar una novedad, revisar lo que entendió la IA y guardarla.
+**Hoy** se crean cuentas por finca, se registran animales con su QR y se dictan novedades, que la persona revisa
+antes de guardar. También hay ficha con historial, inventario y recordatorios. Lo que falta está en Jira.
 
 ## Empezar
 
@@ -66,8 +66,9 @@ modular/
 ├── back/                  → API en Python (FastAPI)
 │   └── app/
 │       ├── database/      → conexión y schema.sql con todas las tablas
-│       ├── services/      → un archivo por funcionalidad
-│       └── main.py        → junta los services en una sola API
+│       ├── comun/         → cuentas, archivos y registro de cambios
+│       ├── modulos/       → animales, voz_recordatorios y vision, cada uno con sus límites
+│       └── main.py        → junta los módulos en una sola API
 ├── front/                 → app web en React (Vite)
 └── docker-compose.yml     → PostgreSQL, API y web
 ```
@@ -89,7 +90,7 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 - **De `dev` a `qa`** se pasa con un pull request que revisa el Tech Lead.
 - **De `qa` a `main`** se pasa al final del sprint: QA prueba y aprueba, y DevOps integra y pone la etiqueta.
 - Para empezar la siguiente arquitectura, se lleva el `main` de la anterior a su `dev`
-  (por ejemplo, `modular/main` → `modular/dev`).
+  (por ejemplo, `monolito/main` → `modular/dev`).
 - `main` y `develop`, sin prefijo, son las ramas del inicio y ya no reciben trabajo nuevo.
 
 ## Trabajar una tarea
@@ -118,7 +119,7 @@ y vuelve a subir: se revisa solo.
 | Clave de Jira y ramas | Rama `feature/VAC-12-tema`, la misma clave en el título, y el camino dev → qa → main | Cambia el título en GitHub o renombra la rama |
 | API | Pruebas de `back/tests` con un PostgreSQL real | Con la app encendida, en `modular/back`: `pip install -r requirements-dev.txt` y `python -m pytest` |
 | Web | Pruebas `*.test.jsx` y compilación | En `modular/front`: `npm ci`, `npm test` y `npm run build` |
-| Arranca con Docker | La app levanta completa y la web llega a la API | En `monolito`: `docker compose up --build` |
+| Arranca con Docker | La app levanta completa y la web llega a la API | En `modular`: `docker compose up --build` |
 | Dependencias | `npm audit` se detiene si hay algo crítico; `pip-audit` solo avisa | En `modular/front`: `npm audit` |
 | Trivy (dentro de «Arranca con Docker») | Fallos críticos con solución en las imágenes | Actualiza la imagen base o la dependencia que indique |
 | SonarCloud | Errores, seguridad y cobertura del código nuevo; por ahora solo informa | Se ve en el pull request |
@@ -126,11 +127,14 @@ y vuelve a subir: se revisa solo.
 Las pruebas de la API crean su propia base y la borran al terminar; tus datos no cambian. Si tu tarea
 cambia una ruta o una pantalla, cambia también su prueba.
 
+«Arranca con Docker» también recorre la app como una persona, en tamaño teléfono y computadora. Para repetirlo, con la
+app encendida, en `modular/front`: `npm ci`, `npx playwright install chromium` la primera vez y `npm run e2e`.
+
 ### Cambiar una ruta de la API
 
 [`docs/api/openapi.json`](docs/api/openapi.json) es el contrato entre la API y la app: qué recibe y qué
 devuelve cada ruta, y qué errores puede dar. Se lee mejor en http://localhost:8000/docs. Sale del código,
-así que no se edita a mano. Si cambias la API, con la app encendida, en `monolito`:
+así que no se edita a mano. Si cambias la API, con la app encendida, en modular:
 
 ```
 docker compose exec back python -m app.contrato
