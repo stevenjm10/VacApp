@@ -81,6 +81,7 @@ SMTP_USER=${correo%% *}
 SMTP_PASSWORD=$(cut -s -d' ' -f2- <<< "$correo" | tr -d ' ')
 APP_URL=$APP_URL
 AWS_DEFAULT_REGION=$AWS_DEFAULT_REGION
+AMBIENTE=${IMAGEN##*:}
 FIN
 docker run --rm --env-file /etc/vacapp.env "$nueva" python -m app.database.preparar
 

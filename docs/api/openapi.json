@@ -152,6 +152,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "`DEMASIADOS_PEDIDOS`: Se llegó al límite de pedidos; la cabecera Retry-After dice cuántos segundos esperar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }

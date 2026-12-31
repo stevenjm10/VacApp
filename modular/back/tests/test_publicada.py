@@ -1,3 +1,4 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.database.preparar import preparar
@@ -29,6 +30,29 @@ def test_cabeceras_de_seguridad(tmp_path, monkeypatch):
     assert "camera=(self)" in web.headers["Permissions-Policy"]  # sin esto no se escanea
     assert "default-src 'self'" in web.headers["Content-Security-Policy"]
     assert "Content-Security-Policy" not in api.headers
+
+
+@pytest.mark.parametrize("ambiente,url,visible", [
+    ("qa", None, True),
+    ("produccion", None, False),
+    (None, "http://vacapp-qa-1234.us-east-1.elb.amazonaws.com", True),
+    (None, "http://vacapp-produccion-1234.us-east-1.elb.amazonaws.com", False),
+    (None, None, False),
+])
+def test_la_documentacion_solo_se_ve_en_qa(tmp_path, monkeypatch, ambiente, url, visible):
+    (tmp_path / "web").mkdir()
+    (tmp_path / "web" / "index.html").write_text("VacApp")
+    monkeypatch.chdir(tmp_path)
+    for nombre, valor in (("AMBIENTE", ambiente), ("APP_URL", url)):
+        if valor is None:
+            monkeypatch.delenv(nombre, raising=False)
+        else:
+            monkeypatch.setenv(nombre, valor)
+    publicada = TestClient(app)
+    for ruta in ("/api/docs", "/api/redoc", "/api/openapi.json"):
+        assert publicada.get(ruta).status_code == (200 if visible else 404)
+    # En la raíz de la web nunca se publica el esquema
+    assert publicada.get("/openapi.json").status_code == 404
 
 
 def test_preparar_la_base_otra_vez_conserva_los_datos(api, cuenta):
