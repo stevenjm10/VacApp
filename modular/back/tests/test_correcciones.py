@@ -116,3 +116,58 @@ def test_otra_finca_no_corrige_nada_y_la_misma_si(api, cuenta, mora):
         assert api.patch(inventada, headers=ana, json=cuerpo).status_code == 404
     [novedad] = api.get("/bitacoras", headers=ana, params=TODO | {"animal_id": animal["id"]}).json()
     assert novedad["registrada_por"] == "Ana"  # quien la escribió no cambia
+
+
+@pytest.fixture
+def luis(cuenta, mora):
+    """Otra persona de la finca de Ana."""
+    return cuenta(codigo_finca=str(mora[1]["finca_id"]), nombre="Luis")[0]
+
+
+@pytest.mark.parametrize("tipo, campo, de_luis, de_ana", [
+    ("animales", "nombre", "Morita", "Mora Linda"),
+    ("animales", "nacimiento", "2024-01-01", "2024-02-02"),
+    ("bitacoras", "nota", "Cojea", "Está sana"),
+    ("bitacoras", "peso_real_kg", 450.1, 405),
+    ("bitacoras", "fecha", "2026-12-02", "2026-12-03"),
+    ("tratamientos", "dosis", "5 ml", "3 ml"),
+    ("tratamientos", "fecha_fin", "2026-12-20", "2026-12-25"),
+])
+def test_si_otra_persona_cambio_lo_mismo_avisa_y_no_lo_pisa(api, mora, luis, tipo, campo, de_luis, de_ana):
+    ana, _, animal = mora
+    crear = {"animales": lambda *_: animal, "bitacoras": anotar, "tratamientos": aplicar}[tipo]
+    visto = crear(api, ana, animal)  # las dos personas abren el mismo registro
+    ruta = f"/{tipo}/{visto['id']}"
+
+    def corregir(persona, valor, visto):
+        return api.patch(ruta, headers=persona, json={campo: valor, "visto": {campo: visto[campo]}})
+
+    guardado = corregir(luis, de_luis, visto)
+    assert guardado.status_code == 200, guardado.text
+    choque = corregir(ana, de_ana, visto)
+    assert choque.status_code == 412, choque.text
+    assert choque.json() == {
+        "codigo": "DATO_CAMBIADO", "mensaje": "Luis cambió esto mientras lo corregías.", "campo": None,
+    }
+    assert len(cambios_de(visto["id"])) == 1  # lo de Luis sigue y lo de Ana no dejó rastro
+    assert corregir(luis, de_luis, visto).status_code == 200  # repetir el envío no es un choque
+    assert corregir(ana, de_ana, guardado.json()).status_code == 200  # ya vio lo de Luis y decide
+    assert len(cambios_de(visto["id"])) == 2
+
+
+def test_corregir_datos_distintos_del_mismo_registro_no_es_un_choque(api, mora, luis):
+    ana, _, animal = mora
+    ruta = f"/animales/{animal['id']}"
+    api.patch(ruta, headers=luis, json={"raza": "Holstein", "visto": {"raza": None}})
+    r = api.patch(ruta, headers=ana, json={"nombre": "Mora Linda", "visto": {"nombre": "Mora"}})
+    assert (r.status_code, r.json()["nombre"], r.json()["raza"]) == (200, "Mora Linda", "Holstein")
+
+
+def test_el_choque_se_avisa_antes_que_un_dato_que_ya_no_cuadra(api, mora, luis):
+    """Luis quitó la frecuencia: sin el aviso, Ana leería «necesita cantidad y unidad» sin entender por qué."""
+    ana, _, animal = mora
+    vacuna = aplicar(api, ana, animal, frecuencia_cantidad=8, frecuencia_unidad="horas")
+    ruta = f"/tratamientos/{vacuna['id']}"
+    api.patch(ruta, headers=luis, json={"frecuencia_cantidad": None, "frecuencia_unidad": None})
+    r = api.patch(ruta, headers=ana, json={"frecuencia_cantidad": 6, "visto": {"frecuencia_cantidad": 8}})
+    assert r.status_code == 412

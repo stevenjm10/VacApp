@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from app.database.auth_repository import AuthRepositoryPg
 from app.database.db import get_conn
 from app.errores import errores
-from app.comun.auth_service import AuthBloqueado, AuthError, AuthService, SesionFinca
+from app.comun.auth_service import ESPERA_SEGUNDOS, AuthBloqueado, AuthError, AuthService, SesionFinca
 
 router = APIRouter(tags=["cuentas"])
 
@@ -80,7 +80,7 @@ def entrar(a: Acceso) -> SesionAbierta:
         try:
             token, sesion = AuthService(AuthRepositoryPg(cur)).login(a.identificador, a.password)
         except AuthBloqueado as error:
-            raise HTTPException(429, str(error)) from error
+            raise HTTPException(429, str(error), headers={"Retry-After": str(ESPERA_SEGUNDOS)}) from error
         except AuthError as error:
             raise HTTPException(401, str(error)) from error
     return {"token": token, "sesion": sesion}
