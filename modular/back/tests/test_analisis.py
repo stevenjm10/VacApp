@@ -1,11 +1,17 @@
-"""VAC-74: analizar fotos con los dos modelos y guardar el resultado."""
+"""VAC-74 y VAC-26: revisar que la foto sirva, analizarla con los dos modelos y guardar el resultado."""
 import uuid
 from io import BytesIO
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from PIL import Image
 
 from app.modulos.vision import modelos
+
+
+ENTERO = (0.1, 0.1, 0.9, 0.9)
+MIRAR = modelos.animales
 
 
 def foto(formato="JPEG", tamano=(640, 480)):
@@ -15,7 +21,8 @@ def foto(formato="JPEG", tamano=(640, 480)):
 
 
 @pytest.fixture
-def finca(api, cuenta, subir):
+def finca(api, cuenta, subir, monkeypatch):
+    monkeypatch.setattr(modelos, "animales", lambda _: [ENTERO])  # la foto de prueba es un color liso
     cabeceras = cuenta()[0]
     animal = api.post("/animales", headers=cabeceras, json={"especie": "bovino", "nombre": "Mora", "arete": "1"}).json()["id"]
 
@@ -117,3 +124,55 @@ def test_pide_el_animal_o_un_nombre_pero_no_ambos(finca):
     assert analizar(nombre="Toro").status_code == 422
     assert analizar(animal_id=None).status_code == 422
     assert analizar(animal_id=None, nombre="  ").status_code == 422
+
+
+@pytest.mark.parametrize("cajas, aviso", [
+    ([], "No se ve ningún bovino"),
+    ([ENTERO, (0, 0.1, 0.7, 0.9)], "varios animales"),
+    ([(0.0, 0.1, 0.9, 0.9)], "sale cortado"),
+    ([(0.1, 0.1, 0.9, 1.01)], "sale cortado"),
+])
+def test_si_la_foto_no_sirve_no_se_analiza_y_dice_como_repetirla(api, finca, monkeypatch, cajas, aviso):
+    cabeceras, animal, analizar = finca
+    monkeypatch.setattr(modelos, "animales", lambda _: cajas)
+    monkeypatch.setattr(modelos, "problemas", lambda _: pytest.fail("no debía analizarse"))
+    r = analizar(2)
+    assert r.status_code == 422 and aviso in r.json()["mensaje"] and "de lado" in r.json()["mensaje"]
+    assert api.get("/analisis", headers=cabeceras, params={"animal_id": animal}).json() == []
+
+
+def test_un_animal_que_no_es_bovino_no_se_analiza(api, finca):
+    cabeceras, _, analizar = finca
+    oveja = api.post("/animales", headers=cabeceras, json={"especie": "ovino", "nombre": "Nube", "arete": "2"}).json()["id"]
+    r = analizar(animal_id=oveja)
+    assert r.status_code == 422 and "solo sirve para bovinos" in r.json()["mensaje"]
+    assert api.get("/analisis", headers=cabeceras, params={"animal_id": oveja}).json() == []
+
+
+def test_el_aviso_no_se_queda_con_el_acercamiento_y_con_3_fotos_pide_cambiar_una(finca, monkeypatch):
+    fotos = iter([[], [(0.0, 0.1, 0.9, 0.9)], []])
+    monkeypatch.setattr(modelos, "animales", lambda _: next(fotos))
+    mensaje = finca[2](3).json()["mensaje"]
+    assert "sale cortado" in mensaje and "Cambia una foto por otra de lado" in mensaje
+
+
+def test_basta_una_foto_del_animal_entero_y_los_del_fondo_no_estorban(finca, monkeypatch):
+    fotos = iter([[], [ENTERO, (0, 0, 0.2, 0.2)]])  # primero el acercamiento
+    monkeypatch.setattr(modelos, "animales", lambda _: next(fotos))
+    monkeypatch.setattr(modelos, "problemas", lambda _: (0, 0))
+    assert finca[2](2).status_code == 200
+
+
+def test_el_detector_de_verdad_no_ve_animales_en_un_color_liso():
+    assert MIRAR(modelos.abrir(foto())) == []
+
+
+def test_junta_las_cajas_repetidas_y_las_devuelve_en_proporcion_a_la_foto(monkeypatch):
+    salida = np.zeros((1, 3549, 85), "float32")
+    for fila, seguro in ((0, 0.9), (1, 0.8)):  # la misma vaca, vista dos veces
+        salida[0, fila, :5] = [13 - fila, 13, np.log(104 / 8), np.log(104 / 8), seguro]
+        salida[0, fila, 5 + 19] = 1
+    salida[0, 2, 4:6] = 1  # una persona no cuenta
+    monkeypatch.setattr(modelos, "_cargar", lambda _: SimpleNamespace(run=lambda *_: [salida]))
+    [caja] = MIRAR(Image.new("RGB", (832, 416)))
+    assert caja == pytest.approx((52 / 416, 52 / 208, 156 / 416, 156 / 208), abs=1e-4)
