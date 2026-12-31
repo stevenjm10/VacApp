@@ -65,15 +65,27 @@ el `finca_id` que ve cualquier persona de esa finca al entrar.
 hexagonal/
 ├── back/                  → API en Python (FastAPI)
 │   └── app/
-│       ├── database/      → conexión y schema.sql con todas las tablas
+│       ├── database/      → conexión, transacciones y schema.sql con todas las tablas
 │       ├── comun/         → cuentas, archivos y registro de cambios
 │       ├── modulos/       → animales, voz_recordatorios y vision, cada uno con sus límites
-│       └── main.py        → junta los módulos en una sola API
+│       └── main.py        → elige los adaptadores y junta los módulos en una sola API
 ├── front/                 → app web en React (Vite)
 └── docker-compose.yml     → PostgreSQL, API y web
 ```
 
 La app web llama a la API con rutas que empiezan en `/api`; por ejemplo, `/api/animales`.
+
+`comun` y cada módulo tienen dos carpetas. En `nucleo` están las reglas, que no saben de FastAPI, PostgreSQL ni la IA;
+en `adaptadores`, lo que las une con el exterior.
+
+| Si cambias | Va en |
+|---|---|
+| Una regla o un mensaje de error | `nucleo/*_service.py` |
+| Lo que recibe o devuelve una ruta | `adaptadores/rutas.py` |
+| Una consulta SQL | `adaptadores/postgres.py`. Si es nueva, su firma va en `nucleo/puertos.py` |
+| El servicio de voz, la IA o los modelos de fotos | `adaptadores/groq_*.py` o `adaptadores/modelos.py` |
+
+Si el núcleo importa algo que no debe, falla `tests/test_arquitectura.py`.
 
 ## Ramas
 
@@ -118,6 +130,7 @@ y vuelve a subir: se revisa solo.
 |---|---|---|
 | Clave de Jira y ramas | Rama `feature/VAC-12-tema`, la misma clave en el título, y el camino dev → qa → main | Cambia el título en GitHub o renombra la rama |
 | API | Pruebas de `back/tests` con un PostgreSQL real | Con la app encendida, en `hexagonal/back`: `pip install -r requirements-dev.txt` y `python -m pytest` |
+| Núcleo sin base de datos | Las reglas, sin PostgreSQL, Groq ni modelos | En `hexagonal/back`: `python -m pytest tests/nucleo` |
 | Web | Pruebas `*.test.jsx` y compilación | En `hexagonal/front`: `npm ci`, `npm test` y `npm run build` |
 | Arranca con Docker | La app levanta completa y la web llega a la API | En `hexagonal`: `docker compose up --build` |
 | Dependencias | `npm audit` se detiene si hay algo crítico; `pip-audit` solo avisa | En `hexagonal/front`: `npm audit` |

@@ -97,3 +97,42 @@ flowchart TB
   class R,U,AN,BI,TR,DI,RE,AR,DB,B,F parte
   class W,E externo
 ```
+
+## Nivel 3 · Componentes de la API hexagonal
+
+Los adaptadores conocen al núcleo y él a ellos no (VAC-35): solo sabe de sus puertos. Al arrancar, `main.py`
+entrega a cada servicio los adaptadores que los cumplen.
+
+```mermaid
+flowchart LR
+  W["<b>App</b><br/>[React y Vite, PWA]"]
+  subgraph API["API · hexagonal"]
+    R["<b>adaptadores/rutas.py</b><br/>[FastAPI]<br/>Qué se recibe y se devuelve"]
+    subgraph N["nucleo · solo Python"]
+      S["<b>*_service.py</b><br/>Las reglas"]
+      P["<b>puertos.py</b><br/>Lo que se necesita<br/>de afuera"]
+      S --> P
+    end
+    PG["<b>adaptadores/postgres.py</b><br/>[psycopg2]<br/>Transaccion y repositorios"]
+    G["<b>adaptadores/groq_*.py</b><br/>Transcriptor e Interprete"]
+    M["<b>adaptadores/modelos.py</b><br/>[ONNX]<br/>Modelos"]
+    AL["<b>database/almacen.py</b><br/>Almacen"]
+    C["<b>adaptadores/correo.py</b><br/>Correo"]
+  end
+  B[("<b>PostgreSQL</b>")]
+  E["<b>Groq</b><br/>[Voz e IA]"]
+  F[("<b>Archivos</b><br/>[Carpeta o S3]")]
+  K["<b>Servidor de correo</b><br/>[SMTP]"]
+  W --> R --> S
+  P ---|"lo cumple"| PG & G & M & AL & C
+  PG --> B
+  G --> E
+  AL --> F
+  C --> K
+  classDef nucleo fill:#164B35,stroke:#164B35,color:#fff
+  classDef parte fill:#E3FCEF,stroke:#1F845A,color:#172B4D
+  classDef externo fill:#F1F2F4,stroke:#626F86,color:#172B4D
+  class S,P nucleo
+  class R,PG,G,M,AL,C,B,F parte
+  class W,E,K externo
+```
