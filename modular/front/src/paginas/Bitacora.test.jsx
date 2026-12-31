@@ -8,10 +8,12 @@ import { hoy } from '../api.js'
 const novedad = (id, fecha, nota, animal_id = 'a1') => ({ id, animal_id, nota, fecha, peso_real_kg: null, alimentacion: null, registrada_por: 'Ana', fotos: [] })
 const vacuna = (id, fecha_inicio, producto) => ({ id, animal_id: 'a2', tipo: 'vacuna', producto, dosis: '2 ml', fecha_inicio, fecha: `${fecha_inicio}T15:00:00Z`, fotos: [] })
 let reporte
+let analisis
 let fallo
 
 beforeEach(() => {
   fallo = false
+  analisis = []
   reporte = {
     bitacoras: [novedad('n1', '2026-12-10T15:00:00Z', 'Cojea'), novedad('n2', '2026-12-12T12:00:00Z', 'Se arregló la cerca', null)],
     tratamientos: [vacuna('t1', '2026-12-10', 'Aftosa'), vacuna('t0', '2026-11-01', 'Empezó antes')],
@@ -21,6 +23,7 @@ beforeEach(() => {
   vi.stubGlobal('localStorage', { getItem: () => 'token' })
   vi.stubGlobal('fetch', vi.fn(async (ruta) => {
     if (ruta === '/api/animales') return new Response(JSON.stringify([{ id: 'a1', nombre: 'Mora', arete: '027', especie: 'bovino' }, { id: 'a2', nombre: 'Luna', arete: '031', especie: 'bovino' }]))
+    if (ruta.startsWith('/api/analisis/bitacora')) return new Response(JSON.stringify(analisis))
     return fallo ? new Response('{"mensaje":"Sin servicio"}', { status: 500 }) : new Response(JSON.stringify(reporte))
   }))
 })
@@ -64,6 +67,18 @@ test('cada registro abre su detalle y lleva a la ficha del animal', async () => 
   fireEvent.click(screen.getByText('Cerrar'))
   fireEvent.click(screen.getByText('Se arregló la cerca'))
   expect(screen.queryByText('Ver su ficha')).toBeNull()
+})
+
+test('lo que se notó en un animal sale con los demás registros y se puede filtrar', async () => {
+  analisis = [{ id: 'z1', animal_id: 'a1', nivel: 'VETERINARIO', motivo: 'Se notó que no come.', fotos: [], analizado_por: 'Beto', creado_en: '2026-12-11T15:00:00Z' }]
+  render(<Bitacora />)
+  await screen.findByText('4 registros')
+  await screen.findAllByText('Mora')
+  elegir('Tipo', 'analisis')
+  expect(filas()).toHaveLength(1)
+  expect(filas()[0]).toContain('Mora')
+  fireEvent.click(screen.getByText('Llama al veterinario'))
+  expect(screen.getByRole('dialog').textContent).toContain('Se notó que no come. Lo pidió Beto.')
 })
 
 test('lo anotado de noche sale en su día aunque en UTC ya sea el siguiente', async () => {

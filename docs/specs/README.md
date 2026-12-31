@@ -37,13 +37,18 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-22 | [Crear recordatorios desde el audio](VAC-22-crear-recordatorios.md) | Listo |
 | VAC-23 | [Ver la sección de recordatorios](VAC-23-ver-recordatorios.md) | Listo |
 | VAC-25 | [Preparar las fotos de prueba](VAC-25-fotos-de-prueba.md) | En revisión |
+| VAC-26 | [Revisar que la foto sirva](VAC-26-revisar-la-foto.md) | En revisión |
 | VAC-27 | [Preguntar qué se nota en el animal](VAC-27-que-se-nota-en-el-animal.md) | En revisión |
+| VAC-32 | [Sincronizar al volver la conexión](VAC-32-sincronizar.md) | En curso |
+| VAC-33 | [Ver quién registró o cambió cada dato](VAC-33-quien-cambio.md) | En revisión |
+| VAC-34 | [Aislar los módulos](VAC-34-monolito-modular.md) | Listo |
 | VAC-42 | [Diagramas UML de casos de uso y actividades](VAC-42-diagramas-uml.md) | Listo |
 | VAC-43 | [Diagramas UML de clases y secuencia](VAC-43-clases-y-secuencia.md) | En revisión |
 | VAC-44 | [Modelo de datos](VAC-44-modelo-de-datos.md) | Listo |
 | VAC-45 | [Diagramas de sistema y arquitectura (C4)](VAC-45-diagramas-c4.md) | Listo |
 | VAC-46 | [Diagrama de infraestructura en AWS](VAC-46-diagrama-aws.md) | Listo |
 | VAC-47 | [Definir cómo probamos y quién aprueba](VAC-47-proceso-de-qa.md) | Listo |
+| VAC-48 | [Pruebas de la API y de punta a punta](VAC-48-pruebas-punta-a-punta.md) | En revisión |
 | VAC-49 | [Análisis de calidad y seguridad](VAC-49-calidad-y-seguridad.md) | Listo |
 | VAC-50 | [Prueba de carga](VAC-50-prueba-de-carga.md) | En curso |
 | VAC-51 | [CI en cada pull request](VAC-51-ci-en-cada-pull-request.md) | Listo |
@@ -66,6 +71,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-76 | [Analizar un animal que no es de la finca](VAC-76-animal-de-otra-finca.md) | En revisión |
 | VAC-77 | [Agregar fotos al dictar una novedad](VAC-77-fotos-al-dictar.md) | En revisión |
 | VAC-78 | [Analizar con una cámara cada cierto tiempo](VAC-78-fotos-cada-cierto-tiempo.md) | En revisión |
+| VAC-79 | [Frenar intentos de contraseña y cerrar la documentación en producción](VAC-79-frenar-intentos-y-docs.md) | En revisión |
 | VAC-81 | [Rediseñar la pantalla de Inicio](VAC-81-nuevo-inicio.md) | En revisión |
 | VAC-83 | [Poner el peso al registrar un animal](VAC-83-peso-al-registrar.md) | En revisión |
 

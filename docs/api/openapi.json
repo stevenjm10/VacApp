@@ -152,6 +152,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "`DEMASIADOS_PEDIDOS`: Se llegó al límite de pedidos; la cabecera Retry-After dice cuántos segundos esperar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -487,6 +497,16 @@
           },
           "409": {
             "description": "`CONFLICTO`: Choca con algo que ya existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`DATO_CAMBIADO`: Otra persona cambió lo mismo después de que se leyó",
             "content": {
               "application/json": {
                 "schema": {
@@ -1252,6 +1272,16 @@
               }
             }
           },
+          "412": {
+            "description": "`DATO_CAMBIADO`: Otra persona cambió lo mismo después de que se leyó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "422": {
             "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
             "content": {
@@ -1617,6 +1647,16 @@
           },
           "404": {
             "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "`DATO_CAMBIADO`: Otra persona cambió lo mismo después de que se leyó",
             "content": {
               "application/json": {
                 "schema": {
@@ -1992,7 +2032,7 @@
           "análisis de fotos"
         ],
         "summary": "Analizar",
-        "description": "Busca señales visibles en 1 a 3 fotos y guarda el resultado con el modelo usado (VAC-74).",
+        "description": "Busca señales visibles en hasta 3 fotos, las junta con lo que nota la persona y guarda el resultado.",
         "operationId": "analizar",
         "security": [
           {
@@ -2140,6 +2180,89 @@
           },
           "404": {
             "description": "`NO_ENCONTRADO`: No existe o es de otra finca",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`DATOS_INVALIDOS`: Falta un campo o no tiene el formato correcto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/analisis/bitacora": {
+      "get": {
+        "tags": [
+          "análisis de fotos"
+        ],
+        "summary": "Analisis Para La Bitacora",
+        "description": "Los análisis de los animales de la finca entre dos fechas (VAC-27). Los de fuera no son de su bitácora.",
+        "operationId": "analisis_para_la_bitacora",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Desde"
+            }
+          },
+          {
+            "name": "hasta",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Hasta"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Analisis"
+                  },
+                  "title": "Response Analisis Para La Bitacora"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`DATOS_INVALIDOS`: Los datos no cuadran",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`NO_AUTORIZADO`: Falta iniciar sesión, la sesión venció o la clave es incorrecta",
             "content": {
               "application/json": {
                 "schema": {
@@ -2326,8 +2449,30 @@
             "type": "array",
             "title": "Fotos"
           },
+          "senales": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "NO_COME",
+                "BULTOS",
+                "UBRE_HINCHADA",
+                "COJEA",
+                "HERIDAS",
+                "OJOS_LLOROSOS"
+              ]
+            },
+            "type": "array",
+            "title": "Senales"
+          },
           "modelo": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Modelo"
           },
           "analizado_por": {
@@ -2348,6 +2493,7 @@
           "nivel",
           "motivo",
           "fotos",
+          "senales",
           "modelo",
           "analizado_por",
           "creado_en"
@@ -3110,6 +3256,25 @@
       },
       "CorreccionAnimal": {
         "properties": {
+          "visto": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Visto",
+            "description": "Lo que decía cada campo al abrirlo, tal como lo dio la API. Si ya dice otra cosa, responde 412",
+            "default": {}
+          },
           "nombre": {
             "anyOf": [
               {
@@ -3213,6 +3378,25 @@
       },
       "CorreccionNovedad": {
         "properties": {
+          "visto": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Visto",
+            "description": "Lo que decía cada campo al abrirlo, tal como lo dio la API. Si ya dice otra cosa, responde 412",
+            "default": {}
+          },
           "nota": {
             "type": "string",
             "title": "Nota"
@@ -3254,6 +3438,25 @@
       },
       "CorreccionTratamiento": {
         "properties": {
+          "visto": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Visto",
+            "description": "Lo que decía cada campo al abrirlo, tal como lo dio la API. Si ya dice otra cosa, responde 412",
+            "default": {}
+          },
           "tipo": {
             "type": "string",
             "enum": [
@@ -4396,8 +4599,25 @@
             },
             "type": "array",
             "maxItems": 3,
-            "minItems": 1,
-            "title": "Fotos"
+            "title": "Fotos",
+            "default": []
+          },
+          "senales": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "NO_COME",
+                "BULTOS",
+                "UBRE_HINCHADA",
+                "COJEA",
+                "HERIDAS",
+                "OJOS_LLOROSOS"
+              ]
+            },
+            "type": "array",
+            "title": "Senales",
+            "description": "Lo que nota la persona",
+            "default": []
           },
           "clave_idempotencia": {
             "type": "string",
@@ -4406,9 +4626,6 @@
           }
         },
         "type": "object",
-        "required": [
-          "fotos"
-        ],
         "title": "PedidoDeAnalisis"
       },
       "Persona": {
