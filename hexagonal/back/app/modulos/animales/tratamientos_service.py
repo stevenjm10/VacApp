@@ -8,9 +8,11 @@ from pydantic import BaseModel, Field
 from app.database.db import get_conn
 from app.errores import errores
 from app.modulos.animales.animales_service import AnimalRegistrado, Especie, Texto
-from app.comun.archivos_service import exigir_archivos
-from app.comun.cambios import Correccion, corregir, exigir_vigente
-from app.comun.usuarios_service import Sesion
+from app.comun.adaptadores.postgres import ArchivosPg, CambiosPg
+from app.comun.adaptadores.rutas import Correccion
+from app.comun.nucleo.archivos_service import exigir_archivos
+from app.comun.nucleo.cambios import corregir, exigir_vigente
+from app.comun.adaptadores.sesion import Sesion
 
 router = APIRouter(prefix="/tratamientos", tags=["tratamientos"])
 
@@ -98,7 +100,7 @@ def registrar_tratamiento(t: Tratamiento, sesion: Sesion) -> TratamientoRegistra
     with get_conn() as conn, conn.cursor() as cur:
         from app.modulos.animales import exigir_animal
         exigir_animal(cur, t.animal_id, sesion)
-        exigir_archivos(cur, "FOTO", fotos, sesion)
+        exigir_archivos(ArchivosPg(cur), "FOTO", fotos, sesion)
         if t.dictado_id:
             from app.modulos.animales.dependencias import existe_dictado_de_animal
 
@@ -137,9 +139,9 @@ def corregir_tratamiento(tratamiento_id: UUID, c: CorreccionTratamiento, sesion:
         actual = cur.fetchone()
         if not actual:
             raise HTTPException(404, "Aplicación no encontrada")
-        exigir_vigente(cur, actual, cambios, c.visto)
+        exigir_vigente(CambiosPg(cur), actual, cambios, c.visto)
         _validar(Tratamiento.model_construct(**(actual | cambios)))
-        fila = corregir(cur, "aplicaciones", actual, cambios, sesion)
+        fila = corregir(CambiosPg(cur), "aplicaciones", actual, cambios, sesion)
         return fila | {"foto_pendiente": bool(fila["motivo_sin_foto"]) and not fila["fotos"]}
 
 

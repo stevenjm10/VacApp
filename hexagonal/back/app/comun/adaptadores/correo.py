@@ -9,6 +9,10 @@ def configurado() -> bool:
     return all(os.environ.get(clave) for clave in ("SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "APP_URL"))
 
 
+def direccion_web() -> str:
+    return os.environ["APP_URL"].rstrip("/")
+
+
 def enviar(para: str, asunto: str, texto: str) -> None:
     mensaje = EmailMessage()
     mensaje["From"] = f"VacApp <{os.environ['SMTP_USER']}>"

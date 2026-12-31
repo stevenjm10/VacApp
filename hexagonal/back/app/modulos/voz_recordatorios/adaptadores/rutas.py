@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
-from app.comun.usuarios_service import Sesion
+from app.comun.adaptadores.sesion import Sesion
 from app.errores import errores
 from app.modulos.animales import Tipo, Unidad
 from app.modulos.voz_recordatorios.nucleo.dictados_service import DictadosService, NuevoDictado

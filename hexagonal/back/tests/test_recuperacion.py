@@ -5,7 +5,8 @@ import uuid
 import jwt
 import pytest
 
-from app.comun import correo, recuperacion_service
+from app.comun.adaptadores import correo
+from app.comun.nucleo import recuperacion_service
 
 
 @pytest.fixture

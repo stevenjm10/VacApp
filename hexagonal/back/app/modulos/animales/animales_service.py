@@ -10,8 +10,10 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.database.db import get_conn
 from app.errores import errores
-from app.comun.cambios import Correccion, corregir, correcciones, exigir_vigente
-from app.comun.usuarios_service import Sesion
+from app.comun.adaptadores.postgres import CambiosPg
+from app.comun.adaptadores.rutas import Correccion
+from app.comun.nucleo.cambios import corregir, exigir_vigente
+from app.comun.adaptadores.sesion import Sesion
 
 router = APIRouter(prefix="/animales", tags=["animales"])
 router_qr = APIRouter(prefix="/qr", tags=["animales"])
@@ -117,10 +119,10 @@ def editar_animal(animal_id: UUID, c: CorreccionAnimal, sesion: Sesion) -> Anima
         actual = cur.fetchone()
         if not actual:
             raise HTTPException(404, "Animal no encontrado")
-        exigir_vigente(cur, actual, cambios, c.visto)
+        exigir_vigente(CambiosPg(cur), actual, cambios, c.visto)
         _validar(Animal.model_construct(**(actual | cambios)))
         try:
-            return corregir(cur, "animales", actual, cambios, sesion)
+            return corregir(CambiosPg(cur), "animales", actual, cambios, sesion)
         except UniqueViolation as error:
             raise HTTPException(409, f"Ya existe un animal con arete '{c.arete}' en la finca.") from error
 
@@ -164,7 +166,7 @@ def quien_cambio(animal_id: UUID, sesion: Sesion) -> list[Movimiento]:
         movimientos += [
             {"accion": "CORRECCION", "registro": nombres[str(c["entidad_id"])], **c["detalle"],
              "persona": c["persona"], "fecha": c["fecha"]}
-            for c in correcciones(cur, list(nombres))
+            for c in CambiosPg(cur).de(list(nombres))
         ]
     return sorted(movimientos, key=lambda m: m["fecha"], reverse=True)
 

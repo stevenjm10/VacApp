@@ -6,7 +6,7 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter
 from pydantic import AfterValidator, BaseModel, Field, StringConstraints, model_validator
 
-from app.comun.usuarios_service import Sesion
+from app.comun.adaptadores.sesion import Sesion
 from app.errores import errores
 from app.modulos.vision.nucleo.analisis_service import SENALES, AnalisisService, Nivel, Pedido, Senal
 

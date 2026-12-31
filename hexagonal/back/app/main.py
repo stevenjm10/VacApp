@@ -4,7 +4,13 @@ from starlette.exceptions import HTTPException
 
 from app.comun.nucleo.errores import ErrorDelNucleo
 from app.errores import error_de_validacion, error_del_nucleo, error_http
-from app.comun import archivos_service, recuperacion_service, usuarios_service
+from app.comun.adaptadores import correo, rutas
+from app.comun.adaptadores.postgres import ArchivosPg
+from app.comun.adaptadores.sesion import cuentas
+from app.comun.nucleo.archivos_service import ArchivosService
+from app.comun.nucleo.recuperacion_service import RecuperacionService
+from app.database import almacen
+from app.database.transaccion import transaccion
 from app.modulos import animales, vision, voz_recordatorios
 
 app = FastAPI(
@@ -24,7 +30,8 @@ animales.registrar_verificadores_dictado(
 animales.registrar_tareas_cumplidas(lambda cur, *datos: voz_recordatorios.RecordatoriosPg(cur).cumplidos(*datos))
 
 for router in (
-    usuarios_service.router, recuperacion_service.router, animales.router, archivos_service.router,
+    rutas.crear_cuentas(cuentas), rutas.crear_recuperacion(RecuperacionService(cuentas.transaccion, correo)),
+    animales.router, rutas.crear_archivos(ArchivosService(transaccion(archivos=ArchivosPg), almacen)),
     voz_recordatorios.crear_rutas_dictados(animales=animales.AnimalesPg),
     animales.tratamientos_router, animales.bitacoras_router,
     voz_recordatorios.crear_rutas_recordatorios(animales=animales.AnimalesPg),

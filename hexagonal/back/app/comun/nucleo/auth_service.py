@@ -7,11 +7,14 @@ import threading
 import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any, Protocol
+from typing import Any
 from uuid import UUID
 
 import bcrypt
 import jwt
+
+from app.comun.nucleo.errores import DatosInvalidos, LimiteAlcanzado, NoAutorizado
+from app.comun.nucleo.puertos import AuthRepository
 
 JWT_SECRET = os.environ["JWT_SECRET"]  # sin valor por defecto: si falta, la API no arranca
 
@@ -20,48 +23,6 @@ ESPERA_SEGUNDOS = 15 * 60
 MAXIMO_CLAVES_EN_MEMORIA = 10_000
 _INTENTOS: dict[str, tuple[int, float]] = {}  # clave del identificador -> (fallos, hasta)
 _candado = threading.Lock()
-
-
-class AuthError(Exception):
-    """Error de autenticacion, validacion o aislamiento por finca."""
-
-
-class AuthBloqueado(AuthError):
-    """Demasiados intentos fallidos para este identificador (VAC-79)."""
-
-
-class AuthRepository(Protocol):
-    def get_finca_by_id(self, finca_id: UUID) -> dict[str, Any] | None: ...
-    def get_finca_by_nombre_normalizado(self, nombre_normalizado: str) -> dict[str, Any] | None: ...
-    def create_finca(
-        self,
-        *,
-        nombre: str,
-        nombre_normalizado: str,
-        ciudad: str | None = None,
-        direccion: str | None = None,
-    ) -> dict[str, Any]: ...
-    def get_usuario_by_correo(self, correo_norm: str) -> dict[str, Any] | None: ...
-    def get_usuario_by_telefono(self, telefono_norm: str) -> dict[str, Any] | None: ...
-    def get_usuario_by_id(self, usuario_id: UUID) -> dict[str, Any] | None: ...
-    def create_usuario(
-        self,
-        *,
-        finca_id: UUID,
-        nombre: str,
-        correo: str | None,
-        telefono: str | None,
-        clave_hash: str,
-    ) -> dict[str, Any]: ...
-    def registrar_cambio(
-        self,
-        *,
-        usuario_id: UUID,
-        entidad: str,
-        entidad_id: UUID,
-        accion: str,
-        detalle: dict[str, Any] | None = None,
-    ) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -96,9 +57,9 @@ def normalizar_telefono(telefono: str | None) -> str | None:
 
 def _hash_password(password: str) -> str:
     if len(password) < 8:
-        raise AuthError("La contrasena debe tener al menos 8 caracteres.")
+        raise DatosInvalidos("La contrasena debe tener al menos 8 caracteres.")
     if len(password.encode("utf-8")) > 72:  # limite de bcrypt
-        raise AuthError("La contrasena es demasiado larga.")
+        raise DatosInvalidos("La contrasena es demasiado larga.")
     return bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
 
@@ -139,27 +100,27 @@ class AuthService:
         telefono_norm = normalizar_telefono(telefono)
 
         if bool(finca_norm) == bool(codigo_finca):
-            raise AuthError("Indica el nombre de tu finca nueva o el codigo de una que ya existe.")
+            raise DatosInvalidos("Indica el nombre de tu finca nueva o el codigo de una que ya existe.")
         if not nombre_limpio:
-            raise AuthError("El nombre es obligatorio.")
+            raise DatosInvalidos("El nombre es obligatorio.")
         if not correo_norm and not telefono_norm:
-            raise AuthError("Debes ingresar correo o telefono.")
+            raise DatosInvalidos("Debes ingresar correo o telefono.")
         if correo_norm and not re.fullmatch(r"[^@\s]+@[^@\s.]+(?:\.[^@\s.]+)+", correo_norm):
-            raise AuthError("El correo no es valido.")
+            raise DatosInvalidos("El correo no es valido.")
 
         if correo_norm and self.repo.get_usuario_by_correo(correo_norm):
-            raise AuthError("Ya existe una cuenta con ese correo.")
+            raise DatosInvalidos("Ya existe una cuenta con ese correo.")
         if telefono_norm and self.repo.get_usuario_by_telefono(telefono_norm):
-            raise AuthError("Ya existe una cuenta con ese telefono.")
+            raise DatosInvalidos("Ya existe una cuenta con ese telefono.")
 
         finca_creada = False
         if codigo_finca:
             finca = self.repo.get_finca_by_id(codigo_finca)
             if finca is None:
-                raise AuthError("No existe una finca con ese codigo.")
+                raise DatosInvalidos("No existe una finca con ese codigo.")
         elif self.repo.get_finca_by_nombre_normalizado(finca_norm):
             # El nombre no basta para entrar: cualquiera podria ver los datos de otra finca.
-            raise AuthError("Ya existe una finca con ese nombre. Pide el codigo a alguien de la finca.")
+            raise DatosInvalidos("Ya existe una finca con ese nombre. Pide el codigo a alguien de la finca.")
         else:
             finca = self.repo.create_finca(
                 nombre=finca_limpia,
@@ -209,7 +170,7 @@ class AuthService:
     def login(self, identificador: str, password: str) -> tuple[str, SesionFinca]:
         raw = identificador.strip()
         if not raw:
-            raise AuthError("Ingresa tu correo o telefono.")
+            raise NoAutorizado("Ingresa tu correo o telefono.")
 
         clave = self._clave_intento(raw)
         ahora = time.monotonic()
@@ -217,7 +178,7 @@ class AuthService:
             fallos, hasta = _INTENTOS.get(clave, (0, 0.0))
             if hasta > ahora:
                 minutos = max(1, round((hasta - ahora) / 60))
-                raise AuthBloqueado(f"Demasiados intentos. Espera {minutos} minutos y vuelve a probar.")
+                raise LimiteAlcanzado(f"Demasiados intentos. Espera {minutos} minutos y vuelve a probar.", ESPERA_SEGUNDOS)
 
         usuario = self._buscar_usuario_por_identificador(raw)
         if not usuario or not _verify_password(password, usuario["clave_hash"]):
@@ -233,8 +194,8 @@ class AuthService:
                     _INTENTOS[clave] = (fallos, hasta)
                 if hasta > ahora:
                     minutos = max(1, round((hasta - ahora) / 60))
-                    raise AuthBloqueado(f"Demasiados intentos. Espera {minutos} minutos y vuelve a probar.")
-            raise AuthError("Credenciales invalidas.")
+                    raise LimiteAlcanzado(f"Demasiados intentos. Espera {minutos} minutos y vuelve a probar.", ESPERA_SEGUNDOS)
+            raise NoAutorizado("Credenciales invalidas.")
 
         with _candado:
             _INTENTOS.pop(clave, None)  # entrar bien reinicia el contador
@@ -255,15 +216,15 @@ class AuthService:
             usuario_id = UUID(payload["sub"])
             finca_id_token = UUID(payload["finca_id"])
         except Exception as exc:
-            raise AuthError("Token invalido o expirado.") from exc
+            raise NoAutorizado("Token invalido o expirado.") from exc
 
         usuario = self.repo.get_usuario_by_id(usuario_id)
         if not usuario:
-            raise AuthError("Usuario no encontrado.")
+            raise NoAutorizado("Usuario no encontrado.")
 
         finca_id_bd = UUID(str(usuario["finca_id"]))
         if finca_id_bd != finca_id_token:
-            raise AuthError("La finca de la sesion no coincide con la cuenta.")
+            raise NoAutorizado("La finca de la sesion no coincide con la cuenta.")
 
         return SesionFinca(
             usuario_id=usuario_id,
@@ -277,7 +238,7 @@ class AuthService:
     def validar_pertenencia_finca(self, sesion: SesionFinca, entidad_finca_id: UUID) -> None:
         """Garantiza aislamiento estricto: solo se opera sobre datos de la propia finca."""
         if sesion.finca_id != entidad_finca_id:
-            raise AuthError("Acceso denegado: el recurso pertenece a otra finca.")
+            raise NoAutorizado("Acceso denegado: el recurso pertenece a otra finca.")
 
     @staticmethod
     def _clave_intento(raw: str) -> str:

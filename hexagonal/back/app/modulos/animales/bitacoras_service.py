@@ -8,10 +8,12 @@ from pydantic import BaseModel, Field
 from app.database.db import get_conn
 from app.errores import errores
 from app.modulos.animales.animales_service import Texto
-from app.comun.archivos_service import exigir_archivos
-from app.comun.cambios import Correccion, corregir, exigir_vigente
+from app.comun.adaptadores.postgres import ArchivosPg, CambiosPg
+from app.comun.adaptadores.rutas import Correccion
+from app.comun.nucleo.archivos_service import exigir_archivos
+from app.comun.nucleo.cambios import corregir, exigir_vigente
 from app.modulos.animales.tratamientos_service import FOTOS, TratamientoConAnimal
-from app.comun.usuarios_service import Sesion
+from app.comun.adaptadores.sesion import Sesion
 
 router = APIRouter(tags=["bitacoras y reportes"])
 
@@ -123,7 +125,7 @@ def escribir_bitacora(b: Bitacora, sesion: Sesion) -> Novedad:
 
             if not existe_dictado_en_finca(cur, b.dictado_id, b.animal_id, sesion.finca_id):
                 raise HTTPException(404, "Dictado no encontrado")
-        exigir_archivos(cur, "FOTO", fotos, sesion)
+        exigir_archivos(ArchivosPg(cur), "FOTO", fotos, sesion)
         origen = "DICTADO_VOZ" if b.dictado_id else "MANUAL"
         alimentacion = (b.alimentacion or "").strip() or None
         cur.execute(
@@ -161,8 +163,8 @@ def corregir_bitacora(novedad_id: UUID, c: CorreccionNovedad, sesion: Sesion) ->
             raise HTTPException(404, "Novedad no encontrada")
         if cambios.get("fecha") == actual["fecha"].date():
             del cambios["fecha"]  # el mismo día conserva la hora
-        exigir_vigente(cur, actual, cambios, c.visto)
-        fila = corregir(cur, "novedades", actual, cambios, sesion)
+        exigir_vigente(CambiosPg(cur), actual, cambios, c.visto)
+        fila = corregir(CambiosPg(cur), "novedades", actual, cambios, sesion)
         if actual["animal_id"] and cambios.keys() & {"peso_real_kg", "fecha"}:
             _poner_ultimo_peso(cur, actual["animal_id"])
         return fila | {"foto_pendiente": bool(fila["motivo_sin_foto"]) and not fila["fotos"]}
