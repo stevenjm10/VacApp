@@ -52,7 +52,8 @@ Enterarse de un recordatorio aunque la app esté cerrada, y al tocar el aviso ab
 
 ## Pendiente
 
-- Crear el secreto `/vacapp/vapid` en AWS con `public`, `private` y `subject` (`mailto:…`).
+- Crear el secreto `/vacapp/vapid` en AWS con `public`, `private` y `subject` (`mailto:…`); el paso está en
+  `infra/README.md` («Solo la primera vez», punto 5). Falta ejecutarlo en CloudShell y probar el aviso en un teléfono.
 - Publicar en QA y probar en Android y en iPhone añadida a la pantalla de inicio.
 
 ## Fuera de esta tarea
