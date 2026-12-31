@@ -28,10 +28,10 @@ export async function pedirImagen(ruta) {
 }
 
 // Sube una foto o un audio y devuelve su id
-export async function subir(archivo, nombre = archivo.name) {
+export async function subir(archivo, nombre = archivo.name, clave = crypto.randomUUID()) {
   const cuerpo = new FormData()
   cuerpo.append('archivo', archivo, nombre)
-  cuerpo.append('clave_idempotencia', crypto.randomUUID())
+  cuerpo.append('clave_idempotencia', clave)
   return (await pedir('/api/archivos', cuerpo, null)).id // sin tipo: el navegador pone el separador
 }
 
