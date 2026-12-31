@@ -37,6 +37,8 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-22 | [Crear recordatorios desde el audio](VAC-22-crear-recordatorios.md) | Listo |
 | VAC-23 | [Ver la sección de recordatorios](VAC-23-ver-recordatorios.md) | Listo |
 | VAC-26 | [Revisar que la foto sirva](VAC-26-revisar-la-foto.md) | En revisión |
+| VAC-33 | [Ver quién registró o cambió cada dato](VAC-33-quien-cambio.md) | En revisión |
+| VAC-34 | [Aislar los módulos](VAC-34-monolito-modular.md) | Listo |
 | VAC-37 | [Ensayar la presentación del 4 de enero](VAC-37-ensayo.md) | En curso |
 | VAC-42 | [Diagramas UML de casos de uso y actividades](VAC-42-diagramas-uml.md) | Listo |
 | VAC-43 | [Diagramas UML de clases y secuencia](VAC-43-clases-y-secuencia.md) | En revisión |
@@ -66,6 +68,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-76 | [Analizar un animal que no es de la finca](VAC-76-animal-de-otra-finca.md) | En revisión |
 | VAC-77 | [Agregar fotos al dictar una novedad](VAC-77-fotos-al-dictar.md) | En revisión |
 | VAC-78 | [Analizar con una cámara cada cierto tiempo](VAC-78-fotos-cada-cierto-tiempo.md) | En revisión |
+| VAC-79 | [Frenar intentos de contraseña y cerrar la documentación en producción](VAC-79-frenar-intentos-y-docs.md) | En revisión |
 | VAC-81 | [Rediseñar la pantalla de Inicio](VAC-81-nuevo-inicio.md) | En revisión |
 | VAC-83 | [Poner el peso al registrar un animal](VAC-83-peso-al-registrar.md) | En revisión |
 

@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from app.database.db import get_conn
 from app.errores import errores
-from app.comun.cambios import corregir, correcciones
+from app.comun.cambios import Correccion, corregir, correcciones, exigir_vigente
 from app.comun.usuarios_service import Sesion
 
 router = APIRouter(prefix="/animales", tags=["animales"])
@@ -35,7 +35,7 @@ class NuevoAnimal(Animal):
     peso_real_kg: float | None = Field(None, ge=0.01, le=99999, description="Peso al registrarlo, en kilogramos; un lote no lo lleva")
 
 
-class CorreccionAnimal(Animal):
+class CorreccionAnimal(Animal, Correccion):
     """Solo se cambia lo que se envía; vacío borra el dato."""
     especie: Especie = Field(None)  # se puede omitir, pero no dejar vacía
 
@@ -106,10 +106,10 @@ def registrar_animal(a: NuevoAnimal, sesion: Sesion) -> AnimalRegistrado:
         return animal
 
 
-@router.patch("/{animal_id}", responses=errores(400, 401, 404, 409, 422))
+@router.patch("/{animal_id}", responses=errores(400, 401, 404, 409, 412, 422))
 def editar_animal(animal_id: UUID, c: CorreccionAnimal, sesion: Sesion) -> AnimalRegistrado:
     """Corrige los datos del animal y guarda qué decía antes. Su QR no cambia (VAC-69)."""
-    cambios = c.model_dump(exclude_unset=True)
+    cambios = c.cambios()
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute(
             "SELECT * FROM animales WHERE id = %s AND finca_id = %s FOR UPDATE", (animal_id, sesion.finca_id)
@@ -117,6 +117,7 @@ def editar_animal(animal_id: UUID, c: CorreccionAnimal, sesion: Sesion) -> Anima
         actual = cur.fetchone()
         if not actual:
             raise HTTPException(404, "Animal no encontrado")
+        exigir_vigente(cur, actual, cambios, c.visto)
         _validar(Animal.model_construct(**(actual | cambios)))
         try:
             return corregir(cur, "animales", actual, cambios, sesion)
