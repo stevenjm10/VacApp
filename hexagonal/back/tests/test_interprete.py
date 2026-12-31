@@ -4,7 +4,8 @@ from datetime import date
 
 import pytest
 
-from app.modulos.voz_recordatorios import fechas, groq_cliente, interprete_service
+from app.modulos.voz_recordatorios.adaptadores import groq_cliente
+from app.modulos.voz_recordatorios.nucleo import fechas, interprete_service
 
 
 def responde(monkeypatch, contenido):

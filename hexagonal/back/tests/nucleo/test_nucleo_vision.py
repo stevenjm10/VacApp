@@ -2,7 +2,7 @@
 from uuid import uuid4
 
 import pytest
-from en_memoria import AHORA, AlmacenEnMemoria, ArchivosEnMemoria, TransaccionEnMemoria, sesion
+from en_memoria import AHORA, AlmacenEnMemoria, AnimalesEnMemoria, ArchivosEnMemoria, TransaccionEnMemoria, sesion
 
 from app.comun.nucleo.errores import Conflicto, DatosInvalidos, FormatoNoAceptado, NoEncontrado, NoSirve, ServicioExterno
 from app.modulos.vision.nucleo.analisis_service import AnalisisService, Pedido
@@ -36,14 +36,6 @@ class AnalisisEnMemoria:
                 f["animal_id"] = animal_id
 
 
-class AnimalesEnMemoria:
-    def __init__(self, filas):
-        self.filas = filas
-
-    def especie(self, animal_id, finca_id):
-        return self.filas.get((animal_id, finca_id))
-
-
 class ModelosFijos:
     MODELO = "de prueba"
     transaccion = None
@@ -70,12 +62,12 @@ class ModelosFijos:
 def finca():
     """La finca de Ana con una vaca y una oveja, y todo lo de afuera en memoria."""
     class Finca:
-        ana, vaca, oveja = sesion(), uuid4(), uuid4()
+        ana, animales = sesion(), AnimalesEnMemoria()
         analisis, archivos, almacen, modelos = AnalisisEnMemoria(), ArchivosEnMemoria(), AlmacenEnMemoria(), ModelosFijos()
     f = Finca()
     f.analisis.finca_de = {f.ana.usuario_id: f.ana.finca_id}
-    animales = AnimalesEnMemoria({(f.vaca, f.ana.finca_id): "bovino", (f.oveja, f.ana.finca_id): "ovino"})
-    f.modelos.transaccion = TransaccionEnMemoria(analisis=f.analisis, animales=animales, archivos=f.archivos)
+    f.vaca, f.oveja = f.animales.agregar(f.ana.finca_id), f.animales.agregar(f.ana.finca_id, "ovino")
+    f.modelos.transaccion = TransaccionEnMemoria(analisis=f.analisis, animales=f.animales, archivos=f.archivos)
     f.servicio = AnalisisService(f.modelos.transaccion, f.modelos, f.almacen)
 
     def foto(datos=b"foto"):

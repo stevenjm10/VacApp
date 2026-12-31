@@ -3,7 +3,7 @@ from urllib.error import HTTPError
 
 import pytest
 
-from app.modulos.voz_recordatorios import groq_cliente
+from app.modulos.voz_recordatorios.adaptadores import groq_cliente
 
 
 def _groq_responde(monkeypatch, estado, espera=None):

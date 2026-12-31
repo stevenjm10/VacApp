@@ -36,6 +36,24 @@ class TransaccionEnMemoria:
             self.abierta = False
 
 
+class AnimalesEnMemoria:
+    def __init__(self):
+        self.filas = {}
+
+    def agregar(self, finca_id, especie="bovino", **datos):
+        animal_id = uuid4()
+        vacio = {"nombre": None, "arete": None, "lote": None}
+        self.filas[animal_id] = {"id": animal_id, "finca_id": finca_id, "especie": especie} | vacio | datos
+        return animal_id
+
+    def especie(self, animal_id, finca_id):
+        animal = self.filas.get(animal_id)
+        return animal["especie"] if animal and animal["finca_id"] == finca_id else None
+
+    def de_la_finca(self, finca_id):
+        return [a for a in self.filas.values() if a["finca_id"] == finca_id]
+
+
 class ArchivosEnMemoria:
     def __init__(self):
         self.filas = {}

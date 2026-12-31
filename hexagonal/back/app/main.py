@@ -18,13 +18,16 @@ app = FastAPI(
 
 # Aquí se conectan los módulos, para que animales no importe voz_recordatorios
 animales.registrar_verificadores_dictado(
-    voz_recordatorios.existe_dictado_en_finca, voz_recordatorios.existe_dictado_de_animal
+    lambda cur, *datos: voz_recordatorios.DictadosPg(cur).es_de_la_finca(*datos),
+    lambda cur, *datos: voz_recordatorios.DictadosPg(cur).es_del_animal(*datos),
 )
-animales.registrar_tareas_cumplidas(voz_recordatorios.tareas_cumplidas)
+animales.registrar_tareas_cumplidas(lambda cur, *datos: voz_recordatorios.RecordatoriosPg(cur).cumplidos(*datos))
 
 for router in (
-    usuarios_service.router, recuperacion_service.router, animales.router, archivos_service.router, voz_recordatorios.dictados_router,
-    animales.tratamientos_router, animales.bitacoras_router, voz_recordatorios.recordatorios_router,
+    usuarios_service.router, recuperacion_service.router, animales.router, archivos_service.router,
+    voz_recordatorios.crear_rutas_dictados(animales=animales.AnimalesPg),
+    animales.tratamientos_router, animales.bitacoras_router,
+    voz_recordatorios.crear_rutas_recordatorios(animales=animales.AnimalesPg),
     animales.router_qr, vision.crear_rutas(animales=animales.AnimalesPg),
 ):
     app.include_router(router)
