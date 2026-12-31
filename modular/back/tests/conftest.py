@@ -39,7 +39,7 @@ def api():
         yield TestClient(app)
     finally:
         db.DATABASE_URL = servidor
-        _ejecutar(servidor, f"DROP DATABASE {nombre}")
+        _ejecutar(servidor, f"DROP DATABASE {nombre} WITH (FORCE)")  # quedan conexiones libres
 
 
 @pytest.fixture

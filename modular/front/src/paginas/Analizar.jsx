@@ -19,11 +19,20 @@ const GUIA = [
   ['La zona del problema', 'De cerca y sin que se mueva. Si no notas nada raro, no hace falta.'],
   ['Otra zona', 'Solo si hay algo más que quieras revisar.'],
 ]
+// Lo que una foto puede no mostrar (VAC-27). Qué es grave lo decide la API
+const SENALES = [
+  ['NO_COME', 'No come'],
+  ['COJEA', 'Cojea'],
+  ['BULTOS', 'Bultos'],
+  ['HERIDAS', 'Heridas'],
+  ['OJOS_LLOROSOS', 'Ojos llorosos'],
+  ['UBRE_HINCHADA', 'Ubre hinchada'],
+]
 const nombreDe = (animal) => [animal.nombre ?? animal.lote, animal.arete].filter(Boolean).join(' · ') || 'Sin nombre'
 
 const registrarlo = (nombre) => `/animales/registrar?${new URLSearchParams({ analizado: nombre })}`
 
-// Busca señales visibles en 1 a 3 fotos de un animal. No da un diagnóstico (VAC-75)
+// Junta hasta 3 fotos de un animal con lo que nota la persona. No da un diagnóstico (VAC-75 y VAC-27)
 export default function Analizar({ animalId }) {
   const { parametros } = useRuta()
   const animales = useAnimales()
@@ -32,6 +41,8 @@ export default function Analizar({ animalId }) {
   const [nombre, setNombre] = useState('')
   // Las del dictado ya están guardadas: llegan por su id
   const [fotos, setFotos] = useState(() => (parametros.get('fotos')?.split(',') ?? []).filter((id) => /^[\w-]+$/.test(id)).slice(0, GUIA.length).map((id) => ({ id })))
+  const [senales, setSenales] = useState([])
+  const idSenales = useId()
   const [subiendo, setSubiendo] = useState(false)
   const [analizando, setAnalizando] = useState(false)
   const [error, setError] = useState('')
@@ -42,6 +53,7 @@ export default function Analizar({ animalId }) {
 
   const animal = animales[elegido]
   const listo = deFuera ? nombre.trim() : elegido
+  const hayAlgo = fotos.length > 0 || senales.length > 0
   const otroAnimal = (cambiar) => (valor) => { // con otro animal es otro análisis
     clave.current = crypto.randomUUID()
     cambiar(valor)
@@ -50,6 +62,10 @@ export default function Analizar({ animalId }) {
     clave.current = crypto.randomUUID()
     setFotos(nuevas)
     setError('')
+  }
+  const marcar = (senal) => {
+    clave.current = crypto.randomUUID()
+    setSenales(senales.includes(senal) ? senales.filter((otra) => otra !== senal) : [...senales, senal])
   }
 
   async function agregar(evento) {
@@ -72,16 +88,18 @@ export default function Analizar({ animalId }) {
     setError('')
     setAnalizando(true)
     try {
-      setAnalisis(await pedir('/api/analisis', JSON.stringify({ ...(deFuera ? { nombre } : { animal_id: elegido }), fotos: fotos.map(({ id }) => id), clave_idempotencia: clave.current })))
+      setAnalisis(await pedir('/api/analisis', JSON.stringify({ ...(deFuera ? { nombre } : { animal_id: elegido }), fotos: fotos.map(({ id }) => id), senales, clave_idempotencia: clave.current })))
       window.scrollTo?.(0, 0)
     } catch (fallo) {
-      setError(fallo.message)
+      const sinFotos = fotos.length > 0 && senales.length > 0 && !fallo.sinConexion
+      setError(sinFotos ? `${fallo.message} También puedes quitar las fotos y seguir solo con lo que notas.` : fallo.message)
     }
     setAnalizando(false)
   }
 
   function empezarOtro() {
     cambiarFotos([])
+    setSenales([])
     setAnalisis(null)
   }
 
@@ -100,7 +118,7 @@ export default function Analizar({ animalId }) {
           {analisis.motivo}
         </Estado>
         <p className="analizar-nota">Es una ayuda para decidir, no un diagnóstico. {deFuera ? `Quedó guardado como «${analisis.nombre}».` : `Quedó guardado en el historial${animal ? ` de ${nombreDe(animal)}` : ''}.`}</p>
-        <button type="button" className="boton-texto" onClick={empezarOtro}>Analizar otras fotos</button>
+        <button type="button" className="boton-texto" onClick={empezarOtro}>Hacer otro análisis</button>
       </main>
     )
   }
@@ -125,6 +143,7 @@ export default function Analizar({ animalId }) {
           )}
         </>
       )}
+      {elegido && !deFuera && !fotos.length && <Enlace a={`/animales/${elegido}/seguimiento`} className="boton-texto">Tomar fotos cada cierto tiempo</Enlace>}
       {fotos.length > 0 && (
         <ul className="analizar-fotos">
           {fotos.map((foto, n) => (
@@ -145,13 +164,25 @@ export default function Analizar({ animalId }) {
           </label>
         </section>
       )}
+      <section className="analizar-paso" role="group" aria-labelledby={idSenales}>
+        <h2 id={idSenales}>¿Qué notas en el animal?</h2>
+        <p>Marca lo que veas. También sirve sin fotos.</p>
+        <div className="analizar-senales">
+          {SENALES.map(([senal, texto]) => (
+            <label key={senal}>
+              <input type="checkbox" checked={senales.includes(senal)} disabled={analizando} onChange={() => marcar(senal)} />
+              {texto}
+            </label>
+          ))}
+        </div>
+      </section>
       {error && <Aviso>{error}</Aviso>}
-      {fotos.length > 0 && (
+      {hayAlgo && (
         <button type="button" className="boton boton-grande" disabled={analizando || subiendo || !listo} onClick={analizar}>
           {analizando ? 'Analizando…' : 'Analizar'}
         </button>
       )}
-      {fotos.length > 0 && !listo && <p className="analizar-nota">{deFuera ? 'Escribe un nombre o una nota para poder analizar.' : 'Elige el animal para poder analizar.'}</p>}
+      {hayAlgo && !listo && <p className="analizar-nota">{deFuera ? 'Escribe un nombre o una nota para poder analizar.' : 'Elige el animal para poder analizar.'}</p>}
       {deFuera && <DeFuera />}
     </main>
   )

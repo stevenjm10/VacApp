@@ -91,3 +91,30 @@ test('un animal de otra finca se guarda con un nombre y luego se puede registrar
   expect(pedidos[0]).toMatchObject({ nombre: 'Toro de Pérez', fotos: ['f1'] })
   expect(pedidos[0].animal_id).toBeUndefined()
 })
+
+test('sin fotos basta con marcar lo que se nota', async () => {
+  abrir('/animales/a1/analizar')
+  await screen.findByText('Mora')
+  expect(screen.queryByText('Analizar', { selector: 'main button' })).toBeNull() // todavía no hay nada que analizar
+  for (const senal of ['No come', 'Heridas', 'Cojea', 'Heridas']) fireEvent.click(screen.getByLabelText(senal)) // la segunda vez se desmarca
+  fireEvent.click(boton())
+  expect(await screen.findByText('Llama al veterinario')).toBeTruthy()
+  expect(pedidos[0]).toMatchObject({ animal_id: 'a1', fotos: [], senales: ['NO_COME', 'COJEA'] })
+  fireEvent.click(screen.getByText('Hacer otro análisis'))
+  expect(screen.getByLabelText('No come').checked).toBe(false)
+})
+
+test('si las fotos no sirven se puede seguir con lo que se nota, y cambiarlo es otro análisis', async () => {
+  fallo = 'El animal sale cortado.'
+  abrir('/animales/a1/analizar?fotos=f7')
+  await screen.findByText('Mora')
+  fireEvent.click(screen.getByLabelText('Cojea'))
+  fireEvent.click(boton())
+  expect(await screen.findByText(/El animal sale cortado\. También puedes quitar las fotos/)).toBeTruthy()
+  fallo = null
+  fireEvent.click(screen.getByLabelText('No come'))
+  fireEvent.click(boton())
+  await screen.findByText('Llama al veterinario')
+  expect(pedidos[1]).toMatchObject({ fotos: ['f7'], senales: ['COJEA', 'NO_COME'] })
+  expect(pedidos[1].clave_idempotencia).not.toBe(pedidos[0].clave_idempotencia)
+})

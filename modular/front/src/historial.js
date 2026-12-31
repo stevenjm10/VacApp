@@ -7,11 +7,11 @@ export const CATEGORIAS = {
   tratamiento: ['Tratamiento', 'Tratamientos'],
   observacion: ['Observación', 'Observaciones'],
   tarea: ['Tarea cumplida', 'Tareas cumplidas'], // solo sale en la bitácora
-  analisis: ['Análisis de fotos', 'Análisis de fotos'], // solo sale en la ficha
+  analisis: ['Análisis', 'Análisis'], // de fotos, de lo que nota la persona o de ambos
   nacimiento: ['Nacimiento', 'Nacimiento'],
 }
 
-// Los tres resultados que puede dar el análisis de fotos (VAC-73)
+// Los tres resultados que puede dar un análisis (VAC-73)
 export const NIVELES = {
   SIN_SENALES: { titulo: 'Sin señales visibles', icono: 'confirmar' },
   REVISAR: { titulo: 'Conviene revisar', icono: 'buscar' },
