@@ -25,11 +25,11 @@ y se actualiza sola. GitHub no entra a AWS y no guarda credenciales.
 
    ```bash
    [ -d VacApp ] || git clone -q https://github.com/stevenjm10/VacApp
-   git -C VacApp fetch -q && git -C VacApp switch -q modular/qa && git -C VacApp pull -q
+   git -C VacApp fetch -q && git -C VacApp switch -q hexagonal/qa && git -C VacApp pull -q
    bash VacApp/infra/ambiente.sh encender qa
    ```
 
-   `modular/qa` es la rama de la arquitectura en curso: de ahí salen los archivos de los dos ambientes.
+   `hexagonal/qa` es la rama de la arquitectura en curso: de ahí salen los archivos de los dos ambientes.
    La primera vez tarda unos 15 minutos, casi todo por la base de datos. Hay que dejar la pestaña abierta.
    Si se corta, esperar unos minutos y repetir el comando.
 3. Al terminar de trabajar, lo mismo con `apagar`. Borra el balanceador y detiene las instancias y la base;

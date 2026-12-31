@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// Pruebas de punta a punta (VAC-48). La app debe estar encendida: `docker compose up` en modular
+// Pruebas de punta a punta (VAC-48). La app debe estar encendida: `docker compose up` en hexagonal
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.js', // Vitest no las toma: solo busca *.test y *.spec

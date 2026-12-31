@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: modular/back
+        working-directory: hexagonal/back
     services:
       db:
         image: postgres:16
@@ -52,13 +52,13 @@ jobs:
         with:
           python-version: '3.11'
           cache: pip
-          cache-dependency-path: modular/back/requirements*.txt
+          cache-dependency-path: hexagonal/back/requirements*.txt
       - run: 'pip install -r requirements-dev.txt --require-hashes --only-binary=:all:'
       - run: python -m pytest --cov=app --cov-report=term --cov-report=xml
       - uses: actions/upload-artifact@v7
         with:
           name: cobertura-api
-          path: modular/back/coverage.xml
+          path: hexagonal/back/coverage.xml
 
   front:
     name: Web
@@ -66,20 +66,20 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: modular/front
+        working-directory: hexagonal/front
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: modular/front/package-lock.json
+          cache-dependency-path: hexagonal/front/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm test -- --coverage
       - uses: actions/upload-artifact@v7
         with:
           name: cobertura-web
-          path: modular/front/coverage/lcov.info
+          path: hexagonal/front/coverage/lcov.info
       - run: npm run build
 
   arranque:
@@ -88,7 +88,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: modular
+        working-directory: hexagonal
     steps:
       - uses: actions/checkout@v7
       - run: docker compose up -d --build --wait
@@ -100,14 +100,14 @@ jobs:
       - name: Trivy, imagen de la API
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: vacapp-modular-back
+          image-ref: vacapp-hexagonal-back
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: '1'
       - name: Trivy, imagen de la web
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: vacapp-modular-front
+          image-ref: vacapp-hexagonal-front
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: '1'
@@ -115,7 +115,7 @@ jobs:
       - name: La imagen que se publica sirve la web y la API
         run: |
           docker build -t vacapp-publicada .
-          docker run -d --name publicada --network vacapp-modular_default -p 8080:8000 \
+          docker run -d --name publicada --network vacapp-hexagonal_default -p 8080:8000 \
             --read-only --tmpfs /tmp:size=256m --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 1g \
             -e DATABASE_URL=postgresql://vacapp@db:5432/vacapp -e PGPASSWORD=vacapp \
             -e JWT_SECRET=solo-para-las-pruebas-del-ci-no-usar-en-aws -e ARCHIVOS_DIR=/tmp vacapp-publicada
@@ -137,15 +137,15 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: modular/front/package-lock.json
+          cache-dependency-path: hexagonal/front/package-lock.json
       - name: Preparar el navegador
-        working-directory: modular/front
+        working-directory: hexagonal/front
         run: |
           npm ci --ignore-scripts
           node_modules/.bin/playwright install --with-deps --only-shell chromium
       - name: Punta a punta, en el teléfono y en la computadora
         id: flujos
-        working-directory: modular/front
+        working-directory: hexagonal/front
         run: npm run e2e
         env:
           URL_APP: http://localhost:8080
@@ -155,7 +155,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: punta-a-punta # se descarga y se abre index.html: pantallas y pasos de lo que falló
-          path: modular/front/playwright-report
+          path: hexagonal/front/playwright-report
 
   infra:
     name: Archivos de AWS
@@ -173,11 +173,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: npm audit (se detiene si hay algo crítico)
-        working-directory: modular/front
+        working-directory: hexagonal/front
         run: npm audit --audit-level=critical
       # pip-audit no distingue gravedad: aquí solo avisa. Lo crítico de Python lo detiene Trivy.
       - name: pip-audit (solo avisa)
-        working-directory: modular/back
+        working-directory: hexagonal/back
         run: pipx run pip-audit==2.10.1 -r requirements.txt || echo "::warning::pip-audit encontró dependencias de Python por actualizar o no pudo revisarlas."
 
   sonar:
@@ -198,14 +198,14 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: cobertura-api
-          path: modular/back
+          path: hexagonal/back
       - if: env.SONAR_TOKEN != ''
         uses: actions/download-artifact@v8
         with:
           name: cobertura-web
-          path: modular/front/coverage
+          path: hexagonal/front/coverage
       - if: env.SONAR_TOKEN != ''
-        run: sed -i 's|^SF:src|SF:modular/front/src|' modular/front/coverage/lcov.info
+        run: sed -i 's|^SF:src|SF:hexagonal/front/src|' hexagonal/front/coverage/lcov.info
       - if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
 

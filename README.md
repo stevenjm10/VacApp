@@ -32,8 +32,8 @@ Necesitas [Git](https://git-scm.com/) y [Docker Desktop](https://www.docker.com/
 ```
 git clone https://github.com/stevenjm10/VacApp.git
 cd VacApp
-git switch modular/dev
-cd modular
+git switch hexagonal/dev
+cd hexagonal
 docker compose up --build
 ```
 
@@ -62,7 +62,7 @@ el `finca_id` que ve cualquier persona de esa finca al entrar.
 ## Estructura
 
 ```
-modular/
+hexagonal/
 ├── back/                  → API en Python (FastAPI)
 │   └── app/
 │       ├── database/      → conexión y schema.sql con todas las tablas
@@ -98,16 +98,16 @@ Cada arquitectura tiene sus propias ramas, para conservar y mostrar cada versió
 1. En Jira, pasa la tarea a «En curso».
 2. Crea tu rama desde la `dev` del sprint:
    ```
-   git switch modular/dev
+   git switch hexagonal/dev
    git pull
    git switch -c feature/VAC-12-qr-arete
    ```
 3. Pon la clave en cada commit: `feat(VAC-12): generar el QR del arete`.
-4. Abre el pull request hacia `modular/dev`, con la clave en el título.
+4. Abre el pull request hacia `hexagonal/dev`, con la clave en el título.
 5. Espera a que el CI termine en verde e intégralo tú. Pasa la tarea a «En revisión».
 6. Escribe la ficha de la tarea en [`docs/specs`](docs/specs/README.md), en el mismo pull request, y deja la misma
    en Confluence. Actualiza también la página que indica la tarea.
-7. La tarea pasa a «Listo» cuando QA la prueba en `modular/qa`.
+7. La tarea pasa a «Listo» cuando QA la prueba en `hexagonal/qa`.
 
 ## Si el CI falla
 
@@ -117,10 +117,10 @@ y vuelve a subir: se revisa solo.
 | Comprobación | Qué revisa | Cómo repetirla en tu computadora |
 |---|---|---|
 | Clave de Jira y ramas | Rama `feature/VAC-12-tema`, la misma clave en el título, y el camino dev → qa → main | Cambia el título en GitHub o renombra la rama |
-| API | Pruebas de `back/tests` con un PostgreSQL real | Con la app encendida, en `modular/back`: `pip install -r requirements-dev.txt` y `python -m pytest` |
-| Web | Pruebas `*.test.jsx` y compilación | En `modular/front`: `npm ci`, `npm test` y `npm run build` |
-| Arranca con Docker | La app levanta completa y la web llega a la API | En `modular`: `docker compose up --build` |
-| Dependencias | `npm audit` se detiene si hay algo crítico; `pip-audit` solo avisa | En `modular/front`: `npm audit` |
+| API | Pruebas de `back/tests` con un PostgreSQL real | Con la app encendida, en `hexagonal/back`: `pip install -r requirements-dev.txt` y `python -m pytest` |
+| Web | Pruebas `*.test.jsx` y compilación | En `hexagonal/front`: `npm ci`, `npm test` y `npm run build` |
+| Arranca con Docker | La app levanta completa y la web llega a la API | En `hexagonal`: `docker compose up --build` |
+| Dependencias | `npm audit` se detiene si hay algo crítico; `pip-audit` solo avisa | En `hexagonal/front`: `npm audit` |
 | Trivy (dentro de «Arranca con Docker») | Fallos críticos con solución en las imágenes | Actualiza la imagen base o la dependencia que indique |
 | SonarCloud | Errores, seguridad y cobertura del código nuevo; por ahora solo informa | Se ve en el pull request |
 
@@ -128,13 +128,13 @@ Las pruebas de la API crean su propia base y la borran al terminar; tus datos no
 cambia una ruta o una pantalla, cambia también su prueba.
 
 «Arranca con Docker» también recorre la app como una persona, en tamaño teléfono y computadora. Para repetirlo, con la
-app encendida, en `modular/front`: `npm ci`, `npx playwright install chromium` la primera vez y `npm run e2e`.
+app encendida, en `hexagonal/front`: `npm ci`, `npx playwright install chromium` la primera vez y `npm run e2e`.
 
 ### Cambiar una ruta de la API
 
 [`docs/api/openapi.json`](docs/api/openapi.json) es el contrato entre la API y la app: qué recibe y qué
 devuelve cada ruta, y qué errores puede dar. Se lee mejor en http://localhost:8000/docs. Sale del código,
-así que no se edita a mano. Si cambias la API, con la app encendida, en modular:
+así que no se edita a mano. Si cambias la API, con la app encendida, en hexagonal:
 
 ```
 docker compose exec back python -m app.contrato
@@ -154,7 +154,7 @@ AWS, en S3.
 ### Añadir o cambiar una dependencia de Python
 
 Se edita `requirements.in` (o `requirements-dev.in` si es solo para pruebas). Los `.txt` no se tocan a
-mano: guardan todas las versiones con su huella. Para generarlos, en `modular/back`:
+mano: guardan todas las versiones con su huella. Para generarlos, en `hexagonal/back`:
 
 ```
 pip install uv

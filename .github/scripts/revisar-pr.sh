@@ -26,6 +26,7 @@ probar() {
   pasa feature/VAC-12-qr-arete monolito/dev 'feat(VAC-12): generar el QR'
   pasa feature/VAC-45-46-diagramas monolito/dev 'docs(VAC-45, VAC-46): diagramas'
   pasa monolito/main modular/dev 'Empezar el modular'
+  pasa modular/main hexagonal/dev 'Empezar el hexagonal'
   pasa dependabot/npm/monolito/front/vite-9 monolito/dev 'Bump vite'
   pasa monolito/dev monolito/qa 'Pasar a pruebas'
   pasa monolito/qa monolito/main 'Publicar'
