@@ -1,4 +1,7 @@
 """Los dictados y recordatorios guardados en PostgreSQL. Reciben el cursor para compartir la transacción."""
+from uuid import UUID, uuid5
+
+from psycopg2.extras import Json
 
 
 class DictadosPg:
@@ -104,3 +107,64 @@ class RecordatoriosPg:
             (finca_id, desde, hasta),
         )
         return self.cur.fetchall()
+
+    def vencidos(self):
+        """Se compara con la hora exacta; los de hace más de un día ya no se avisan."""
+        self.cur.execute(
+            """SELECT r.id, r.usuario_id, r.animal_id, r.tipo, r.descripcion,
+                      u.finca_id, (r.vence AT TIME ZONE 'UTC')::date AS vence
+               FROM recordatorios r JOIN usuarios u ON u.id = r.usuario_id
+               WHERE r.completado IS NULL AND r.vence <= now()
+                 AND r.vence > now() - interval '1 day'
+               ORDER BY r.vence"""
+        )
+        return self.cur.fetchall()
+
+
+ESPACIO = UUID("6ba7b811-9dad-11d1-80b4-00c04fd430c8")
+
+
+class AvisosPg:
+    """Los teléfonos suscritos y los avisos enviados van en `cambios`, sin tablas nuevas (VAC-24)."""
+
+    def __init__(self, cur):
+        self.cur = cur
+
+    def suscribir(self, usuario_id, suscripcion):
+        self.olvidar(suscripcion["endpoint"])
+        self.cur.execute(
+            """INSERT INTO cambios (usuario_id, entidad, entidad_id, accion, detalle)
+               VALUES (%s, 'push', %s, 'CREAR', %s)""",
+            (usuario_id, uuid5(ESPACIO, suscripcion["endpoint"]), Json(suscripcion)),
+        )
+
+    def quitar(self, usuario_id, endpoint):
+        self.cur.execute(
+            "DELETE FROM cambios WHERE entidad = 'push' AND usuario_id = %s AND detalle->>'endpoint' = %s",
+            (usuario_id, endpoint),
+        )
+
+    def olvidar(self, endpoint):
+        self.cur.execute("DELETE FROM cambios WHERE entidad = 'push' AND entidad_id = %s", (uuid5(ESPACIO, endpoint),))
+
+    def suscripciones(self, usuario_id):
+        self.cur.execute(
+            "SELECT detalle FROM cambios WHERE entidad = 'push' AND usuario_id = %s ORDER BY fecha DESC",
+            (usuario_id,),
+        )
+        return [fila["detalle"] for fila in self.cur.fetchall()]
+
+    def ya_avisado(self, usuario_id, recordatorio_id, vence):
+        self.cur.execute(
+            """SELECT 1 FROM cambios WHERE entidad = 'avisos_push' AND usuario_id = %s
+               AND entidad_id = %s""",
+            (usuario_id, uuid5(ESPACIO, f"{recordatorio_id}:{vence}")),
+        )
+        return self.cur.fetchone() is not None
+
+    def anotar(self, usuario_id, recordatorio_id, vence):
+        self.cur.execute(
+            """INSERT INTO cambios (usuario_id, entidad, entidad_id, accion, detalle)
+               VALUES (%s, 'avisos_push', %s, 'CREAR', %s) ON CONFLICT DO NOTHING""",
+            (usuario_id, uuid5(ESPACIO, f"{recordatorio_id}:{vence}"), Json({"recordatorio_id": str(recordatorio_id)})),
+        )

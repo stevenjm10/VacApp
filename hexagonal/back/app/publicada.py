@@ -37,11 +37,17 @@ RUTAS_DOCS = ("/api/docs", "/api/redoc", "/api/openapi.json", "/docs", "/redoc",
 
 def _es_qa() -> bool:
     """AMBIENTE lo escribe en-instancia.sh en los equipos nuevos; en los ya instalados,
-    APP_URL (del balanceador) sigue diciendo si es QA sin tener que reinstalar el reloj."""
+    los nombres que genera CloudFormation (S3 y RDS) llevan el nombre de la pila
+    vacapp-qa o vacapp-produccion, sin depender de APP_URL (API Gateway) ni reinstalar el reloj."""
     ambiente = os.environ.get("AMBIENTE")
     if ambiente:
         return ambiente == "qa"
-    return "vacapp-qa" in os.environ.get("APP_URL", "").lower()
+    pila = f"{os.environ.get('ARCHIVOS_S3', '')} {os.environ.get('DATABASE_URL', '')}".lower()
+    if "vacapp-qa" in pila:
+        return True
+    if "vacapp-produccion" in pila:
+        return False
+    return False  # sin señal del ambiente, documentación cerrada
 
 
 app = FastAPI(openapi_url=None)

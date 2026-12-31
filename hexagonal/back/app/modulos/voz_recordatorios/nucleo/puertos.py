@@ -41,6 +41,28 @@ class RepoRecordatorios(Protocol):
     def marcar(self, recordatorio_id: UUID, completado: bool) -> None: ...
     def esta_completado(self, recordatorio_id: UUID) -> bool: ...
     def borrar(self, recordatorio_id: UUID) -> None: ...
+    def vencidos(self) -> list[dict]:
+        """Los pendientes de todas las fincas que vencieron en el último día, con su `finca_id`."""
+
+
+class RepoAvisos(Protocol):
+    def suscribir(self, usuario_id: UUID, suscripcion: dict) -> None:
+        """Un teléfono avisa a una sola persona: la última que lo suscribió."""
+
+    def quitar(self, usuario_id: UUID, endpoint: str) -> None:
+        """Solo si es de esa persona."""
+
+    def olvidar(self, endpoint: str) -> None: ...
+    def suscripciones(self, usuario_id: UUID) -> list[dict]: ...
+    def ya_avisado(self, usuario_id: UUID, recordatorio_id: UUID, vence: date) -> bool: ...
+    def anotar(self, usuario_id: UUID, recordatorio_id: UUID, vence: date) -> None: ...
+
+
+class Mensajero(Protocol):
+    def configurado(self) -> bool: ...
+    def clave_publica(self) -> str | None: ...
+    def enviar(self, suscripcion: dict, mensaje: dict) -> None:
+        """Lanza NoEncontrado si ese teléfono ya no recibe avisos, o ServicioExterno si falló el envío."""
 
 
 class Animales(Protocol):
@@ -54,5 +76,6 @@ class Animales(Protocol):
 class Repos(Protocol):
     dictados: RepoDictados
     recordatorios: RepoRecordatorios
+    avisos: RepoAvisos
     animales: Animales
     archivos: Archivos

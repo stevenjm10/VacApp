@@ -1,4 +1,4 @@
-"""Las rutas de /dictados y /recordatorios: qué se recibe y qué se devuelve. Las reglas están en el núcleo."""
+"""Las rutas de /dictados, /recordatorios y /push: qué se recibe y qué se devuelve. Las reglas están en el núcleo."""
 from datetime import date, datetime
 from uuid import UUID, uuid4
 
@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from app.comun.adaptadores.sesion import Sesion
 from app.errores import errores
 from app.modulos.animales import Tipo, Unidad
+from app.modulos.voz_recordatorios.nucleo import avisos_service
 from app.modulos.voz_recordatorios.nucleo.dictados_service import DictadosService, NuevoDictado
 from app.modulos.voz_recordatorios.nucleo.recordatorios_service import (
     NuevoRecordatorio, RecordatoriosService, TipoRecordatorio, UnidadRepeticion,
@@ -173,5 +174,38 @@ def crear_recordatorios(recordatorios: RecordatoriosService) -> APIRouter:
     def cambiar_recordatorio(c: Cambio, sesion: Sesion) -> EnLista:
         """Completa o deshace. Completar uno repetitivo crea el siguiente (RN-09)."""
         return recordatorios.cambiar(c.id, c.completado, c.hoy, sesion)
+
+    return router
+
+
+class Suscripcion(BaseModel):
+    endpoint: str = Field(min_length=1, max_length=2048)
+    p256dh: str = Field(min_length=1, max_length=256)
+    auth: str = Field(min_length=1, max_length=256)
+
+
+class BorrarSuscripcion(BaseModel):
+    endpoint: str
+
+
+def crear_avisos(avisos: avisos_service.AvisosService) -> APIRouter:
+    router = APIRouter(prefix="/push", tags=["notificaciones"])
+
+    @router.get("/config", responses=errores(503))
+    def configuracion() -> dict[str, str]:
+        """La clave pública VAPID que necesita el navegador para suscribirse."""
+        return {"vapid_public_key": avisos.clave_publica()}
+
+    @router.post("/suscripciones", responses=errores(400, 401, 422))
+    def guardar(s: Suscripcion, sesion: Sesion) -> dict[str, bool]:
+        """Guarda o actualiza la suscripción de este teléfono para esta cuenta."""
+        avisos.suscribir(avisos_service.Suscripcion(**s.model_dump()), sesion)
+        return {"guardada": True}
+
+    @router.delete("/suscripciones", responses=errores(401, 422))
+    def quitar(s: BorrarSuscripcion, sesion: Sesion) -> dict[str, bool]:
+        """Quita la suscripción cuando la persona desactiva los avisos."""
+        avisos.quitar(s.endpoint, sesion)
+        return {"guardada": False}
 
     return router

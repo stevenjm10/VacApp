@@ -4,6 +4,7 @@ from starlette.exceptions import HTTPException
 
 from app.comun.nucleo.errores import ErrorDelNucleo
 from app.errores import error_de_validacion, error_del_nucleo, error_http
+from app.comun import push_service
 from app.comun.adaptadores import correo, rutas
 from app.comun.adaptadores.postgres import ArchivosPg
 from app.comun.adaptadores.sesion import cuentas
@@ -32,6 +33,7 @@ for router in (
     rutas.crear_recuperacion(RecuperacionService(cuentas.transaccion, correo)),
     de_animales,
     rutas.crear_archivos(ArchivosService(transaccion(archivos=ArchivosPg), almacen)),
+    voz_recordatorios.crear_rutas_avisos(push_service.avisos),
     voz_recordatorios.crear_rutas_dictados(animales=animales.AnimalesPg),
     de_tratamientos,
     de_bitacoras,

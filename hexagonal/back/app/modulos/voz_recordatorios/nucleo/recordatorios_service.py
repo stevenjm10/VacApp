@@ -25,7 +25,7 @@ class NuevoRecordatorio:
     repetir_unidad: UnidadRepeticion | None = None
 
 
-def _con_animal(recordatorio: dict, animales: dict[UUID, dict]) -> dict:
+def con_animal(recordatorio: dict, animales: dict[UUID, dict]) -> dict:
     """Agrega el nombre, el arete o el lote, para saber de quién es."""
     animal = animales.get(recordatorio["animal_id"], {})
     partes = [str(animal[k]) for k in ("nombre", "arete", "lote") if animal.get(k)]
@@ -49,7 +49,7 @@ class RecordatoriosService:
             animales = {a["id"]: a for a in t.animales.de_la_finca(sesion.finca_id)}
             if not animales:
                 return []
-            return [_con_animal(r, animales) for r in t.recordatorios.de_animales(list(animales))]
+            return [con_animal(r, animales) for r in t.recordatorios.de_animales(list(animales))]
 
     def cambiar(self, recordatorio_id: UUID, completado: bool, hoy: date | None, sesion: SesionFinca) -> dict:
         """Completa o deshace. Completar uno repetitivo crea el siguiente (RN-09)."""
@@ -70,4 +70,4 @@ class RecordatoriosService:
                 if t.recordatorios.esta_completado(siguiente):
                     raise Conflicto("Primero deshaz el siguiente, que ya está completado")
                 t.recordatorios.borrar(siguiente)
-        return _con_animal(actual, animales) | {"completado": completado}
+        return con_animal(actual, animales) | {"completado": completado}

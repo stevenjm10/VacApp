@@ -62,7 +62,17 @@ AWS no deja que el balanceador viejo y el nuevo compartan las instancias.
    ```
 
    Sin ella todo funciona menos «Olvidé mi contraseña».
-5. Encender. Al final sale la dirección, que ya no cambia: guardarla en GitHub, en
+5. Crear las claves de los avisos push. Se crean una sola vez: si cambian, cada teléfono debe activar los avisos
+   otra vez. Sustituye `CORREO` por un correo del equipo (por ejemplo `mailto:avisos@vacapp.ec`):
+
+   ```bash
+   npx --yes web-push generate-vapid-keys --json |
+     python3 -c 'import json,sys; k=json.load(sys.stdin); print(json.dumps({"public":k["publicKey"],"private":k["privateKey"],"subject":"mailto:CORREO"}))' > vapid.json
+   aws secretsmanager create-secret --region us-east-1 --name /vacapp/vapid --secret-string file://vapid.json; rm vapid.json
+   ```
+
+   Sin ellas todo funciona menos los avisos.
+6. Encender. Al final sale la dirección, que ya no cambia: guardarla en GitHub, en
    **Settings → Environments → (qa o produccion) → Environment variables**, con el nombre `URL`.
    Con ella GitHub comprueba que cada versión quedó publicada.
 
