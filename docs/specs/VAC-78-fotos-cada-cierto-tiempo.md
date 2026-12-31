@@ -22,7 +22,7 @@ Seguir a un animal sin tomar las fotos a mano.
 
 ## Qué ve la persona
 
-En «Analizar», al elegir un animal de la finca aparece «Tomar fotos cada cierto tiempo». Se elige 5, 15, 30 o 60 minutos y se toca «Empezar». La primera foto se toma a los 10 segundos, para acomodar el teléfono.
+En «Analizar», al elegir un bovino de la finca aparece «Tomar fotos cada cierto tiempo». Se elige 5, 15, 30 o 60 minutos y se toca «Empezar». La primera foto se toma a los 10 segundos, para acomodar el teléfono.
 
 ## Cómo está hecho
 
@@ -35,7 +35,7 @@ En «Analizar», al elegir un animal de la finca aparece «Tomar fotos cada cier
 
 - Si se cierra la app o se bloquea el teléfono, deja de tomar fotos.
 - Una foto que falla por falta de internet no se guarda para después.
-- Solo para animales de la finca.
+- Solo para bovinos de la finca: el análisis no sirve para otras especies.
 
 ## Fuera de esta tarea
 
