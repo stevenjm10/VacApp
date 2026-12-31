@@ -25,7 +25,7 @@ animales.registrar_tareas_cumplidas(voz_recordatorios.tareas_cumplidas)
 for router in (
     usuarios_service.router, recuperacion_service.router, animales.router, archivos_service.router, voz_recordatorios.dictados_router,
     animales.tratamientos_router, animales.bitacoras_router, voz_recordatorios.recordatorios_router,
-    animales.router_qr, vision.router,
+    animales.router_qr, vision.crear_rutas(animales=animales.AnimalesPg),
 ):
     app.include_router(router)
 

@@ -8,6 +8,9 @@ import numpy as np
 import onnxruntime
 from PIL import Image, ImageOps
 
+from app.modulos.vision.nucleo.analisis_service import area
+from app.modulos.vision.nucleo.puertos import Caja, FotoIlegible
+
 MODELO = "HerdHealthVision + EfficientNet-B3"
 PESOS = Path(__file__).with_name("pesos")
 MAXIMO_PIXELES = 50_000_000  # una foto enorme llenaría la memoria del servidor
@@ -18,8 +21,6 @@ LADO = 416  # el cuadro que espera YOLOX
 GANADO = [17, 18, 19]  # caballo, oveja y vaca: de espaldas, YOLOX confunde la vaca con un caballo
 _PASOS = np.concatenate([np.full(((LADO // paso) ** 2, 1), paso) for paso in (8, 16, 32)])
 _CELDAS = np.concatenate([np.stack(np.meshgrid(range(LADO // p), range(LADO // p)), -1).reshape(-1, 2) for p in (8, 16, 32)])
-
-Caja = tuple[float, float, float, float]  # izquierda, arriba, derecha y abajo, de 0 a 1
 
 _uno_a_la_vez = Lock()  # el servidor tiene dos núcleos: así un análisis no frena al resto de la app
 
@@ -33,12 +34,15 @@ def _cargar(nombre: str) -> onnxruntime.InferenceSession:
 
 
 def abrir(datos: bytes) -> Image.Image:
-    """La foto derecha y en RGB. Lanza OSError o ValueError si no se puede leer."""
-    foto = Image.open(BytesIO(datos))
-    foto.draft("RGB", (900, 900))  # un JPG grande se lee reducido
-    if foto.width * foto.height > MAXIMO_PIXELES:
-        raise ValueError("La foto es demasiado grande")
-    return ImageOps.exif_transpose(foto).convert("RGB")
+    """La foto derecha y en RGB."""
+    try:
+        foto = Image.open(BytesIO(datos))
+        foto.draft("RGB", (900, 900))  # un JPG grande se lee reducido
+        if foto.width * foto.height > MAXIMO_PIXELES:
+            raise FotoIlegible("La foto es demasiado grande")
+        return ImageOps.exif_transpose(foto).convert("RGB")
+    except (OSError, ValueError, SyntaxError) as error:  # lo que lanza Pillow con una foto dañada
+        raise FotoIlegible(str(error)) from error
 
 
 def _pixeles(foto: Image.Image, lado: int) -> np.ndarray:
@@ -48,10 +52,6 @@ def _pixeles(foto: Image.Image, lado: int) -> np.ndarray:
 def _se_enciman(a: Caja, b: Caja) -> bool:
     comun = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
     return comun > 0.45 * (area(a) + area(b) - comun)
-
-
-def area(caja: Caja) -> float:
-    return (caja[2] - caja[0]) * (caja[3] - caja[1])
 
 
 def animales(foto: Image.Image) -> list[Caja]:

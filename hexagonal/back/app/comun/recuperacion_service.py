@@ -9,7 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException
 from pydantic import BaseModel
 
 from app.comun import correo
-from app.comun.auth_service import JWT_SECRET, AuthError, _hash_password, normalizar_correo
+from app.comun.nucleo.auth_service import JWT_SECRET, AuthError, _hash_password, normalizar_correo
 from app.database.auth_repository import AuthRepositoryPg
 from app.database.db import get_conn
 from app.errores import errores

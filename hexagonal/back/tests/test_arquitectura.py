@@ -13,7 +13,7 @@ CALCULAN = {"jwt", "bcrypt", "segno"}
 HABLAN_AFUERA = {"http", "smtplib", "socket", "sqlite3", "ssl", "subprocess", "urllib"}
 PERMITIDOS = (sys.stdlib_module_names - HABLAN_AFUERA) | CALCULAN
 # Todavía mezclan reglas con SQL y FastAPI. Se borra cada uno al separarlo
-PENDIENTES = {"comun", "modulos/animales", "modulos/vision", "modulos/voz_recordatorios"}
+PENDIENTES = {"comun", "modulos/animales", "modulos/voz_recordatorios"}
 
 
 def importados(archivo: Path):

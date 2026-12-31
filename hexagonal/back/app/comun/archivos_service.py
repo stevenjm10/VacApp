@@ -6,6 +6,8 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
+from app.comun.adaptadores.postgres import ArchivosPg
+from app.comun.nucleo import archivos_service as nucleo
 from app.database import almacen
 from app.database.db import get_conn
 from app.errores import errores
@@ -52,13 +54,7 @@ def reconocer(datos: bytes) -> str | None:
 
 
 def exigir_archivos(cur, tipo: str, ids: list[UUID], sesion: Sesion):
-    cur.execute(
-        """SELECT count(*) AS total FROM archivos a JOIN usuarios u ON u.id = a.usuario_id
-           WHERE a.id = ANY(%s::uuid[]) AND a.tipo = %s AND u.finca_id = %s""",
-        (ids, tipo, sesion.finca_id),
-    )
-    if cur.fetchone()["total"] != len(set(ids)):
-        raise HTTPException(404, "Foto no encontrada" if tipo == "FOTO" else "Audio no encontrado")
+    nucleo.exigir_archivos(ArchivosPg(cur), tipo, ids, sesion)
 
 
 @router.post("", responses=errores(401, 409, 413, 415, 422))

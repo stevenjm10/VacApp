@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.comun import auth_service
+from app.comun.nucleo import auth_service
 
 
 def test_entrar_con_correo_o_telefono(api, cuenta):

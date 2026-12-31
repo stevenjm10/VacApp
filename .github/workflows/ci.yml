@@ -60,6 +60,24 @@ jobs:
           name: cobertura-api
           path: hexagonal/back/coverage.xml
 
+  nucleo:
+    name: Núcleo sin base de datos
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: hexagonal/back
+    # Sin «services»: aquí no hay PostgreSQL, ni claves de Groq ni de AWS (VAC-35)
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: hexagonal/back/requirements*.txt
+      - run: 'pip install -r requirements-dev.txt --require-hashes --only-binary=:all:'
+      - run: python -m pytest tests/nucleo tests/test_arquitectura.py tests/test_modulos.py
+
   front:
     name: Web
     runs-on: ubuntu-latest
@@ -211,7 +229,7 @@ jobs:
 
   imagen:
     name: Imagen
-    needs: [back, front, arranque, infra, dependencias]
+    needs: [back, nucleo, front, arranque, infra, dependencias]
     if: github.event_name == 'push' && (endsWith(github.ref_name, '/qa') || endsWith(github.ref_name, '/main'))
     runs-on: ubuntu-latest
     timeout-minutes: 15

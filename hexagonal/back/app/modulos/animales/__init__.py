@@ -1,7 +1,9 @@
 """Animales, bitácora y tratamientos. Interfaz pública del módulo."""
 from uuid import UUID
 
+from app.comun.nucleo.errores import exigir
 from app.modulos.animales import animales_service, bitacoras_service, tratamientos_service
+from app.modulos.animales.adaptadores.postgres import AnimalesPg
 from app.modulos.animales.dependencias import registrar_tareas_cumplidas, registrar_verificadores_dictado
 from app.modulos.animales.tratamientos_service import Tipo, Unidad
 
@@ -13,16 +15,7 @@ bitacoras_router = bitacoras_service.router
 
 def exigir_animal(cur, animal_id: UUID, sesion) -> str:
     """Valida que el animal exista y pertenezca a la finca de la sesión (404 si no). Devuelve su especie."""
-    cur.execute(
-        "SELECT especie FROM animales WHERE id = %s AND finca_id = %s",
-        (animal_id, sesion.finca_id),
-    )
-    animal = cur.fetchone()
-    if not animal:
-        from fastapi import HTTPException
-
-        raise HTTPException(404, "Animal no encontrado")
-    return animal["especie"]
+    return exigir(AnimalesPg(cur).especie(animal_id, sesion.finca_id), "Animal no encontrado")
 
 
 def listar_animales_finca(finca_id: UUID):
@@ -38,6 +31,7 @@ def listar_animales_finca(finca_id: UUID):
 
 
 __all__ = [
+    "AnimalesPg",
     "Tipo",
     "Unidad",
     "bitacoras_router",

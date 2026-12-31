@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from app.modulos.vision import modelos
+from app.modulos.vision.adaptadores import modelos
 
 
 ENTERO = (0.1, 0.1, 0.9, 0.9)

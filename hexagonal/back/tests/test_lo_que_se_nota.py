@@ -6,7 +6,7 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from app.modulos.vision import modelos
+from app.modulos.vision.adaptadores import modelos
 
 
 @pytest.fixture
