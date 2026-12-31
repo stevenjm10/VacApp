@@ -18,7 +18,7 @@ Enterarse de un recordatorio aunque la app esté cerrada, y al tocar el aviso ab
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Llega un aviso a la hora del recordatorio | `python -m app.comun.push_service` (timer cada minuto) envía Web Push con `pywebpush` a los recordatorios vencidos, una vez por fecha, usando `modulos/voz_recordatorios.recordatorios_vencidos` (interfaz pública tras VAC-34); `test_push.py` con el envío simulado | Cumple en código; falta el secreto VAPID en AWS |
+| 1 | Llega un aviso a la hora del recordatorio | `python -m app.comun.push_service` (timer cada minuto) envía Web Push con `pywebpush` a los recordatorios vencidos en las últimas 24 horas (`AND r.vence > now() - interval '1 day'`), una vez por fecha, usando `modulos/voz_recordatorios.recordatorios_vencidos` (interfaz pública tras VAC-34); `test_push.py` con el envío simulado, incluido un vencido antiguo que no avisa | Cumple en código; falta el secreto VAPID en AWS |
 | 2 | Al tocarlo se abre ese recordatorio | `sw.js` abre `/recordatorios?ver=<id>`, que ya muestra el detalle; `test_push.py` comprueba que el aviso lleva esa dirección | Cumple en código; falta probar en el teléfono |
 | 3 | Se prueba en Android; en iPhone, con la app añadida a la pantalla de inicio | Pendiente de publicar en QA y probar con un teléfono real | Pendiente |
 
@@ -29,7 +29,7 @@ Enterarse de un recordatorio aunque la app esté cerrada, y al tocar el aviso ab
 | `GET /push/config` | La clave pública VAPID; 503 si el servidor aún no la tiene configurada |
 | `POST /push/suscripciones` | Guarda `endpoint`, `p256dh` y `auth` de este teléfono en `cambios` (`entidad='push'`) |
 | `DELETE /push/suscripciones` | Quita la suscripción al desactivar los avisos |
-| `manifest.webmanifest` y `sw.js` | PWA instalable y manejadores `push` y `notificationclick` |
+| `manifest.webmanifest` y `sw.js` | PWA instalable, caché de la app para abrir sin señal y manejadores `push` y `notificationclick` |
 | AvisosPush | Botón «Activar avisos» / «Avisos activados» en Recordatorios |
 | `python -m app.comun.push_service` | Despachador que lee `recordatorios_vencidos()` y envía un aviso por teléfono, una vez por fecha, con `/recordatorios?ver=<id>` |
 
@@ -40,6 +40,10 @@ Enterarse de un recordatorio aunque la app esté cerrada, y al tocar el aviso ab
   `entidad='avisos_push'`), sin añadir tablas al modelo de datos.
 - El botón pide permiso, registra el service worker, se suscribe con la clave VAPID y envía la suscripción
   a la API; al desactivar, la borra del servidor y se da de baja.
+- El envío usa `timeout=10` y captura tanto `WebPushException` como `RequestException`, para que un fallo
+  de red no tire el despachador; las suscripciones caídas (404/410) se borran.
+- Solo se avisan recordatorios vencidos en el último día: un recordatorio olvidado de semanas atrás no
+  genera un aviso sorpresa al arrancar el timer.
 - Se avisó a David antes de tocar sus módulos; con **VAC-34 ya Listo**, el despachador usa solo la interfaz
   pública `recordatorios_vencidos()` de `modulos/voz_recordatorios` y `listar_animales_finca()` de
   `modulos/animales`, sin consultas directas a sus tablas.
@@ -48,7 +52,8 @@ Enterarse de un recordatorio aunque la app esté cerrada, y al tocar el aviso ab
 
 ## Pendiente
 
-- Crear el secreto `/vacapp/vapid` en AWS con `public`, `private` y `subject` (`mailto:…`).
+- Crear el secreto `/vacapp/vapid` en AWS con `public`, `private` y `subject` (`mailto:…`); el paso está en
+  `infra/README.md` («Solo la primera vez», punto 5). Falta ejecutarlo en CloudShell y probar el aviso en un teléfono.
 - Publicar en QA y probar en Android y en iPhone añadida a la pantalla de inicio.
 
 ## Fuera de esta tarea
