@@ -39,6 +39,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-26 | [Revisar que la foto sirva](VAC-26-revisar-la-foto.md) | En revisión |
 | VAC-33 | [Ver quién registró o cambió cada dato](VAC-33-quien-cambio.md) | En revisión |
 | VAC-34 | [Aislar los módulos](VAC-34-monolito-modular.md) | Listo |
+| VAC-37 | [Ensayar la presentación del 4 de enero](VAC-37-ensayo.md) | En curso |
 | VAC-42 | [Diagramas UML de casos de uso y actividades](VAC-42-diagramas-uml.md) | Listo |
 | VAC-43 | [Diagramas UML de clases y secuencia](VAC-43-clases-y-secuencia.md) | En revisión |
 | VAC-44 | [Modelo de datos](VAC-44-modelo-de-datos.md) | Listo |
