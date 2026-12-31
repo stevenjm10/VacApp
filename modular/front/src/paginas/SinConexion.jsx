@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { hoy } from '../api.js'
-import { guardarPendientes, leerFoto, pendientes } from '../offline.js'
+import { cambiarPendientes, leerFoto, pendientes } from '../offline.js'
 import { estaSubiendo, subirPendiente, subirTodo } from '../sincronizar.js'
 import { Enlace, volver } from '../rutas.jsx'
 import Campo from '../componentes/atomos/Campo.jsx'
@@ -34,6 +34,12 @@ export default function SinConexion({ animales, usuarioId }) {
   async function elegirFotos(evento) {
     setError('')
     const nuevas = Array.from(evento.target.files ?? []).slice(0, 3 - fotos.length)
+    // El servidor rechaza lo que pase de 8 MB: guardarla dejaría la bitácora sin poder subir
+    if (nuevas.some((foto) => foto.size > 8 * 1024 * 1024)) {
+      setError('Cada foto debe pesar menos de 8 MB. Elige otra.')
+      evento.target.value = ''
+      return
+    }
     try {
       const leidas = await Promise.all(nuevas.map(leerFoto))
       setFotos((actuales) => [...actuales, ...leidas])
@@ -63,7 +69,13 @@ export default function SinConexion({ animales, usuarioId }) {
       error: '',
       creado_en: new Date().toISOString(),
     }
-    await guardarPendientes([...(await pendientes()), entrada])
+    try {
+      await cambiarPendientes((lista) => [...lista, entrada])
+    } catch {
+      setError('No se guardó: el teléfono no tiene espacio. Libera espacio o quita una foto y guarda otra vez.')
+      setGuardando(false)
+      return
+    }
     setNota('')
     setFotos([])
     setMotivo('Foto pendiente')

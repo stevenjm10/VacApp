@@ -5,6 +5,7 @@ import App from '../App.jsx'
 import { ir } from '../rutas.jsx'
 
 const mora = { id: 'a1', nombre: 'Mora', arete: '027', especie: 'bovino' }
+const nube = { id: 'a2', nombre: 'Nube', arete: '031', especie: 'ovino' }
 let pedidos, fallo, pista, abrirCamara, bloqueo
 
 beforeEach(() => {
@@ -28,7 +29,7 @@ beforeEach(() => {
       pedidos.push(JSON.parse(body))
       return fallo ? responder({ mensaje: fallo }, 422) : responder({ id: 'z1', nivel: 'REVISAR' })
     }
-    return responder(ruta === '/api/animales' ? [mora] : [])
+    return responder(ruta === '/api/animales' ? [mora, nube] : [])
   }))
 })
 
@@ -56,6 +57,8 @@ test('desde Analizar se elige el animal y se abre su seguimiento', async () => {
   render(<App />)
   await screen.findByText('Mora · 027')
   expect(screen.queryByText('Tomar fotos cada cierto tiempo')).toBeNull()
+  fireEvent.change(screen.getByLabelText('Animal'), { target: { value: 'a2' } })
+  expect(screen.queryByText('Tomar fotos cada cierto tiempo')).toBeNull() // el análisis solo sirve para bovinos
   fireEvent.change(screen.getByLabelText('Animal'), { target: { value: 'a1' } })
   fireEvent.click(screen.getByText('Tomar fotos cada cierto tiempo'))
   expect(await screen.findByText('Empezar')).toBeTruthy()

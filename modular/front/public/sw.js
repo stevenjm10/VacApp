@@ -24,19 +24,22 @@ self.addEventListener('fetch', (evento) => {
   const url = new URL(pedido.url)
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return
 
+  const pedirRed = () => fetch(pedido).then((respuesta) => {
+    if (respuesta.ok) {
+      const copia = respuesta.clone()
+      void caches.open(CACHE).then((cache) => cache.put(pedido, copia)).catch(() => {})
+    }
+    return respuesta
+  })
+
+  if (pedido.mode === 'navigate') {
+    // Para abrir páginas, primero la versión publicada; sin señal, la guardada
+    evento.respondWith(pedirRed().catch(() => caches.match(pedido).then((guardada) => guardada ?? caches.match('/index.html'))))
+    return
+  }
+
   evento.respondWith(
-    caches.match(pedido).then((guardado) => {
-      const actualizar = fetch(pedido)
-        .then((respuesta) => {
-          if (respuesta.ok) {
-            const copia = respuesta.clone()
-            void caches.open(CACHE).then((cache) => cache.put(pedido, copia)).catch(() => {})
-          }
-          return respuesta
-        })
-        .catch(() => guardado ?? (pedido.mode === 'navigate' ? caches.match('/index.html') : Response.error()))
-      return guardado ?? actualizar
-    }),
+    caches.match(pedido).then((guardado) => guardado ?? pedirRed().catch(() => Response.error())),
   )
 })
 

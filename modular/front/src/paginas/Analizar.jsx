@@ -143,7 +143,7 @@ export default function Analizar({ animalId }) {
           )}
         </>
       )}
-      {elegido && !deFuera && !fotos.length && <Enlace a={`/animales/${elegido}/seguimiento`} className="boton-texto">Tomar fotos cada cierto tiempo</Enlace>}
+      {animal?.especie === 'bovino' && !deFuera && !fotos.length && <Enlace a={`/animales/${elegido}/seguimiento`} className="boton-texto">Tomar fotos cada cierto tiempo</Enlace>}
       {fotos.length > 0 && (
         <ul className="analizar-fotos">
           {fotos.map((foto, n) => (

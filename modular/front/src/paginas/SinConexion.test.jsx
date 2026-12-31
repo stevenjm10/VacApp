@@ -112,3 +112,11 @@ test('el inventario muestra los animales descargados cuando no hay conexión', a
   render(<Inventario finca="La Norte" />)
   expect(await screen.findByText('Mora')).toBeTruthy()
 })
+
+test('no acepta una foto que el servidor va a rechazar por su tamaño', async () => {
+  render(<SinConexion animales={POR_ID} usuarioId="u-ana" />)
+  const pesada = new File([new Uint8Array(8 * 1024 * 1024 + 1)], 'grande.jpg', { type: 'image/jpeg' })
+  fireEvent.change(screen.getByLabelText(/Fotos/), { target: { files: [pesada] } })
+  expect(await screen.findByText(/menos de 8 MB/)).toBeTruthy()
+  expect(screen.queryByText(/foto guardada en el teléfono/)).toBeNull()
+})

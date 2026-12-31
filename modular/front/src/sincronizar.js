@@ -1,6 +1,6 @@
 // Sube las bitácoras guardadas en el teléfono cuando vuelve la señal (VAC-31)
 import { hoy, pedir, subir } from './api.js'
-import { fotoDeDatos, guardarPendientes, pendientes } from './offline.js'
+import { cambiarPendientes, fotoDeDatos, pendientes } from './offline.js'
 
 const enCurso = new Set() // en memoria: si la app se cierra a medias, se vuelve a intentar
 export const estaSubiendo = (clave) => enCurso.has(clave)
@@ -22,7 +22,7 @@ export async function subirPendiente(clave, usuarioId) {
   const entrada = lista.find((p) => p.clave === clave && esDe(p, usuarioId))
   if (!entrada || enCurso.has(clave)) return lista
   enCurso.add(clave)
-  const actualizar = async (cambios) => guardarPendientes((await pendientes()).map((p) => (p.clave === clave ? { ...p, ...cambios } : p)))
+  const actualizar = (cambios) => cambiarPendientes((lista) => lista.map((p) => (p.clave === clave ? { ...p, ...cambios } : p)))
 
   try {
     // Las fotos guardadas antes de la clave reciben una estable, para que reintentar no duplique
@@ -40,8 +40,7 @@ export async function subirPendiente(clave, usuarioId) {
     if (fotos.length) cuerpo.fotos = fotos
     else cuerpo.motivo_sin_foto = entrada.motivo_sin_foto
     await pedir('/api/bitacoras', JSON.stringify(cuerpo))
-    const restantes = (await pendientes()).filter((p) => p.clave !== clave)
-    await guardarPendientes(restantes)
+    const restantes = await cambiarPendientes((lista) => lista.filter((p) => p.clave !== clave))
     window.dispatchEvent(new Event('pendientes-cambiados'))
     return restantes
   } catch (fallo) {

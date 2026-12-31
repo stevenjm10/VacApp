@@ -61,6 +61,28 @@ export async function guardar(nombre, valor) {
   }
 }
 
+// Lee y escribe en una sola transacción: si se anota y se sube a la vez, ninguna escritura pisa a la otra.
+// Si el teléfono no puede guardar, falla: quien llama debe decirlo
+export async function cambiarPendientes(cambio) {
+  const db = await abrir().catch(() => null)
+  if (!db) {
+    const lista = cambio(leerLocal('pendientes') ?? [])
+    localStorage.setItem(claveLocal('pendientes'), JSON.stringify(lista))
+    return lista
+  }
+  return new Promise((resolver, rechazar) => {
+    const transaccion = db.transaction('datos', 'readwrite')
+    const datos = transaccion.objectStore('datos')
+    let lista
+    datos.get('pendientes').onsuccess = ({ target }) => {
+      lista = cambio(target.result ?? [])
+      datos.put(lista, 'pendientes')
+    }
+    transaccion.oncomplete = () => { db.close(); resolver(lista) }
+    transaccion.onabort = () => { db.close(); rechazar(transaccion.error ?? new Error('No se pudo guardar')) }
+  })
+}
+
 export const animalesGuardados = () => leer('animales')
 export const guardarAnimales = (lista) => guardar('animales', lista)
 export const pendientes = async () => (await leer('pendientes')) ?? []

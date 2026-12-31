@@ -59,13 +59,27 @@ function valoresDe(campos, registro) {
   return valores
 }
 
-// Corrige un animal, una novedad o una aplicación. La API guarda quién lo cambió y qué decía antes (VAC-69)
-export default function Corregir({ ruta, registro, titulo, alCerrar, alGuardar }) {
+// Corrige un animal, una novedad o una aplicación. La API guarda quién lo cambió y qué decía antes (VAC-69).
+// Si otra persona cambió lo mismo, no lo pisa: muestra qué dice ahora y deja decidir (VAC-32)
+export default function Corregir({ ruta, registro, titulo, alCerrar, alGuardar, alReleer }) {
   const campos = camposDe(ruta, registro)
-  const [antes] = useState(() => valoresDe(campos, registro))
+  const [base, setBase] = useState(registro) // lo último que se leyó de la API
+  const antes = valoresDe(campos, base)
   const [valores, setValores] = useState(antes)
   const [enviando, setEnviando] = useState(false)
   const [fallo, setFallo] = useState('')
+
+  // Trae lo que hay ahora: lo que la persona no tocó se pone al día y lo que escribió se queda
+  async function ponerAlDia(mensaje) {
+    const nuevo = await alReleer()
+    const ahora = valoresDe(campos, nuevo)
+    const mios = campos.filter(([nombre]) => valores[nombre] !== antes[nombre])
+    const pisados = mios.filter(([nombre]) => ahora[nombre] !== antes[nombre] && ahora[nombre] !== valores[nombre])
+    const dicen = pisados.map(([nombre, etiqueta, { opciones }]) => `${etiqueta}: ahora dice «${opciones?.[ahora[nombre]] ?? (ahora[nombre] || 'sin dato')}».`)
+    setBase(nuevo)
+    setValores((escritos) => ({ ...ahora, ...Object.fromEntries(mios.map(([nombre]) => [nombre, escritos[nombre]])) }))
+    setFallo([mensaje, ...dicen, 'Si guardas otra vez, queda lo tuyo.'].join(' '))
+  }
 
   async function guardar(evento) {
     evento.preventDefault()
@@ -77,11 +91,13 @@ export default function Corregir({ ruta, registro, titulo, alCerrar, alGuardar }
     setEnviando(true)
     setFallo('')
     try {
-      await pedir(`/api/${ruta}/${registro.id}`, JSON.stringify(cambios), undefined, 'PATCH')
+      const visto = Object.fromEntries(Object.keys(cambios).map((nombre) => [nombre, base[nombre] ?? null]))
+      await pedir(`/api/${ruta}/${registro.id}`, JSON.stringify({ ...cambios, visto }), undefined, 'PATCH')
       await alGuardar()
       alCerrar()
     } catch (error) {
       setFallo(error.message)
+      if (error.estado === 412) await ponerAlDia(error.message).catch(() => {}) // sin releer, la API lo vuelve a rechazar: nada se pisa
       setEnviando(false)
     }
   }
