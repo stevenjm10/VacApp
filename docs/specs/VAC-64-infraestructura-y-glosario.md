@@ -35,7 +35,7 @@ Que lo escrito coincida con lo que hay en el repositorio y en AWS.
 
 ## Lo que se probó en QA
 
-El 31 de diciembre de 2026 se integró el PR [97](https://github.com/stevenjm10/VacApp/pull/97) y las dos instancias pasaron solas del monolito al modular.
+El 31 de diciembre de 2026 se integró el PR [97](https://github.com/stevenjm10/VacApp/pull/97) y, al encender QA, las dos instancias pasaron del monolito al modular.
 
 - Las 14 pruebas de punta a punta pasaron contra QA, en tamaño de teléfono y de computadora.
 - Un audio real se transcribió en 1 s y se interpretó en 1,9 s.
