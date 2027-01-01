@@ -36,8 +36,10 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-21 | [Convertir el dictado en novedades por animal](VAC-21-novedades-por-animal.md) | Listo |
 | VAC-22 | [Crear recordatorios desde el audio](VAC-22-crear-recordatorios.md) | Listo |
 | VAC-23 | [Ver la sección de recordatorios](VAC-23-ver-recordatorios.md) | Listo |
+| VAC-24 | [Recibir notificaciones push](VAC-24-notificaciones-push.md) | En curso |
 | VAC-26 | [Revisar que la foto sirva](VAC-26-revisar-la-foto.md) | En revisión |
 | VAC-28 | [Buscar problemas de salud en las fotos](VAC-28-buscar-problemas-en-las-fotos.md) | En curso |
+| VAC-31 | [Registrar sin conexión](VAC-31-registrar-sin-conexion.md) | En revisión |
 | VAC-33 | [Ver quién registró o cambió cada dato](VAC-33-quien-cambio.md) | En revisión |
 | VAC-34 | [Aislar los módulos](VAC-34-monolito-modular.md) | Listo |
 | VAC-37 | [Ensayar la presentación del 4 de enero](VAC-37-ensayo.md) | En curso |

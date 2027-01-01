@@ -6,6 +6,7 @@ from app.modulos.voz_recordatorios import dictados_service, recordatorios_servic
 
 dictados_router = dictados_service.router
 recordatorios_router = recordatorios_service.router
+recordatorios_vencidos = recordatorios_service.recordatorios_vencidos
 
 
 def existe_dictado_en_finca(cur, dictado_id: UUID, animal_id: UUID, finca_id: UUID) -> bool:
@@ -45,5 +46,6 @@ __all__ = [
     "existe_dictado_de_animal",
     "existe_dictado_en_finca",
     "recordatorios_router",
+    "recordatorios_vencidos",
     "tareas_cumplidas",
 ]
