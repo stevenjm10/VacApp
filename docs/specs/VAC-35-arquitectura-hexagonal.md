@@ -46,7 +46,7 @@ cambiaron las líneas de `import`, más un identificador en la de avisos, y los 
 
 ## Pendiente
 
-- Llevar `modular/main` a `hexagonal/dev`. Esta rama ya incluye `modular/dev` hasta el PR [100](https://github.com/stevenjm10/VacApp/pull/100).
+- Llevar `modular/main` a `hexagonal/dev`. Esta rama ya incluye `modular/dev` hasta el PR [102](https://github.com/stevenjm10/VacApp/pull/102).
 - Probar en `hexagonal/qa` y poner la etiqueta.
 
 ## Fuera de esta tarea
