@@ -42,7 +42,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-27 | [Preguntar qué se nota en el animal](VAC-27-que-se-nota-en-el-animal.md) | En revisión |
 | VAC-28 | [Buscar problemas de salud en las fotos](VAC-28-buscar-problemas-en-las-fotos.md) | En curso |
 | VAC-31 | [Registrar sin conexión](VAC-31-registrar-sin-conexion.md) | En revisión |
-| VAC-32 | [Sincronizar al volver la conexión](VAC-32-sincronizar.md) | En curso |
+| VAC-32 | [Sincronizar al volver la conexión](VAC-32-sincronizar.md) | En revisión |
 | VAC-33 | [Ver quién registró o cambió cada dato](VAC-33-quien-cambio.md) | En revisión |
 | VAC-34 | [Aislar los módulos](VAC-34-monolito-modular.md) | Listo |
 | VAC-37 | [Ensayar la presentación del 4 de enero](VAC-37-ensayo.md) | En curso |
