@@ -27,7 +27,7 @@ y escribía SQL: para probar una regla hacía falta PostgreSQL, y cambiar de ser
 ## Qué ve el resto del sistema
 
 Nada cambia para la app: [`openapi.json`](../api/openapi.json) es idéntico, en las pruebas que ya existían solo
-cambiaron las líneas de `import`, más un identificador en la de avisos, y los 14 recorridos con navegador pasan igual, en teléfono y en computadora.
+cambiaron las líneas de `import`, más un identificador en la de avisos, y los 18 recorridos con navegador pasan igual, en teléfono y en computadora.
 
 | Pieza | Qué ofrece |
 |---|---|
@@ -46,7 +46,7 @@ cambiaron las líneas de `import`, más un identificador en la de avisos, y los 
 
 ## Pendiente
 
-- Llevar `modular/main` a `hexagonal/dev`. Esta rama ya incluye `modular/dev` hasta el PR [102](https://github.com/stevenjm10/VacApp/pull/102).
+- Llevar `modular/main` a `hexagonal/dev`. Esta rama ya incluye `modular/dev` hasta el PR [104](https://github.com/stevenjm10/VacApp/pull/104).
 - Probar en `hexagonal/qa` y poner la etiqueta.
 
 ## Fuera de esta tarea
