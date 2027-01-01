@@ -12,6 +12,7 @@ let analisis
 let fallo
 
 beforeEach(() => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 15, 12), toFake: ['Date'] }) // en otro año, las fechas llevan el año
   fallo = false
   analisis = []
   reporte = {
@@ -30,6 +31,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup()
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
 })
