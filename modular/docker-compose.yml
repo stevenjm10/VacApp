@@ -1,0 +1,63 @@
+name: vacapp-modular
+
+services:
+  db:
+    image: postgres:16
+    command: postgres -c timezone=America/Guayaquil  # CURRENT_DATE con la fecha de Ecuador
+    environment:
+      POSTGRES_DB: vacapp
+      POSTGRES_USER: vacapp
+      POSTGRES_PASSWORD: vacapp  # solo para la computadora; QA y producción usan secretos
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ./back/app/database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vacapp"]  # por TCP: espera a que termine schema.sql
+      interval: 3s
+      retries: 20
+
+  back:
+    build: ./back
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    environment:
+      DATABASE_URL: postgresql://vacapp@db:5432/vacapp
+      PGPASSWORD: vacapp  # la misma clave local de arriba
+      JWT_SECRET: solo-para-la-computadora-no-usar-en-aws
+      GROQ_API_KEY: ${GROQ_API_KEY:-}  # va en modular/.env, que Git ignora
+      SMTP_HOST: ${SMTP_HOST:-}  # sin esto no se puede recuperar la contraseña
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      APP_URL: http://localhost:5173
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./back/app:/back/app
+      - archivos:/archivos  # fotos y audios; en AWS van a S3
+      - ../docs/api:/docs/api  # para guardar el contrato: python -m app.contrato
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      retries: 20
+    depends_on:
+      db:
+        condition: service_healthy
+
+  front:
+    build: ./front
+    environment:
+      API_URL: http://back:8000
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./front/src:/front/src
+      - ./front/public:/front/public
+      - ./front/index.html:/front/index.html
+    depends_on:
+      back:
+        condition: service_healthy
+
+volumes:
+  archivos:
+  datos:

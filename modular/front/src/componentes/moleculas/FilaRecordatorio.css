@@ -1,0 +1,39 @@
+.fila-recordatorio {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 100px;
+  padding: 12px 12px 12px 16px;
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
+  box-shadow: 0 1px 3px rgb(31 28 26 / 6%);
+  color: var(--carbon);
+  text-decoration: none;
+}
+
+.fila-recordatorio:hover {
+  background: var(--marfil);
+}
+
+.fila-recordatorio-estado {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding-top: 2px;
+  color: var(--pizarra);
+  font-weight: 800;
+  line-height: 20px;
+}
+
+.fila-recordatorio-estado[data-estado='vencido'] {
+  color: var(--ocre-oscuro);
+}
+
+.fila-recordatorio-estado[data-estado='hoy'] {
+  color: var(--arcilla);
+}
+
+.fila-recordatorio-estado[data-estado='hecho'] {
+  color: var(--verde);
+}
