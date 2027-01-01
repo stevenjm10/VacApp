@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En curso |
+| Estado | En revisión |
 | Responsable | Julián Guevara |
 | Revisa | David Chalán |
 | Jira | [VAC-63](https://vacapp-uce.atlassian.net/browse/VAC-63) |
 | Requisitos | RF-11, RF-12, RF-13 |
-| Pull requests | [PR 88](https://github.com/stevenjm10/VacApp/pull/88) |
+| Pull requests | [PR 88](https://github.com/stevenjm10/VacApp/pull/88), [PR 105](https://github.com/stevenjm10/VacApp/pull/105) |
 | Página del expediente | [07 · Plan de pruebas y QA](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/819201) y [08 · Análisis de fotos](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/851969) |
 
 ## Para qué
@@ -18,20 +18,30 @@ Que cualquiera del equipo sepa qué se probó, con qué resultado y cuánto se e
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | La página 07 tiene los resultados de la API y de punta a punta | Tabla de los 20 casos con su resultado y el total de cada nivel | Cumple |
+| 1 | La página 07 tiene los resultados de la API y de punta a punta | Tabla de los 20 casos con su resultado y el total de cada nivel, al 01/01/2027 | Cumple |
 | 2 | La página 08 explica los datos, los modelos y su margen de error | Datos de VAC-25, los dos modelos, la regla y lo medido con 1.314 fotos | Cumple |
 | 3 | Las páginas 02 y 03 coinciden con la app | Comparadas con el código: sin peso por foto, con lo que nota la persona y con los dos diagramas de casos de uso cambiados | Cumple |
 | 4 | Tienen ficha VAC-25, VAC-27 y VAC-48, aquí y en la página 13 | Páginas hijas con el mismo texto que la ficha, añadidas a la tabla de la página 13 | Cumple |
 
-## Pruebas automáticas al 30/12/2026
+## Pruebas automáticas al 01/01/2027
 
-Con VAC-27 y VAC-48 unidas a `modular/dev`:
+En `modular/dev`, con VAC-24, VAC-26, VAC-27, VAC-31 y VAC-32 integradas:
 
 | Nivel | Pruebas | Resultado |
 |---|---|---|
-| API, con PostgreSQL real | 149 | Todas en verde |
-| Web | 130 | Todas en verde |
-| Punta a punta, en tamaño teléfono y computadora | 14 | Todas en verde |
+| API, con PostgreSQL real | 210 | Todas en verde |
+| Web | 178 | Todas en verde |
+| Punta a punta, en tamaño teléfono y computadora | 20 | Todas en verde |
+
+Los casos que faltaban por esas tareas:
+
+| Caso | Resultado | Con qué |
+|---|---|---|
+| CP-13 · Aviso con la app cerrada | Por ejecutar | El envío está probado (`test_push.py`, `push.test.jsx`). Faltan la clave en QA y un teléfono |
+| CP-14 · Foto sin animal o cortada | Pasa en parte | Sin animal la rechaza el modelo de verdad (`analizar.e2e.js`). Cortada: detecta 22 de 36 ([VAC-26](VAC-26-revisar-la-foto.md)) |
+| CP-15 · Marcar algo grave | Pasa | Sin fotos, `analizar.e2e.js`. Con una foto sana, `test_lo_que_se_nota.py` y, a mano, los modelos de verdad (VAC-27) |
+| CP-19 · Registrar sin señal y reconectar | Pasa en Chromium | `sinconexion.e2e.js`: sube una sola vez, con su foto |
+| CP-20 · Dos personas cambian lo mismo | Pasa | `test_correcciones.py` y `Ficha.test.jsx`. El caso decía «sin conexión», pero corregir necesita señal |
 
 ## Cuánto se equivocan los modelos
 
@@ -51,9 +61,7 @@ Se analizaron una por una las 1.314 fotos válidas de VAC-25 (524 con problemas 
 
 ## Pendiente
 
-- Pasar a «Aprobado» los casos de VAC-24, VAC-26, VAC-31 y VAC-32 cuando se integren.
-- Probar en QA con un teléfono: cámara, micrófono y avisos.
-- Integrar este PR al final: agrega las filas del índice donde otros PR abiertos ponen las suyas. Si cambia una ficha, cambiar también su copia en Confluence.
+- Probar en QA con un teléfono: cámara, micrófono, avisos (CP-13) y modo avión (CP-19). Lo hace otra persona.
 
 ## Fuera de esta tarea
 
