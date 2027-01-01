@@ -7,7 +7,7 @@
 | Revisa | Steven Morales |
 | Jira | [VAC-24](https://vacapp-uce.atlassian.net/browse/VAC-24) |
 | Requisitos | RF-09, RF-16 |
-| Pull requests | [PR 80](https://github.com/stevenjm10/VacApp/pull/80) |
+| Pull requests | [PR 80](https://github.com/stevenjm10/VacApp/pull/80), [PR 100](https://github.com/stevenjm10/VacApp/pull/100) |
 | Página del expediente | [03 · Requisitos](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/753665) |
 
 ## Para qué
