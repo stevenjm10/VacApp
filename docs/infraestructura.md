@@ -7,8 +7,8 @@ Los ambientes se crean con los archivos de [`infra/`](../infra/README.md). Los d
 apagados: se encienden solo para usarlos, y mientras tanto sus direcciones no responden. Línea punteada: es opcional, o todavía no se ha usado.
 
 **Monolito modular.** Usa los mismos ambientes, sin piezas nuevas: sigue siendo un solo contenedor con la web y la
-API. Todavía no se publica; lo último que hubo en AWS es el monolito. Llega a QA al integrar en `modular/qa` y a
-producción al integrar en `modular/main`.
+API. Está en QA desde el 31 de diciembre de 2026. En producción sigue el monolito: cambia al integrar en
+`modular/main`.
 
 ```mermaid
 flowchart TB
