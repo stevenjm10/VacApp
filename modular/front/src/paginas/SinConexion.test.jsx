@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import Inventario from './Inventario.jsx'
 import SinConexion from './SinConexion.jsx'
+import Navegacion from '../componentes/organismos/Navegacion.jsx'
 import { guardarAnimales, guardarPendientes, pendientes } from '../offline.js'
 
 const MORA = { id: 'a1', nombre: 'Mora', especie: 'bovino', arete: '027' }
@@ -121,6 +122,21 @@ test('no acepta una foto que el servidor va a rechazar por su tamaño', async ()
   fireEvent.change(screen.getByLabelText(/Fotos/), { target: { files: [pesada] } })
   expect(await screen.findByText(/menos de 8 MB/)).toBeTruthy()
   expect(screen.queryByText(/foto guardada en el teléfono/)).toBeNull()
+})
+
+test('no acepta una foto en un formato que el servidor va a rechazar', async () => {
+  render(<SinConexion animales={POR_ID} usuarioId="u-ana" />)
+  fireEvent.change(screen.getByLabelText(/Fotos/), { target: { files: [new File(['x'], 'IMG_1.heic', { type: 'image/heic' })] } })
+  expect(await screen.findByText(/Solo se aceptan fotos JPG, PNG o WebP/)).toBeTruthy()
+  expect(screen.queryByText(/foto guardada en el teléfono/)).toBeNull()
+})
+
+test('al guardar, el menú cuenta la nueva bitácora sin recargar', async () => {
+  render(<><Navegacion ruta="/sin-conexion" sesion={{ usuario_id: 'u-ana', nombre: 'Ana' }} /><SinConexion animales={POR_ID} usuarioId="u-ana" /></>)
+  fireEvent.change(screen.getByLabelText('Animal'), { target: { value: 'a1' } })
+  fireEvent.change(screen.getByLabelText('Qué pasó'), { target: { value: 'Cojea' } })
+  fireEvent.click(screen.getByRole('button', { name: /Guardar en el teléfono/ }))
+  expect(await screen.findByRole('link', { name: /Por subir\s*1/ })).toBeTruthy()
 })
 
 test('si el teléfono no puede guardar, avisa y conserva lo escrito', async () => {
