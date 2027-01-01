@@ -8,13 +8,14 @@ que abre ese recordatorio en la app.
 import json
 import logging
 import os
+import re
 from uuid import UUID, uuid5
 
 from fastapi import APIRouter, HTTPException
 from pywebpush import WebPushException, webpush
 from pydantic import BaseModel, Field
 from psycopg2.extras import Json
-from requests import RequestException
+from requests import RequestException, Session
 
 from app.comun.usuarios_service import Sesion
 from app.database.db import get_conn
@@ -24,6 +25,12 @@ router = APIRouter(prefix="/push", tags=["notificaciones"])
 registro = logging.getLogger(__name__)
 
 ESPACIO = UUID("6ba7b811-9dad-11d1-80b4-00c04fd430c8")
+# Chrome, Firefox, Safari y Edge. Sin esta lista, cualquier cuenta haría que el servidor llame a donde quiera.
+# Se compara el texto completo: separar la dirección no sirve, porque no todos los programas la leen igual.
+SERVICIO_PUSH = re.compile(
+    r"https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com"
+    r"|([a-z0-9-]+\.)+(push\.apple|notify\.windows)\.com)/\S+"
+)
 
 
 class Suscripcion(BaseModel):
@@ -52,8 +59,8 @@ def configuracion() -> dict[str, str]:
 @router.post("/suscripciones", responses=errores(400, 401, 422))
 def guardar(s: Suscripcion, sesion: Sesion) -> dict[str, bool]:
     """Guarda o actualiza la suscripción de este teléfono para esta cuenta."""
-    if not s.endpoint.startswith("https://"):
-        raise HTTPException(400, "La dirección de avisos debe usar HTTPS.")
+    if not SERVICIO_PUSH.fullmatch(s.endpoint):
+        raise HTTPException(400, "Este navegador no permite avisos con la app cerrada.")
     detalle = {"endpoint": s.endpoint, "p256dh": s.p256dh, "auth": s.auth}
     with get_conn() as conn, conn.cursor() as cur:
         cur.execute("DELETE FROM cambios WHERE entidad = 'push' AND entidad_id = %s", (_id_de(s.endpoint),))
@@ -119,6 +126,8 @@ def enviar_avisi() -> int:
         registro.warning("Sin claves VAPID: no se envían avisos push")
         return 0
 
+    http = Session()
+    http.max_redirects = 0  # una redirección llevaría la llamada fuera de la lista
     enviados = 0
     for r in recordatorios_vencidos():
         if _ya_avisado(r["usuario_id"], r["id"], r["vence"]):
@@ -137,6 +146,9 @@ def enviar_avisi() -> int:
         })
         ok = False
         for suscripcion in suscripciones:
+            if not SERVICIO_PUSH.fullmatch(suscripcion["endpoint"]):  # guardada antes de que hubiera lista
+                _quitar_suscripcion(suscripcion["endpoint"])
+                continue
             try:
                 webpush(
                     subscription_info={"endpoint": suscripcion["endpoint"], "keys": {"p256dh": suscripcion["p256dh"], "auth": suscripcion["auth"]}},
@@ -144,6 +156,7 @@ def enviar_avisi() -> int:
                     vapid_private_key=privada,
                     vapid_claims={"sub": asunto},
                     timeout=10,
+                    requests_session=http,
                 )
                 ok = True
             except (WebPushException, RequestException) as error:
