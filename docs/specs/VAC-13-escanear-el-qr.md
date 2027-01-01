@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En revisión |
+| Estado | Listo |
 | Responsable | Julián Guevara |
 | Revisa | Isis Altamirano |
 | Jira | [VAC-13](https://vacapp-uce.atlassian.net/browse/VAC-13) |

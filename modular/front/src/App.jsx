@@ -17,7 +17,8 @@ import Seguimiento from './paginas/Seguimiento.jsx'
 import { hoy } from './api.js'
 import { useAnimales } from './animales.js'
 import { guardarAnimales } from './offline.js'
-import { subirTodo } from './sincronizar.js'
+import { olvidarAvisos, revisarAvisos } from './push.js'
+import { subirSola } from './sincronizar.js'
 import { useRecordatorios } from './recordatorios.js'
 import { useRuta } from './rutas.jsx'
 
@@ -27,6 +28,8 @@ const SEGUIMIENTO = /^\/animales\/([^/]+)\/seguimiento$/
 const DICTAR = /^(?:\/animales\/([^/]+))?\/dictar$/
 const QR = /^\/qr\/([^/]+)$/
 const SIN_BARRA = new RegExp(`${FICHA.source}|${ANALIZAR.source}|${SEGUIMIENTO.source}|${DICTAR.source}|${QR.source}|^/(escanear|animales/registrar)$`)
+const REFRESCAN = ['/animales/registrar', '/sin-conexion'] // al entrar o salir de aquí se piden otra vez los animales
+const UN_MINUTO = 60_000
 const SIN_API = 'No pudimos conectar con VacApp. Revisa tu internet e inténtalo otra vez.'
 
 const textoSeguro = (valor) => {
@@ -63,21 +66,28 @@ export default function App() {
     }
     localStorage.setItem('token', jwt)
     localStorage.setItem('sesion', JSON.stringify(limpia))
+    revisarAvisos()
     setSesion(limpia)
     setVencida(false)
   }
 
-  const salir = useCallback(() => {
+  const cerrar = useCallback(() => {
     localStorage.removeItem('token')
     localStorage.removeItem('sesion')
     void guardarAnimales(null) // no dejar los animales de esta persona en el teléfono
     setSesion(null)
   }, [])
 
+  const salir = useCallback(() => {
+    olvidarAvisos(localStorage.getItem('token')) // antes de cerrar: el servidor pide el token
+    cerrar()
+  }, [cerrar])
+
+  // La sesión vence cada día: los avisos siguen, porque lo normal es que entre la misma persona
   const vencer = useCallback(() => {
-    salir()
+    cerrar()
     setVencida(true)
-  }, [salir])
+  }, [cerrar])
 
   const conexion = <p role="status" className={estado === SIN_API ? 'sin-conexion' : 'solo-lector'}>{estado}</p>
   if (ruta === '/recuperar') return <>{conexion}<Recuperar /></>
@@ -94,13 +104,19 @@ export default function App() {
 
 // Las pantallas de quien ya entró
 function Finca({ ruta, sesion, alSalir, alVencer }) {
-  const animales = useAnimales()
+  const animales = useAnimales(REFRESCAN.includes(ruta) && ruta)
+  const subir = useCallback(() => void subirSola(sesion.usuario_id), [sesion.usuario_id])
   useEffect(() => {
-    const subir = () => void subirTodo(sesion.usuario_id)
     subir() // lo que quedó pendiente al cerrar la app, solo de quien entró
+    const reloj = setInterval(subir, UN_MINUTO) // con señal débil, el teléfono no avisa cuándo ya se puede
     window.addEventListener('online', subir)
-    return () => window.removeEventListener('online', subir)
-  }, [sesion.usuario_id])
+    document.addEventListener('visibilitychange', subir)
+    return () => {
+      clearInterval(reloj)
+      window.removeEventListener('online', subir)
+      document.removeEventListener('visibilitychange', subir)
+    }
+  }, [subir])
   const recordatorios = useRecordatorios(ruta)
   const { lista, error } = recordatorios
   const vencida = error?.estado === 401
@@ -124,7 +140,7 @@ function Finca({ ruta, sesion, alSalir, alVencer }) {
     const seguimiento = SEGUIMIENTO.exec(ruta)
     if (seguimiento) return <Seguimiento animalId={seguimiento[1]} />
     if (ruta === '/bitacora') return <Bitacora />
-    if (ruta === '/sin-conexion') return <SinConexion animales={animales} usuarioId={sesion.usuario_id} />
+    if (ruta === '/sin-conexion') return <SinConexion animales={animales} usuarioId={sesion.usuario_id} alGuardar={subir} />
     if (ruta === '/recordatorios') return <Recordatorios {...recordatorios} />
     return <Inicio sesion={sesion} recordatorios={recordatorios} alSalir={alSalir} />
   }
