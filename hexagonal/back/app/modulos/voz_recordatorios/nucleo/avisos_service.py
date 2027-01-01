@@ -1,5 +1,6 @@
 """Avisar en el teléfono cuando llega la hora de un recordatorio (VAC-24)."""
 import logging
+import re
 from dataclasses import asdict, dataclass
 from uuid import UUID
 
@@ -10,6 +11,13 @@ from app.modulos.voz_recordatorios.nucleo.puertos import Mensajero, Repos
 from app.modulos.voz_recordatorios.nucleo.recordatorios_service import con_animal
 
 registro = logging.getLogger(__name__)
+
+# Chrome, Firefox, Safari y Edge. Sin esta lista, cualquier cuenta haría que el servidor llame a donde quiera.
+# Se compara el texto completo: separar la dirección no sirve, porque no todos los programas la leen igual.
+SERVICIO_PUSH = re.compile(
+    r"https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com"
+    r"|([a-z0-9-]+\.)+(push\.apple|notify\.windows)\.com)/\S+"
+)
 
 
 @dataclass(frozen=True)
@@ -42,8 +50,8 @@ class AvisosService:
         return llave
 
     def suscribir(self, suscripcion: Suscripcion, sesion: SesionFinca) -> None:
-        if not suscripcion.endpoint.startswith("https://"):
-            raise DatosInvalidos("La dirección de avisos debe usar HTTPS.")
+        if not SERVICIO_PUSH.fullmatch(suscripcion.endpoint):
+            raise DatosInvalidos("Este navegador no permite avisos con la app cerrada.")
         with self.transaccion() as t:
             t.avisos.suscribir(sesion.usuario_id, asdict(suscripcion))
 
@@ -74,6 +82,9 @@ class AvisosService:
             suscripciones = [] if t.avisos.ya_avisado(*aviso) else t.avisos.suscripciones(recordatorio["usuario_id"])
         llego, caidas = False, []
         for suscripcion in suscripciones:  # sin conexión abierta: cada envío puede tardar
+            if not SERVICIO_PUSH.fullmatch(suscripcion["endpoint"]):  # guardada antes de que hubiera lista
+                caidas.append(suscripcion["endpoint"])
+                continue
             try:
                 self.mensajero.enviar(suscripcion, _mensaje(recordatorio))
                 llego = True

@@ -10,7 +10,7 @@ from app.comun.nucleo.errores import DatosInvalidos, NoEncontrado, ServicioExter
 from app.modulos.voz_recordatorios.nucleo.avisos_service import AvisosService, Suscripcion
 
 AYER = date(2026, 12, 29)
-TELEFONO, TABLETA = "https://push.ejemplo.com/telefono", "https://push.ejemplo.com/tableta"
+TELEFONO, TABLETA = "https://fcm.googleapis.com/fcm/send/telefono", "https://web.push.apple.com/tableta"
 
 
 class AvisosEnMemoria:
@@ -129,9 +129,17 @@ def test_sin_claves_no_se_envia_ni_se_ofrece_suscribirse(finca):
         finca.servicio.clave_publica()
 
 
-def test_solo_se_acepta_https_y_solo_su_persona_la_quita(finca):
+@pytest.mark.parametrize("ajena", ["http://fcm.googleapis.com/x", "https://localhost/x", r"https://atacante.com\.push.apple.com/x"])
+def test_una_direccion_ajena_no_se_acepta_ni_se_llama_si_ya_estaba(finca, ajena):
     with pytest.raises(DatosInvalidos):
-        finca.suscribir("http://inseguro")
+        finca.suscribir(ajena)
+    finca.avisos.suscribir(finca.ana.usuario_id, {"endpoint": ajena, "p256dh": "p", "auth": "a"})
+    finca.vencer()
+    assert finca.servicio.enviar() == 0
+    assert finca.mensajero.llegaron == [] and finca.avisos.telefonos == {}
+
+
+def test_solo_su_persona_quita_la_suscripcion(finca):
     finca.suscribir()
     finca.servicio.quitar(TELEFONO, sesion("Luis"))
     assert len(finca.servicio.suscripciones_de(finca.ana.usuario_id)) == 1

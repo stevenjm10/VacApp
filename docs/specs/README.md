@@ -24,10 +24,10 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-2 | [Preparar repositorio, ramas y Docker](VAC-2-repositorio-y-docker.md) | Listo |
 | VAC-4 | [Actualizar el README con la idea nueva de VacApp](VAC-4-readme.md) | Listo |
 | VAC-11 | [Registrar un animal con su arete](VAC-11-registrar-animal.md) | Listo |
-| VAC-12 | [Crear el código QR de cada animal](VAC-12-qr-por-animal.md) | En revisión |
-| VAC-13 | [Escanear el QR y abrir la ficha](VAC-13-escanear-el-qr.md) | En revisión |
-| VAC-14 | [Lista de animales con símbolos por especie](VAC-14-inventario-por-especie.md) | En revisión |
-| VAC-15 | [Ficha de cada animal con su historial](VAC-15-ficha-del-animal.md) | En revisión |
+| VAC-12 | [Crear el código QR de cada animal](VAC-12-qr-por-animal.md) | Listo |
+| VAC-13 | [Escanear el QR y abrir la ficha](VAC-13-escanear-el-qr.md) | Listo |
+| VAC-14 | [Lista de animales con símbolos por especie](VAC-14-inventario-por-especie.md) | Listo |
+| VAC-15 | [Ficha de cada animal con su historial](VAC-15-ficha-del-animal.md) | Listo |
 | VAC-16 | [Escribir la bitácora diaria con foto](VAC-16-bitacora-diaria.md) | En revisión |
 | VAC-17 | [Registrar lo que se aplica con foto del medicamento](VAC-17-aplicaciones.md) | En curso |
 | VAC-18 | [Guardar fotos y audios](VAC-18-fotos-y-audios.md) | Listo |
@@ -37,8 +37,12 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-22 | [Crear recordatorios desde el audio](VAC-22-crear-recordatorios.md) | Listo |
 | VAC-23 | [Ver la sección de recordatorios](VAC-23-ver-recordatorios.md) | Listo |
 | VAC-24 | [Recibir notificaciones push](VAC-24-notificaciones-push.md) | En curso |
+| VAC-25 | [Preparar las fotos de prueba](VAC-25-fotos-de-prueba.md) | En revisión |
 | VAC-26 | [Revisar que la foto sirva](VAC-26-revisar-la-foto.md) | En revisión |
+| VAC-27 | [Preguntar qué se nota en el animal](VAC-27-que-se-nota-en-el-animal.md) | En revisión |
+| VAC-28 | [Buscar problemas de salud en las fotos](VAC-28-buscar-problemas-en-las-fotos.md) | En curso |
 | VAC-31 | [Registrar sin conexión](VAC-31-registrar-sin-conexion.md) | En revisión |
+| VAC-32 | [Sincronizar al volver la conexión](VAC-32-sincronizar.md) | En curso |
 | VAC-33 | [Ver quién registró o cambió cada dato](VAC-33-quien-cambio.md) | En revisión |
 | VAC-34 | [Aislar los módulos](VAC-34-monolito-modular.md) | Listo |
 | VAC-35 | [Pasar a arquitectura hexagonal](VAC-35-arquitectura-hexagonal.md) | En revisión |
@@ -57,8 +61,9 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-53 | [Desplegar automáticamente en QA](VAC-53-despliegue-automatico.md) | Listo |
 | VAC-55 | [Crear producción y publicar desde main](VAC-55-produccion.md) | Listo |
 | VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En revisión |
-| VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | En revisión |
+| VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | Listo |
 | VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
+| VAC-63 | [Documentar las pruebas y el análisis de fotos](VAC-63-pruebas-y-analisis.md) | En curso |
 | VAC-64 | [Documentar la infraestructura, los reportes y el glosario](VAC-64-infraestructura-y-glosario.md) | En curso |
 | VAC-68 | [Dictar novedades desde la ficha del animal](VAC-68-dictado-desde-la-ficha.md) | En revisión |
 | VAC-69 | [Editar animales y corregir registros](VAC-69-editar-animales-y-registros.md) | En revisión |

@@ -5,11 +5,11 @@ Regla principal: nada llega a `main` sin revisar, y nadie prueba lo que program�
 
 ## 1. Quién revisa e integra
 
-| Paso | Revisa o aprueba | Integra | Sprint 1 |
-|---|---|---|---|
-| Tarea → `hexagonal/dev` | Nadie; basta el CI | Quien hizo la tarea | Cada quien |
-| `hexagonal/dev` → `hexagonal/qa` | Tech Lead | Tech Lead | Isis |
-| `hexagonal/qa` → `hexagonal/main` | QA prueba y aprueba | DevOps, y pone la etiqueta | Aprueba David, integra Steven |
+| Paso | Revisa o aprueba | Integra | Sprint 1 | Sprint 2 | Sprint 3 |
+|---|---|---|---|---|---|
+| Tarea → `hexagonal/dev` | Nadie; basta el CI | Quien hizo la tarea | Cada quien | Cada quien | Cada quien |
+| `hexagonal/dev` → `hexagonal/qa` | Tech Lead | Tech Lead | Isis | David | Julián |
+| `hexagonal/qa` → `hexagonal/main` | QA prueba y aprueba | DevOps, y pone la etiqueta | Aprueba David, integra Steven | Aprueba Julián, integra Isis | Aprueba Steven, integra David |
 
 ## 2. Entrada a QA
 

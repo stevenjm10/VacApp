@@ -7,7 +7,7 @@
 | Revisa | Steven Morales |
 | Jira | [VAC-24](https://vacapp-uce.atlassian.net/browse/VAC-24) |
 | Requisitos | RF-09, RF-16 |
-| Pull requests | [PR 80](https://github.com/stevenjm10/VacApp/pull/80) |
+| Pull requests | [PR 80](https://github.com/stevenjm10/VacApp/pull/80), [PR 100](https://github.com/stevenjm10/VacApp/pull/100) |
 | Página del expediente | [03 · Requisitos](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/753665) |
 
 ## Para qué
@@ -42,6 +42,9 @@ Enterarse de un recordatorio aunque la app esté cerrada, y al tocar el aviso ab
   a la API; al desactivar, la borra del servidor y se da de baja.
 - El envío usa `timeout=10` y captura tanto `WebPushException` como `RequestException`, para que un fallo
   de red no tire el despachador; las suscripciones caídas (404/410) se borran.
+- Solo se avisa a los servidores push de Chrome, Firefox, Safari y Edge, y no se siguen redirecciones. Así una
+  cuenta no puede hacer que el servidor llame a otra dirección. Si un navegador usa otro servidor, se añade a
+  `SERVICIO_PUSH`.
 - Solo se avisan recordatorios vencidos en el último día: un recordatorio olvidado de semanas atrás no
   genera un aviso sorpresa al arrancar el timer.
 - Se avisó a David antes de tocar sus módulos; con **VAC-34 ya Listo**, el despachador usa solo la interfaz
