@@ -17,6 +17,7 @@ import Seguimiento from './paginas/Seguimiento.jsx'
 import { hoy } from './api.js'
 import { useAnimales } from './animales.js'
 import { guardarAnimales } from './offline.js'
+import { olvidarAvisos, revisarAvisos } from './push.js'
 import { subirTodo } from './sincronizar.js'
 import { useRecordatorios } from './recordatorios.js'
 import { useRuta } from './rutas.jsx'
@@ -63,21 +64,28 @@ export default function App() {
     }
     localStorage.setItem('token', jwt)
     localStorage.setItem('sesion', JSON.stringify(limpia))
+    revisarAvisos()
     setSesion(limpia)
     setVencida(false)
   }
 
-  const salir = useCallback(() => {
+  const cerrar = useCallback(() => {
     localStorage.removeItem('token')
     localStorage.removeItem('sesion')
     void guardarAnimales(null) // no dejar los animales de esta persona en el teléfono
     setSesion(null)
   }, [])
 
+  const salir = useCallback(() => {
+    olvidarAvisos(localStorage.getItem('token')) // antes de cerrar: el servidor pide el token
+    cerrar()
+  }, [cerrar])
+
+  // La sesión vence cada día: los avisos siguen, porque lo normal es que entre la misma persona
   const vencer = useCallback(() => {
-    salir()
+    cerrar()
     setVencida(true)
-  }, [salir])
+  }, [cerrar])
 
   const conexion = <p role="status" className={estado === SIN_API ? 'sin-conexion' : 'solo-lector'}>{estado}</p>
   if (ruta === '/recuperar') return <>{conexion}<Recuperar /></>

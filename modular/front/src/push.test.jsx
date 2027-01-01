@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
+import { IDBFactory } from 'fake-indexeddb'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import App from './App.jsx'
 import AvisosPush from './componentes/moleculas/AvisosPush.jsx'
 import { activar, desactivar, estado } from './push.js'
 
@@ -46,6 +48,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  localStorage.clear()
+  window.history.replaceState(null, '', '/')
 })
 
 test('activa la cámara de avisos: permiso, service worker, suscripción y guardado', async () => {
@@ -111,4 +115,102 @@ test('si tampoco puede darse de baja, muestra el motivo de la API y no el del na
   alGuardar(() => respuesta({ mensaje: RECHAZO }, 400))
   suscripcion.unsubscribe.mockRejectedValue(new DOMException('NetworkError'))
   await expect(activar()).rejects.toThrow(RECHAZO)
+})
+
+const ANA = { nombre: 'Ana', finca_nombre: 'La Norte', finca_id: 'f1', usuario_id: 'ana' }
+const LUIS = { ...ANA, nombre: 'Luis', usuario_id: 'luis' }
+const boton = (name) => screen.findByRole('button', { name })
+const bajas = () => pedidos.filter(([ruta, o]) => ruta === '/api/push/suscripciones' && o.method === 'DELETE')
+
+// La app abierta en Recordatorios, con la sesión de Ana y sus avisos activados
+async function abrirConAvisosDeAna() {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  window.history.replaceState(null, '', '/recordatorios')
+  suscripcion.unsubscribe.mockImplementation(async () => {
+    registro.pushManager.getSubscription.mockResolvedValue(null)
+    return true
+  })
+  localStorage.setItem('token', 'token-de-ana')
+  localStorage.setItem('sesion', JSON.stringify(ANA))
+  await activar()
+  render(<App />)
+  await boton('Avisos activados')
+}
+
+// Desde ahora, esta ruta responde otra cosa
+function responder(ruta, respuestaNueva) {
+  const normal = fetch.getMockImplementation()
+  fetch.mockImplementation((pedida, opciones = {}) => {
+    if (pedida !== ruta) return normal(pedida, opciones)
+    pedidos.push([pedida, opciones])
+    return respuestaNueva(opciones)
+  })
+}
+
+async function salir() {
+  fireEvent.click(screen.getByRole('button', { name: /La Norte/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Salir de la cuenta/ }))
+  await screen.findByRole('heading', { name: 'Ingresa a tu finca' })
+}
+
+async function entrar(sesion) {
+  responder('/api/sesiones', async () => respuesta({ token: `token-de-${sesion.usuario_id}`, sesion }))
+  fireEvent.change(screen.getByLabelText('Correo o teléfono'), { target: { value: 'alguien@ejemplo.com' } })
+  fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'solo-prueba' } })
+  fireEvent.click(screen.getByText('Ingresar'))
+  await screen.findByRole('heading', { name: 'Recordatorios' })
+  await new Promise((listo) => setTimeout(listo, 30)) // el botón empieza apagado y luego lee su estado
+}
+
+test('al salir, el teléfono deja de recibir sus avisos y quien entra después activa los suyos', async () => {
+  await abrirConAvisosDeAna()
+  await salir()
+  await vi.waitFor(() => expect(suscripcion.unsubscribe).toHaveBeenCalledOnce())
+  expect(bajas().map(([, o]) => [o.headers.Authorization, JSON.parse(o.body)])).toEqual([['Bearer token-de-ana', { endpoint: suscripcion.endpoint }]])
+  await entrar(LUIS)
+  fireEvent.click(await boton('Activar avisos'))
+  await boton('Avisos activados')
+})
+
+test.each([
+  ['no hay conexión', () => Promise.reject(new TypeError('Failed to fetch'))],
+  ['el servidor no contesta', () => new Promise(() => {})],
+])('sale igual y se da de baja en el teléfono si %s', async (_, sinRespuesta) => {
+  await abrirConAvisosDeAna()
+  responder('/api/push/suscripciones', sinRespuesta)
+  await salir()
+  expect(localStorage.getItem('token')).toBeNull()
+  await vi.waitFor(() => expect(suscripcion.unsubscribe).toHaveBeenCalledOnce())
+})
+
+test.each([
+  ['la misma persona, los conserva', ANA, 'Avisos activados', 0],
+  ['otra persona, se quitan', LUIS, 'Activar avisos', 1],
+])('si la sesión vence y entra %s', async (_, sesion, texto, veces) => {
+  await abrirConAvisosDeAna()
+  let vencida = true
+  responder('/api/recordatorios', async () => (vencida ? respuesta({}, 401) : respuesta([])))
+  window.dispatchEvent(new Event('recordatorio-guardado')) // la lista se pide otra vez
+  await screen.findByText('Tu sesión venció')
+  vencida = false
+  await entrar(sesion)
+  await boton(texto)
+  expect(suscripcion.unsubscribe).toHaveBeenCalledTimes(veces)
+})
+
+test('al activar espera a que termine la baja de quien salió', async () => {
+  await abrirConAvisosDeAna()
+  let terminar
+  suscripcion.unsubscribe.mockImplementation(() => new Promise((listo) => {
+    terminar = () => { registro.pushManager.getSubscription.mockResolvedValue(null); listo(true) }
+  }))
+  await salir()
+  await vi.waitFor(() => expect(suscripcion.unsubscribe).toHaveBeenCalledOnce())
+  registro.pushManager.subscribe.mockClear()
+  await entrar(LUIS)
+  fireEvent.click(await boton('Activar avisos'))
+  await new Promise((listo) => setTimeout(listo, 30))
+  expect(registro.pushManager.subscribe).not.toHaveBeenCalled()
+  terminar()
+  await vi.waitFor(() => expect(registro.pushManager.subscribe).toHaveBeenCalledOnce()) // una nueva, no la de Ana
 })
