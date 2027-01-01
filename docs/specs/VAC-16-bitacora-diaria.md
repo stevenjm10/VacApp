@@ -47,4 +47,4 @@ Dejar constancia de cómo está el animal cada día, con texto, fecha, quién lo
 
 ## Fuera de esta tarea
 
-- Estimación de peso con fotos (VAC-27).
+- Preguntas sobre lo que se nota en el animal (VAC-27). El peso ya no se estima con fotos (VAC-73).
