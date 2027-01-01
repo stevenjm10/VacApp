@@ -30,6 +30,7 @@ Que un cambio no rompa lo que ya funcionaba sin que nadie lo note antes de publi
 | [qr](../../modular/front/e2e/qr.e2e.js) | Registrar, descargar el QR y escanearlo con la cámara. Código sin sesión y código desconocido | CP-04, CP-05 |
 | [bitacora](../../modular/front/e2e/bitacora.e2e.js) | Grabar con el micrófono, foto o motivo, guardar y ver la foto en la ficha. Nombre repetido y descartar | CP-08, CP-10, CP-11 |
 | [recordatorios](../../modular/front/e2e/recordatorios.e2e.js) | «Cada 15 días»: completar crea el siguiente y deshacer lo quita | CP-12 |
+| [sinconexion](../../modular/front/e2e/sinconexion.e2e.js) | Abrir y anotar sin señal, y que suba sola al volver. Perder la respuesta y repetir sin duplicar | VAC-31, VAC-32 |
 
 ## Cómo está hecho
 
@@ -49,4 +50,4 @@ Quedan fincas de prueba en tu base local.
 ## Fuera de esta tarea
 
 - Acierto de la IA al interpretar un dictado (VAC-20, VAC-21) y de los modelos de fotos (VAC-28).
-- Carga con 20 usuarios (VAC-50) y registro sin conexión (VAC-31, VAC-32).
+- Carga con 20 usuarios (VAC-50).

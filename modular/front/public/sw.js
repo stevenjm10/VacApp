@@ -2,12 +2,16 @@
 const CACHE = 'vacapp-app-1'
 const BASE = ['/', '/index.html', '/manifest.webmanifest', '/logo.svg']
 
+// En la primera visita la app se descarga antes de que esto funcione: sus archivos se guardan aquí
+async function guardarApp() {
+  const cache = await caches.open(CACHE)
+  await cache.addAll(BASE)
+  const pagina = await (await cache.match('/index.html')).text()
+  await cache.addAll(Array.from(pagina.matchAll(/"(\/assets\/[^"]+)"/g), ([, ruta]) => ruta))
+}
+
 self.addEventListener('install', (evento) => {
-  evento.waitUntil(
-    caches.open(CACHE)
-      .then((cache) => cache.addAll(BASE))
-      .then(() => self.skipWaiting()),
-  )
+  evento.waitUntil(guardarApp().then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', (evento) => {
