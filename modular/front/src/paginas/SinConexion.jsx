@@ -10,7 +10,7 @@ import Estado from '../componentes/moleculas/Estado.jsx'
 import './SinConexion.css'
 
 // Registrar la bitácora en el teléfono y subirla después (VAC-31)
-export default function SinConexion({ animales, usuarioId }) {
+export default function SinConexion({ animales, usuarioId, alGuardar }) {
   const [lista, setLista] = useState([])
   const [animalId, setAnimalId] = useState('')
   const [nota, setNota] = useState('')
@@ -81,6 +81,7 @@ export default function SinConexion({ animales, usuarioId }) {
     setMotivo('Foto pendiente')
     setGuardando(false)
     await recargar()
+    alGuardar?.()
   }
 
   const nombres = Object.fromEntries(Object.values(animales ?? {}).map((a) => [a.id, a.nombre || a.lote || a.arete]))
