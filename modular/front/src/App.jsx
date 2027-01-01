@@ -28,6 +28,7 @@ const SEGUIMIENTO = /^\/animales\/([^/]+)\/seguimiento$/
 const DICTAR = /^(?:\/animales\/([^/]+))?\/dictar$/
 const QR = /^\/qr\/([^/]+)$/
 const SIN_BARRA = new RegExp(`${FICHA.source}|${ANALIZAR.source}|${SEGUIMIENTO.source}|${DICTAR.source}|${QR.source}|^/(escanear|animales/registrar)$`)
+const REFRESCAN = ['/animales/registrar', '/sin-conexion'] // al entrar o salir de aquí se piden otra vez los animales
 const UN_MINUTO = 60_000
 const SIN_API = 'No pudimos conectar con VacApp. Revisa tu internet e inténtalo otra vez.'
 
@@ -103,7 +104,7 @@ export default function App() {
 
 // Las pantallas de quien ya entró
 function Finca({ ruta, sesion, alSalir, alVencer }) {
-  const animales = useAnimales()
+  const animales = useAnimales(REFRESCAN.includes(ruta) && ruta)
   const subir = useCallback(() => void subirSola(sesion.usuario_id), [sesion.usuario_id])
   useEffect(() => {
     subir() // lo que quedó pendiente al cerrar la app, solo de quien entró

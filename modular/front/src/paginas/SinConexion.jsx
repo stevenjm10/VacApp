@@ -9,6 +9,8 @@ import Cabecera from '../componentes/moleculas/Cabecera.jsx'
 import Estado from '../componentes/moleculas/Estado.jsx'
 import './SinConexion.css'
 
+const FORMATOS = 'image/jpeg,image/png,image/webp' // los que acepta la API
+
 // Registrar la bitácora en el teléfono y subirla después (VAC-31)
 export default function SinConexion({ animales, usuarioId, alGuardar }) {
   const [lista, setLista] = useState([])
@@ -34,7 +36,12 @@ export default function SinConexion({ animales, usuarioId, alGuardar }) {
   async function elegirFotos(evento) {
     setError('')
     const nuevas = Array.from(evento.target.files ?? []).slice(0, 3 - fotos.length)
-    // El servidor rechaza lo que pase de 8 MB: guardarla dejaría la bitácora sin poder subir
+    // Lo que el servidor rechaza no se guarda: dejaría la bitácora sin poder subir
+    if (nuevas.some((foto) => foto.type && !FORMATOS.includes(foto.type))) {
+      setError('Solo se aceptan fotos JPG, PNG o WebP. Elige otra.')
+      evento.target.value = ''
+      return
+    }
     if (nuevas.some((foto) => foto.size > 8 * 1024 * 1024)) {
       setError('Cada foto debe pesar menos de 8 MB. Elige otra.')
       evento.target.value = ''
@@ -80,7 +87,7 @@ export default function SinConexion({ animales, usuarioId, alGuardar }) {
     setFotos([])
     setMotivo('Foto pendiente')
     setGuardando(false)
-    await recargar()
+    window.dispatchEvent(new Event('pendientes-cambiados')) // la lista y el contador del menú
     alGuardar?.()
   }
 
@@ -101,7 +108,7 @@ export default function SinConexion({ animales, usuarioId, alGuardar }) {
         <Campo etiqueta="Qué pasó" como="textarea" rows="4" value={nota} onChange={(e) => setNota(e.target.value)} />
         <label className="sin-conexion-fotos">
           Fotos (hasta 3)
-          <input type="file" accept="image/*" multiple onChange={elegirFotos} disabled={fotos.length >= 3} />
+          <input type="file" accept={FORMATOS} multiple onChange={elegirFotos} disabled={fotos.length >= 3} />
         </label>
         {fotos.length > 0 && <p role="status">{fotos.length} {fotos.length === 1 ? 'foto guardada' : 'fotos guardadas'} en el teléfono</p>}
         {!fotos.length && <Campo etiqueta="Si no hay foto, ¿por qué?" value={motivo} onChange={(e) => setMotivo(e.target.value)} />}
