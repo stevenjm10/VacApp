@@ -1,0 +1,25 @@
+.selector {
+  display: flex;
+  gap: 4px;
+  height: 56px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--arena);
+}
+
+.selector button {
+  flex: 1;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--carbon);
+  font: 700 17px/23px 'Nunito Variable', system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.selector button[aria-pressed='true'] {
+  background: var(--blanco);
+  color: var(--arcilla);
+  font-weight: 800;
+  font-size: 16px;
+}
