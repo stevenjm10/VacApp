@@ -28,11 +28,17 @@ export async function activar() {
     applicationServerKey: bytesDeBase64Url(llave),
   })
   const json = suscripcion.toJSON()
-  await pedir('/api/push/suscripciones', JSON.stringify({
-    endpoint: json.endpoint,
-    p256dh: json.keys.p256dh,
-    auth: json.keys.auth,
-  }))
+  try {
+    await pedir('/api/push/suscripciones', JSON.stringify({
+      endpoint: json.endpoint,
+      p256dh: json.keys.p256dh,
+      auth: json.keys.auth,
+    }))
+  } catch (error) {
+    // Si el servidor no la guardó, el navegador tampoco: si no, el botón diría que los avisos están activados
+    await suscripcion.unsubscribe().catch(() => {})
+    throw error
+  }
   return true
 }
 

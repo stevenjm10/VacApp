@@ -79,3 +79,36 @@ test('si no da permiso, explica el fallo sin suscribir', async () => {
   await expect(activar()).rejects.toThrow('No diste permiso')
   expect(registro.pushManager.subscribe).not.toHaveBeenCalled()
 })
+
+const RECHAZO = 'Este navegador no permite avisos con la app cerrada.'
+
+// Como el navegador de verdad: al darse de baja, ya no hay suscripción
+function alGuardar(responder) {
+  const normal = fetch.getMockImplementation()
+  fetch.mockImplementation(async (ruta, opciones) => (ruta === '/api/push/suscripciones' ? responder() : normal(ruta, opciones)))
+  suscripcion.unsubscribe.mockImplementation(async () => {
+    registro.pushManager.getSubscription.mockResolvedValue(null)
+    return true
+  })
+}
+
+test.each([
+  ['la API la rechaza', () => respuesta({ mensaje: RECHAZO }, 400), RECHAZO],
+  ['se corta la conexión', () => { throw new TypeError('Failed to fetch') }, 'No hay conexión'],
+])('si %s, dice el motivo y al volver a entrar no aparece activado', async (_, responder, motivo) => {
+  alGuardar(responder)
+  render(<AvisosPush />)
+  fireEvent.click(await screen.findByRole('button', { name: /Activar avisos/ }))
+  expect((await screen.findByRole('alert')).textContent).toContain(motivo)
+  cleanup()
+  render(<AvisosPush />)
+  await vi.waitFor(() => expect(registro.pushManager.getSubscription).toHaveBeenCalledTimes(2))
+  expect(await estado()).toBe(false)
+  expect(screen.getByRole('button', { name: /Activar avisos/ })).toBeTruthy()
+})
+
+test('si tampoco puede darse de baja, muestra el motivo de la API y no el del navegador', async () => {
+  alGuardar(() => respuesta({ mensaje: RECHAZO }, 400))
+  suscripcion.unsubscribe.mockRejectedValue(new DOMException('NetworkError'))
+  await expect(activar()).rejects.toThrow(RECHAZO)
+})
