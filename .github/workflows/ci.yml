@@ -275,3 +275,82 @@ jobs:
         run: bash infra/comprobar.sh "$URL" "$VERSION"
         env:
           URL: ${{ vars.URL }}
+
+  # La app de Android solo abre la web publicada (movil/README.md): cada versión de la web le llega sola.
+  apk:
+    name: App Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      firmada: ${{ steps.apk.outputs.firmada }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: Generar y firmar
+        id: apk
+        working-directory: movil
+        env: # la clave de verdad solo llega al publicar, nunca a un pull request
+          PUBLICA: ${{ github.event_name == 'push' && !endsWith(github.ref_name, '/dev') }}
+          CLAVE: ${{ github.event_name == 'push' && !endsWith(github.ref_name, '/dev') && secrets.ANDROID_CLAVE || '' }}
+          CONTRASENA: ${{ github.event_name == 'push' && !endsWith(github.ref_name, '/dev') && secrets.ANDROID_CONTRASENA || '' }}
+        run: |
+          export CLAVE_ARCHIVO="$RUNNER_TEMP/clave.p12" CLAVE_CONTRASENA
+          trap 'rm -f "$CLAVE_ARCHIVO"' EXIT
+          if [[ -n "$CLAVE" && -n "$CONTRASENA" ]]; then
+            base64 -d <<< "$CLAVE" > "$CLAVE_ARCHIVO"
+            CLAVE_CONTRASENA=$CONTRASENA firmada=si
+          else
+            if [[ $PUBLICA = true ]]; then echo "::warning::Faltan los secretos ANDROID_CLAVE y ANDROID_CONTRASENA: la app no se publica (movil/README.md)."; fi
+            CLAVE_CONTRASENA=$(openssl rand -hex 16) firmada=no # de usar y tirar: comprueba que se genera y se firma
+            keytool -genkeypair -noprompt -keystore "$CLAVE_ARCHIVO" -storetype PKCS12 -alias vacapp -keyalg RSA \
+              -keysize 2048 -validity 30 -dname CN=Prueba -storepass:env CLAVE_CONTRASENA
+          fi
+          bash gradlew assembleRelease "-Pnumero=$GITHUB_RUN_NUMBER" --no-daemon
+          mkdir salida
+          cp app/build/outputs/apk/qa/release/app-qa-release.apk salida/VacApp-QA.apk
+          cp app/build/outputs/apk/produccion/release/app-produccion-release.apk salida/VacApp.apk
+          firmador=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          for apk in salida/*.apk; do
+            huella=$("$firmador" verify --print-certs "$apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
+            [[ -n "$huella" ]] || { echo "::error::$apk no está firmada."; exit 1; }
+            echo "$apk $huella" | tee -a "$GITHUB_STEP_SUMMARY"
+            # Con otra huella la app abriría con la barra del navegador
+            if [[ $firmada = si ]] && ! cat ../*/front/public/.well-known/assetlinks.json | tr -d ':' | grep -qi "$huella"; then
+              echo "::error::La huella de la clave no está en assetlinks.json (movil/README.md)."
+              exit 1
+            fi
+          done
+          echo "firmada=$firmada" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-android
+          path: movil/salida/*.apk
+
+  apk-publicar:
+    name: Publicar la app Android
+    needs: [apk, ambiente]
+    if: needs.apk.outputs.firmada == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-android
+      - name: Dejarla siempre en el mismo enlace
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ETIQUETA: ${{ endsWith(github.ref_name, '/main') && 'android' || 'android-qa' }}
+          APK: ${{ endsWith(github.ref_name, '/main') && 'VacApp.apk' || 'VacApp-QA.apk' }}
+        run: |
+          gh release view "$ETIQUETA" >/dev/null 2>&1 ||
+            gh release create "$ETIQUETA" --target "$GITHUB_SHA" --prerelease --title "${APK%.apk} para Android" \
+              --notes "Descarga $APK en el teléfono y ábrela. Solo se instala una vez: lo nuevo de la web aparece solo."
+          gh release upload "$ETIQUETA" "$APK" --clobber
+          echo "https://github.com/$GH_REPO/releases/download/$ETIQUETA/$APK" >> "$GITHUB_STEP_SUMMARY"
