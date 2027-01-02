@@ -6,6 +6,7 @@
 | Responsable | Steven Morales |
 | Revisa | Isis Altamirano |
 | Jira | [VAC-54](https://vacapp-uce.atlassian.net/browse/VAC-54) |
+| Pull requests | [PR 107](https://github.com/stevenjm10/VacApp/pull/107) |
 | Página del expediente | [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616) |
 
 ## Para qué
@@ -18,7 +19,7 @@ Instalar VacApp en Android además de usarla en la web, y que se actualice sola.
 |---|---|---|---|
 | 1 | Un APK para QA y otro para producción | El trabajo «App Android» del CI genera los dos | En curso |
 | 2 | Cada uno con su API | Cada APK abre la web de su ambiente, que usa su propia API | Falta probarlo en un teléfono |
-| 3 | El de producción va firmado | El CI comprueba la firma y que su huella sea la de `assetlinks.json` | Falta crear la clave |
+| 3 | El de producción va firmado | El CI comprueba la firma y que su huella sea la de `assetlinks.json` | Clave creada; falta ver la firma al llegar a `modular/qa` |
 | 4 | La clave no está en el repositorio | Vive en dos secretos de GitHub. `movil/.gitignore` bloquea los archivos de clave | Cumple |
 | 5 | Se actualiza sola | La app no guarda pantallas: muestra la web publicada | Falta probarlo en un teléfono |
 
