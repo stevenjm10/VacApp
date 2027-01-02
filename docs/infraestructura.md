@@ -72,3 +72,21 @@ flowchart LR
   A ==>|"todo pasa"| B ==>|"sin errores críticos"| D
   B & D -.->|"falla /health"| R["Vuelve a la<br/>versión anterior"]
 ```
+
+## App móvil (VAC-54)
+
+Hay dos APK de Android, uno para QA y otro para producción. No llevan código propio: son una **Trusted Web
+Activity** que abre la web publicada de cada ambiente con Chrome a pantalla completa. Así cada versión nueva
+llega sola sin reinstalar, y siguen funcionando la cámara, el micrófono, los avisos push y el modo sin señal.
+Se descartó Capacitor con la web adentro porque obligaría a instalar otro APK en cada cambio y el navegador
+interno no recibe los avisos de VAC-24.
+
+El CI genera y firma los dos APK y los publica en un enlace fijo al integrar en `qa` o en `main`:
+
+- La dirección de cada ambiente está en `movil/app/build.gradle`; el de QA apunta a QA y el de producción a
+  producción, cada uno con su propia API y sus propios datos.
+- El APK de producción va firmado. La clave vive en secretos de GitHub, **nunca en el repositorio**, y su
+  huella se publica en `/.well-known/assetlinks.json` para que la web y la app se reconozcan.
+- La instalación y la creación de la clave están explicadas en [`movil/README.md`](../movil/README.md) y la
+  ficha en [`VAC-54-app-android.md`](specs/VAC-54-app-android.md).
+- En iPhone no hay APK: se añade la web a la pantalla de inicio.

@@ -41,7 +41,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-26 | [Revisar que la foto sirva](VAC-26-revisar-la-foto.md) | En revisión |
 | VAC-27 | [Preguntar qué se nota en el animal](VAC-27-que-se-nota-en-el-animal.md) | En revisión |
 | VAC-28 | [Buscar problemas de salud en las fotos](VAC-28-buscar-problemas-en-las-fotos.md) | En curso |
-| VAC-31 | [Registrar sin conexión](VAC-31-registrar-sin-conexion.md) | En revisión |
+| VAC-31 | [Registrar sin conexión](VAC-31-registrar-sin-conexion.md) | Listo |
 | VAC-32 | [Sincronizar al volver la conexión](VAC-32-sincronizar.md) | En revisión |
 | VAC-33 | [Ver quién registró o cambió cada dato](VAC-33-quien-cambio.md) | En revisión |
 | VAC-34 | [Aislar los módulos](VAC-34-monolito-modular.md) | Listo |
@@ -63,6 +63,7 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En revisión |
 | VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | Listo |
 | VAC-60 | [Contrato de la API entre el back y el front](VAC-60-contrato-api.md) | Listo |
+| VAC-62 | [Actualizar los diagramas UML y documentar la app móvil](VAC-62-diagramas-y-app-movil.md) | Listo |
 | VAC-63 | [Documentar las pruebas y el análisis de fotos](VAC-63-pruebas-y-analisis.md) | En revisión |
 | VAC-64 | [Documentar la infraestructura, los reportes y el glosario](VAC-64-infraestructura-y-glosario.md) | En curso |
 | VAC-68 | [Dictar novedades desde la ficha del animal](VAC-68-dictado-desde-la-ficha.md) | En revisión |
