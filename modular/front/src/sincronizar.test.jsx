@@ -95,3 +95,13 @@ test('sin señal no intenta nada, y con una ronda en marcha no empieza otra', as
   expect(notas()).toEqual(['una', 'dos'])
   expect(aLaVez).toBe(1)
 })
+
+test('un animal que sí se guardó aunque se perdiera la respuesta no se registra otra vez', async () => {
+  const pedido = (lote) => ({ clave: lote, usuario_id: 'u-ana', nota: lote, fecha: '2026-12-29', pedido: { ruta: '/api/animales', metodo: 'POST', cuerpo: JSON.stringify({ especie: 'porcino', lote, cantidad: '40' }) } })
+  await guardarPendientes([pedido('Corral 1'), pedido('Corral 2')])
+  alEnviar = () => respuesta([{ id: 'l1', especie: 'porcino', lote: 'Corral 1', cantidad: 40, arete: null, nombre: null }])
+  await subirTodo('u-ana')
+  const registrados = enviadas('/api/animales').filter(([, { method }]) => method === 'POST').map(([, { body }]) => JSON.parse(body).lote)
+  expect(registrados).toEqual(['Corral 2'])
+  expect(await pendientes()).toEqual([])
+})

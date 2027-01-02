@@ -6,12 +6,12 @@ import { Enlace, ir } from '../rutas.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
 import Buscador from '../componentes/moleculas/Buscador.jsx'
 import CabeceraMarca from '../componentes/moleculas/CabeceraMarca.jsx'
-import Cuenta from '../componentes/moleculas/Cuenta.jsx'
 import FilaRecordatorio from '../componentes/moleculas/FilaRecordatorio.jsx'
 import './Inicio.css'
 
 const ACCESOS = [
   ['/dictar?grabar', 'microfono', 'Dictar'],
+  ['/animales', 'animales', 'Animales'],
   ['/analizar', 'analizar', 'Analizar'],
   ['/escanear', 'codigoqr', 'Escanear QR'],
   ['/animales/registrar', 'agregar', 'Registrar animal'],
@@ -35,7 +35,7 @@ function useEnTratamiento() {
   return cuantos
 }
 
-export default function Inicio({ sesion, recordatorios, alSalir }) {
+export default function Inicio({ sesion, recordatorios }) {
   const [buscado, setBuscado] = useState('')
   const animales = useAnimales()
   const enTratamiento = useEnTratamiento()
@@ -55,13 +55,13 @@ export default function Inicio({ sesion, recordatorios, alSalir }) {
       <div className="inicio-contenido">
         <div className="inicio-saludo">
           <h1>{saludo()}, {sesion.nombre.split(' ')[0]}</h1>
-          <Cuenta sesion={sesion} alSalir={alSalir} className="inicio-finca">
+          <Enlace a="/cuenta" className="inicio-finca">
             <span>
               {sesion.finca_nombre}
               {total > 0 && <span className="inicio-total"> · {total} {total === 1 ? 'animal' : 'animales'}</span>}
               <span className="inicio-fecha"> · {fechaLarga(hoy())}</span>
-            </span> <Icono nombre="desplegar" tamano={18} />
-          </Cuenta>
+            </span> <Icono nombre="avanzar" tamano={18} />
+          </Enlace>
         </div>
         <form className="inicio-buscar" onSubmit={buscar}><Buscador texto={buscado} alCambiar={setBuscado} /></form>
 

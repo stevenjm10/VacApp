@@ -34,6 +34,8 @@ async function leer(desde, hasta) {
     .map((entrada) => ({ ...entrada, animal_id: animalDe[entrada.id] }))
 }
 
+export const descargarBitacora = () => leer(masDias(hoy(), -30), hoy()).catch(() => {})
+
 // Para Excel en español: separa con punto y coma y lleva BOM por las tildes. El apóstrofo evita que un texto dictado se lea como fórmula
 export function aCsv(filas) {
   const celda = (valor) => `"${String(valor ?? '').replace(/^(?=[=+\-@\t\r])/, "'").replaceAll('"', '""')}"`

@@ -39,6 +39,17 @@
   text-overflow: ellipsis;
 }
 
+@supports (appearance: base-select) {
+  .campo-caja select {
+    display: flex;
+    appearance: base-select;
+  }
+
+  .campo-caja select::picker-icon {
+    display: none;
+  }
+}
+
 .campo-caja > .icono {
   position: absolute;
   top: 0;

@@ -1,4 +1,4 @@
-import { dia, expect, irA, test } from './apoyo.js'
+import { dia, expect, test } from './apoyo.js'
 
 async function anotar(page, nota) {
   await page.getByLabel('Animal', { exact: true }).selectOption({ label: 'Mora' })
@@ -17,7 +17,7 @@ test.describe('con la app guardada en el teléfono', () => {
     await cuenta.registrar('Mora', 'EC-001')
     await page.clock.install()
     await page.goto('/')
-    await irA(page, 'Por subir')
+    await page.goto('/sin-conexion')
     await expect(page.getByRole('option', { name: 'Mora' })).toBeAttached()
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
     await (await context.newCDPSession(page)).send('Network.clearBrowserCache') // que no abra por la memoria del navegador
@@ -25,13 +25,40 @@ test.describe('con la app guardada en el teléfono', () => {
     await context.setOffline(true)
     await page.reload()
     await anotar(page, 'Cojea de la pata izquierda')
-    await expect(page.getByRole('link', { name: /Por subir\s*1/ })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Principal' }).getByText('1 por subir').first()).toBeAttached()
     expect(await guardadas(cuenta)).toEqual([])
 
     await context.setOffline(false)
     await page.clock.fastForward('01:00') // el aviso de señal puede llegar antes que la red: se reintenta cada minuto
     await expect(page.getByText('Todo lo que anotaste ya está en la finca.')).toBeVisible()
     expect(await guardadas(cuenta)).toEqual([['Cojea de la pata izquierda', 1]])
+  })
+
+  test('con AWS apagado la app abre, muestra lo descargado y lo registrado sube al encenderlo', async ({ page, context, cuenta }) => {
+    await cuenta.registrar('Mora', 'EC-001')
+    await page.clock.install()
+    await page.goto('/animales')
+    await expect(page.getByText('Mora')).toBeVisible()
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+
+    const apagado = (pedido) => pedido.fulfill({ status: 500, json: { message: 'Internal Server Error' } }) // así contesta API Gateway
+    await context.route('**/*', apagado)
+    await page.goto('/')
+    await expect(page.getByText(/Sin conexión: ves lo último descargado/)).toBeVisible()
+    await page.goto('/bitacora')
+    await expect(page.getByText('No hay registros')).toBeVisible()
+    await page.goto('/animales/registrar')
+    await page.getByLabel('Arete').fill('EC-002')
+    await page.getByLabel('Nombre (opcional)').fill('Luna')
+    await page.getByRole('button', { name: 'Guardar animal' }).click()
+    await expect(page.getByRole('heading', { name: 'Luna quedó en el teléfono' })).toBeVisible()
+    await page.getByRole('link', { name: 'Ver lo que falta subir' }).click()
+    await expect(page.getByRole('heading', { name: 'Registrar Luna' })).toBeVisible()
+
+    await context.unroute('**/*', apagado)
+    await page.clock.fastForward('01:00')
+    await expect(page.getByText('Todo lo que anotaste ya está en la finca.')).toBeVisible()
+    expect((await cuenta.leer('/api/animales')).map(({ nombre }) => nombre).sort()).toEqual(['Luna', 'Mora'])
   })
 })
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { hoy, pedir } from '../api.js'
+import { animalesGuardados } from '../offline.js'
 import { cuantos, especieDe, mayuscula } from '../especies.js'
 import { armarHistorial, CATEGORIAS, cuandoVence, diaYMes, edad, ultimos } from '../historial.js'
 import { Enlace, useRuta, volver } from '../rutas.jsx'
@@ -17,13 +18,24 @@ import './Ficha.css'
 const leer = (ruta) => pedir(ruta, undefined, undefined, 'GET')
 
 // La ficha viene de VAC-60 y las novedades de la bitácora. El rango abierto trae todo desde el nacimiento
-async function leerFicha(id) {
+async function pedirFicha(id) {
   const [ficha, novedades, analisis] = await Promise.all([
     leer(`/api/tratamientos/ficha/${encodeURIComponent(id)}`),
     leer(`/api/bitacoras?desde=1900-01-01&hasta=2999-12-31&animal_id=${encodeURIComponent(id)}`),
     leer(`/api/analisis?animal_id=${encodeURIComponent(id)}`),
   ])
   return { ...ficha, novedades, analisis }
+}
+
+// Sin conexión y sin haberla abierto antes, quedan los datos del animal: alcanza para reconocerlo y anotar
+async function leerFicha(id) {
+  try {
+    return await pedirFicha(id)
+  } catch (fallo) {
+    const animal = fallo.sinConexion && (await animalesGuardados())?.find((otro) => otro.id === id)
+    if (!animal) throw fallo
+    return { animal, tratamientos: [], novedades: [], analisis: [], sinHistorial: true }
+  }
 }
 
 export default function Ficha({ id }) {
@@ -98,13 +110,14 @@ export default function Ficha({ id }) {
         </button>
       </header>
       <aside className="ficha-datos">
+        {datos.sinHistorial && <p className="ficha-nota" role="status">Sin conexión: su historial no está en este teléfono. Puedes dictar o anotar y quedará por subir.</p>}
         {recien && <p className="ficha-nueva" role="status"><Icono nombre="confirmar" /> {nombre} ya tiene su ficha</p>}
-        {!sinRegistros && resumen}
+        {!sinRegistros && !datos.sinHistorial && resumen}
         <Enlace a={`/animales/${id}/dictar?grabar`} className="boton ficha-dictar">
           <Icono nombre="microfono" /> {animal.lote ? 'Dictar para el lote' : 'Dictar novedad'}
         </Enlace>
         <Enlace a={`/animales/${id}/analizar`} className="boton boton-borde ficha-analizar"><Icono nombre="analizar" /> Analizar</Enlace>
-        {sinRegistros && resumen}
+        {sinRegistros && !datos.sinHistorial && resumen}
         {control && (
           <Enlace a="/recordatorios" className="tarjeta-enlace ficha-control">
             <span className="tarjeta-icono"><Icono nombre="calendario" /></span>
@@ -119,7 +132,7 @@ export default function Ficha({ id }) {
         <CodigoQr animal={animal} />
         <Cambios key={id} animalId={id} version={datos} />
       </aside>
-      <Historial key={id} entradas={historial} esLote={Boolean(animal.lote)} sinNacimiento={!animal.nacimiento} alCorregir={(entrada) => setCorrigiendo({ ...entrada, titulo: 'Corregir registro' })} />
+      {!datos.sinHistorial && <Historial key={id} entradas={historial} esLote={Boolean(animal.lote)} sinNacimiento={!animal.nacimiento} alCorregir={(entrada) => setCorrigiendo({ ...entrada, titulo: 'Corregir registro' })} />}
       {corrigiendo && (
         <Corregir key={corrigiendo.registro.id} {...corrigiendo} alCerrar={() => setCorrigiendo(null)} alGuardar={() => leerFicha(id).then(setDatos, setError)} alReleer={releer} />
       )}

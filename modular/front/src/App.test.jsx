@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
-import { IDBFactory } from 'fake-indexeddb'
+import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App.jsx'
-import { animalesGuardados, guardarAnimales, guardarPendientes, pendientes } from './offline.js'
+import { animalesGuardados, guardar, guardarAnimales, guardarPendientes, leer, pendientes } from './offline.js'
 import { ir } from './rutas.jsx'
 
 beforeEach(() => {
   vi.stubGlobal('indexedDB', new IDBFactory())
+  vi.stubGlobal('IDBKeyRange', IDBKeyRange)
   localStorage.clear()
   window.history.replaceState(null, '', '/')
 })
@@ -81,12 +82,45 @@ test('un animal recién registrado se puede elegir para anotar sin señal, aunqu
 
 test('al salir borra los animales guardados en el teléfono', async () => {
   await guardarAnimales([{ id: 'a1', nombre: 'Mora' }])
+  await guardar('leido:/api/recordatorios', [{ id: 'r1' }])
   localStorage.setItem('token', 'solo-prueba')
   localStorage.setItem('sesion', JSON.stringify({ nombre: 'Ana', finca_nombre: 'La Norte', finca_id: 'f1', usuario_id: 'u1' }))
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }))
   render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: /Ana La Norte/ }))
-  fireEvent.click(screen.getByRole('button', { name: /Salir de la cuenta/ }))
-  await vi.waitFor(async () => expect(await animalesGuardados()).toBeNull())
+  fireEvent.click(await screen.findByRole('link', { name: /Ana La Norte/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, cerrar sesión' }))
+  await vi.waitFor(async () => expect([await animalesGuardados(), await leer('leido:/api/recordatorios')]).toEqual([null, null]))
   expect(localStorage.getItem('token')).toBeNull()
+})
+
+// Con AWS apagado contesta su puerta de entrada: un 500 que no es de la API
+const apagado = async () => ({ ok: false, status: 500, json: async () => ({ message: 'Internal Server Error' }) })
+
+test('con el servidor apagado se ve lo descargado, y lo que se registra espera y sube después', async () => {
+  const revisar = { id: 'r1', animal_id: 'a1', animal: 'Mora', descripcion: 'Revisar a Mora', vence: '2000-01-01', completado: false }
+  const api = { '/api/recordatorios': () => [revisar], '/api/animales': () => [{ id: 'a1', nombre: 'Mora', especie: 'bovino' }] }
+  await entraAna(api)
+  await screen.findByText('Revisar a Mora')
+  await vi.waitFor(async () => expect(await leer('leido:/api/recordatorios')).toHaveLength(1))
+
+  const encendido = fetch.getMockImplementation()
+  fetch.mockImplementation(apagado)
+  act(() => ir('/recordatorios?ver=r1'))
+  fireEvent.click(await screen.findByRole('button', { name: 'Marcar como completada' }))
+  expect(await screen.findByText('Recordatorio completado')).toBeTruthy()
+  expect(screen.getByText(/Sin conexión: ves lo último descargado/)).toBeTruthy()
+
+  act(() => ir('/animales/registrar'))
+  fireEvent.change(screen.getByLabelText('Arete'), { target: { value: 'EC-9' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Guardar animal' }))
+  expect(await screen.findByText('EC-9 quedó en el teléfono')).toBeTruthy()
+  expect((await pendientes()).map(({ nota }) => nota)).toEqual(['Hecho: Revisar a Mora', 'Registrar EC-9'])
+
+  fetch.mockClear()
+  fetch.mockImplementation(encendido)
+  act(() => { window.dispatchEvent(new Event('online')) })
+  await vi.waitFor(async () => expect(await pendientes()).toEqual([]))
+  const enviados = fetch.mock.calls.filter(([, opciones]) => opciones?.body).map(([ruta, { method, body }]) => [method, ruta, JSON.parse(body)])
+  expect(enviados).toMatchObject([['PATCH', '/api/recordatorios', { id: 'r1', completado: true }], ['POST', '/api/animales', { arete: 'EC-9' }]])
 })

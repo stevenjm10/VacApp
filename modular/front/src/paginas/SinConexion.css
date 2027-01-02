@@ -28,12 +28,6 @@
   font-size: 20px;
 }
 
-.sin-conexion-fotos {
-  display: grid;
-  gap: 6px;
-  font-weight: 700;
-}
-
 .sin-conexion-fila {
   display: grid;
   gap: 6px;

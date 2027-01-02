@@ -1,6 +1,7 @@
 // Datos guardados en el teléfono para trabajar sin señal (VAC-31):
 // - 'animales': la última lista descargada de la finca
-// - 'pendientes': bitácoras con sus fotos que aún no subieron
+// - 'leido:…': lo último que contestó la API en cada consulta
+// - 'pendientes': lo registrado que aún no subió, con sus fotos
 // Van en IndexedDB, que admite fotos grandes.
 const BASE = 'vacapp-offline'
 const Version = 1
@@ -56,6 +57,17 @@ export async function cambiarPendientes(cambio) {
     transaccion.oncomplete = () => { db.close(); resolver(lista) }
     transaccion.onabort = () => { db.close(); rechazar(transaccion.error ?? new Error('No se pudo guardar')) }
   })
+}
+
+// Al salir no quedan en el teléfono los datos de esa persona; lo pendiente sí, hasta que vuelva a entrar
+export async function olvidarLoDescargado() {
+  await guardarAnimales(null)
+  try {
+    const db = await abrir()
+    db.transaction('datos', 'readwrite').objectStore('datos').delete(IDBKeyRange.bound('leido:', 'leido:\uffff'))
+  } catch {
+    // Sin almacenamiento no hay nada que borrar
+  }
 }
 
 export const animalesGuardados = () => leer('animales')

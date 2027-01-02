@@ -5,7 +5,8 @@ import Recordatorios from './Recordatorios.jsx'
 import Navegacion from './componentes/organismos/Navegacion.jsx'
 import AbrirQr from './paginas/AbrirQr.jsx'
 import Analizar from './paginas/Analizar.jsx'
-import Bitacora from './paginas/Bitacora.jsx'
+import Bitacora, { descargarBitacora } from './paginas/Bitacora.jsx'
+import Cuenta from './paginas/Cuenta.jsx'
 import Dictar from './paginas/Dictar.jsx'
 import Escanear from './paginas/Escanear.jsx'
 import Ficha from './paginas/Ficha.jsx'
@@ -16,11 +17,11 @@ import Recuperar from './paginas/Recuperar.jsx'
 import Seguimiento from './paginas/Seguimiento.jsx'
 import { hoy } from './api.js'
 import { useAnimales } from './animales.js'
-import { guardarAnimales } from './offline.js'
+import { olvidarLoDescargado } from './offline.js'
 import { olvidarAvisos, revisarAvisos } from './push.js'
 import { subirSola } from './sincronizar.js'
 import { useRecordatorios } from './recordatorios.js'
-import { useRuta } from './rutas.jsx'
+import { Enlace, ir, useRuta } from './rutas.jsx'
 
 const FICHA = /^\/animales\/(?!registrar$)([^/]+)$/
 const ANALIZAR = /^\/animales\/([^/]+)\/analizar$/
@@ -46,11 +47,23 @@ export default function App() {
   const [estado, setEstado] = useState('Conectando…')
   const [sesion, setSesion] = useState(() => JSON.parse(localStorage.getItem('sesion')))
 
+  // Lo dice la primera consulta, y después cada pedido que llega o no llega
+  const sinApi = estado === SIN_API
   useEffect(() => {
-    fetch('/api/health')
+    const revisar = () => fetch('/api/health')
       .then((r) => setEstado(r.ok ? 'API conectada' : SIN_API))
       .catch(() => setEstado(SIN_API))
-  }, [])
+    const anotar = ({ detail }) => setEstado(detail ? 'API conectada' : SIN_API)
+    if (!sinApi) void revisar()
+    const reloj = sinApi && setInterval(revisar, UN_MINUTO)
+    window.addEventListener('conexion', anotar)
+    window.addEventListener('online', revisar)
+    return () => {
+      clearInterval(reloj)
+      window.removeEventListener('conexion', anotar)
+      window.removeEventListener('online', revisar)
+    }
+  }, [sinApi])
 
   const [vencida, setVencida] = useState(false)
 
@@ -74,13 +87,14 @@ export default function App() {
   const cerrar = useCallback(() => {
     localStorage.removeItem('token')
     localStorage.removeItem('sesion')
-    void guardarAnimales(null) // no dejar los animales de esta persona en el teléfono
+    void olvidarLoDescargado()
     setSesion(null)
   }, [])
 
   const salir = useCallback(() => {
     olvidarAvisos(localStorage.getItem('token')) // antes de cerrar: el servidor pide el token
     cerrar()
+    ir('/', { reemplazar: true }) // quien entre después empieza en Inicio
   }, [cerrar])
 
   // La sesión vence cada día: los avisos siguen, porque lo normal es que entre la misma persona
@@ -89,7 +103,11 @@ export default function App() {
     setVencida(true)
   }, [cerrar])
 
-  const conexion = <p role="status" className={estado === SIN_API ? 'sin-conexion' : 'solo-lector'}>{estado}</p>
+  const conexion = (
+    <p role="status" className={sinApi ? 'franja-conexion' : 'solo-lector'}>
+      {sinApi && sesion ? <>Sin conexión: ves lo último descargado. <Enlace a="/sin-conexion">Anotar</Enlace></> : estado}
+    </p>
+  )
   if (ruta === '/recuperar') return <>{conexion}<Recuperar /></>
   if (!sesion) { // primero se entra; la dirección pedida se conserva
     return <>{conexion}<Acceso alEntrar={entrar} porQr={QR.test(ruta)} vencida={vencida} /></>
@@ -117,6 +135,7 @@ function Finca({ ruta, sesion, alSalir, alVencer }) {
       document.removeEventListener('visibilitychange', subir)
     }
   }, [subir])
+  useEffect(() => void descargarBitacora(), []) // para poder verla sin señal aunque no se haya abierto
   const recordatorios = useRecordatorios(ruta)
   const { lista, error } = recordatorios
   const vencida = error?.estado === 401
@@ -141,15 +160,16 @@ function Finca({ ruta, sesion, alSalir, alVencer }) {
     if (seguimiento) return <Seguimiento animalId={seguimiento[1]} />
     if (ruta === '/bitacora') return <Bitacora />
     if (ruta === '/sin-conexion') return <SinConexion animales={animales} usuarioId={sesion.usuario_id} alGuardar={subir} />
+    if (ruta === '/cuenta') return <Cuenta sesion={sesion} alSalir={alSalir} />
     if (ruta === '/recordatorios') return <Recordatorios {...recordatorios} />
-    return <Inicio sesion={sesion} recordatorios={recordatorios} alSalir={alSalir} />
+    return <Inicio sesion={sesion} recordatorios={recordatorios} />
   }
 
   if (vencida) return null
   return (
     <>
       {pantalla()}
-      <Navegacion ruta={ruta} sesion={sesion} porHacer={porHacer} alSalir={alSalir} />
+      <Navegacion ruta={ruta} sesion={sesion} porHacer={porHacer} />
     </>
   )
 }

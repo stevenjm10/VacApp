@@ -58,7 +58,7 @@ export async function conEspera(pedido, alEsperar, sigue) {
 const numero = (valor) => (valor === '' ? null : Number(valor))
 
 // Con la misma clave, reintentar no duplica el registro
-export async function guardar(p, motivo) {
+export async function guardar(p, motivo, enviar = pedir) {
   if (esRecordatorio(p)) {
     const { clave: id, animal_id, tipo, descripcion, vence } = p
     const repite = p.repetir_cantidad !== ''
@@ -82,7 +82,7 @@ export async function guardar(p, motivo) {
       fecha: p.fecha === hoy() ? null : p.fecha, // la de hoy conserva la hora
     }))
   }
-  return pedir('/api/tratamientos', JSON.stringify({
+  return enviar('/api/tratamientos', JSON.stringify({
     ...comun, tipo: p.tipo, notas: p.nota || null, fecha_inicio: p.fecha, fecha_fin: p.fecha_fin || null,
     producto: p.producto.trim() || 'Producto sin dato', dosis: p.dosis.trim() || 'Dosis sin dato',
     frecuencia_cantidad: p.frecuencia_unidad ? numero(p.frecuencia_cantidad) : null, frecuencia_unidad: p.frecuencia_unidad || null,

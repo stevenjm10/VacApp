@@ -47,11 +47,6 @@
   margin-top: 4px;
 }
 
-.analizar-paso .boton:focus-within {
-  outline: 3px solid var(--ambar);
-  outline-offset: 2px;
-}
-
 .analizar-senales {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));

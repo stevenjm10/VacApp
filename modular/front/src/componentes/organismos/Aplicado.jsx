@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { hoy, subir } from '../../api.js'
 import { guardar, TIPOS } from '../../dictado.js'
+import { pedirODejar } from '../../sincronizar.js'
 import Campo from '../atomos/Campo.jsx'
 import Icono from '../atomos/Icono.jsx'
 import Aviso from '../moleculas/Aviso.jsx'
@@ -39,9 +40,10 @@ export default function Aplicado({ recordatorio, alCerrar, alGuardar }) {
     evento.preventDefault()
     void intentar('guardando', async () => {
       // El id del recordatorio es la clave: reintentar o volver a abrirlo no duplica la aplicación
-      const { producto, dosis } = await guardar({ ...datos, animal_id: recordatorio.animal_id, clave: recordatorio.id }, 'Foto pendiente')
+      const dejar = (ruta, cuerpo) => pedirODejar(`Aplicado: ${datos.producto.trim()}`, ruta, cuerpo)
+      const { producto, dosis, enEspera } = await guardar({ ...datos, animal_id: recordatorio.animal_id, clave: recordatorio.id }, 'Foto pendiente', dejar)
       if (producto !== datos.producto.trim() || dosis !== datos.dosis.trim()) throw new Error(`Ya se había registrado ${producto}, ${dosis}. Revísalo en la ficha.`)
-      alGuardar()
+      alGuardar(enEspera)
     })
   }
 

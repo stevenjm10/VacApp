@@ -67,6 +67,21 @@ body {
   filter: brightness(0.93);
 }
 
+/* El botón de elegir fotos es la etiqueta del campo, que va oculto */
+label.boton {
+  position: relative;
+}
+
+label.boton:has(:focus-visible) {
+  outline: 3px solid var(--arcilla);
+  outline-offset: 2px;
+}
+
+label.boton:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .boton-borde {
   border: 1px solid var(--arcilla);
   background: var(--blanco);
@@ -110,6 +125,56 @@ body {
 
 .boton-peligro {
   color: var(--rojo);
+}
+
+/* Los desplegables con el estilo de la app. Donde no se admite, sale el del sistema */
+@supports (appearance: base-select) {
+  select,
+  ::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  ::picker(select) {
+    max-height: 320px;
+    margin-block: 6px;
+    padding: 6px;
+    border: 1px solid var(--piedra);
+    border-radius: 12px;
+    background: var(--blanco);
+    box-shadow: 0 8px 24px rgb(31 28 26 / 16%);
+  }
+
+  option {
+    gap: 10px;
+    min-height: 48px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: var(--carbon);
+    font: 600 17px/24px 'Nunito Variable', system-ui, sans-serif;
+    white-space: normal;
+  }
+
+  option:is(:hover, :focus-visible) {
+    outline: none;
+    background: var(--arena);
+  }
+
+  option:checked {
+    background: var(--rosa-arcilla);
+    color: var(--arcilla);
+    font-weight: 800;
+  }
+
+  option::checkmark {
+    order: 1;
+    margin-left: auto;
+  }
 }
 
 /* Qué tipo de registro es: vacuna, recordatorio… */
@@ -219,7 +284,7 @@ body {
   cursor: pointer;
 }
 
-.sin-conexion {
+.franja-conexion {
   margin: 0;
   padding: 12px 16px;
   background: var(--rosa-arcilla);
@@ -227,6 +292,10 @@ body {
   font-size: 16px;
   line-height: 22px;
   text-align: center;
+}
+
+.franja-conexion > a {
+  color: var(--arcilla);
 }
 
 .logotipo {

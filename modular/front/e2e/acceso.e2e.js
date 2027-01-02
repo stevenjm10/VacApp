@@ -6,7 +6,7 @@ test.use({ storageState: SIN_SESION })
 test('CP-01: crear una cuenta, salir y volver a entrar', async ({ page }) => {
   const finca = `Finca ${randomUUID()}`
   const persona = { correo: `${randomUUID()}@ejemplo.com`, clave: 'solo-prueba' }
-  const suFinca = page.getByRole('main').getByRole('button', { name: finca })
+  const suFinca = page.getByRole('main').getByRole('link', { name: finca })
 
   await page.goto('/')
   await page.getByRole('button', { name: 'Crear cuenta' }).click()
@@ -18,7 +18,8 @@ test('CP-01: crear una cuenta, salir y volver a entrar', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /, Ana$/ })).toBeVisible()
 
   await suFinca.click()
-  await page.getByRole('button', { name: 'Salir de la cuenta' }).click()
+  await page.getByRole('button', { name: 'Cerrar sesión', exact: true }).click()
+  await page.getByRole('button', { name: 'Sí, cerrar sesión' }).click()
   await ingresar(page, { ...persona, clave: 'otra-clave' })
   await expect(page.getByRole('alert')).toContainText('No pudimos iniciar sesión')
 

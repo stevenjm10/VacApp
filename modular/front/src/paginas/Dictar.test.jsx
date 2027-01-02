@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { IDBFactory } from 'fake-indexeddb'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from '../App.jsx'
 import { hoy } from '../api.js'
+import { guardarAnimales, pendientes } from '../offline.js'
+import { ir } from '../rutas.jsx'
 
 const mora = { id: 'a1', nombre: 'Mora', arete: '027', lote: null, especie: 'bovino' }
 const luna = { id: 'a2', nombre: 'Luna', arete: '031', lote: null, especie: 'bovino' }
@@ -304,4 +307,25 @@ test('al terminar ofrece analizar las fotos del animal, no las del envase', asyn
   const enlace = await screen.findByText(/Analizar las fotos/)
   const suya = enviado('/api/bitacoras')[0].fotos
   expect(enlace.getAttribute('href')).toBe(`/animales/a1/analizar?fotos=${suya}`)
+})
+
+test('sin conexión la grabación espera en el teléfono, y al volver se revisa antes de guardarla', async () => {
+  vi.stubGlobal('indexedDB', new IDBFactory())
+  await guardarAnimales([mora])
+  const conectado = fetch.getMockImplementation()
+  fetch.mockImplementation(async () => ({ ok: false, status: 500, json: async () => ({ message: 'Internal Server Error' }) }))
+  abrir('/animales/a1') // nunca se abrió con conexión: se ve con los datos del inventario
+  expect(await screen.findByText(/su historial no está en este teléfono/)).toBeTruthy()
+  fireEvent.click(screen.getByText('Dictar novedad'))
+  fireEvent.click(await screen.findByText('Detener y revisar'))
+  expect(await screen.findByText('Tu grabación quedó en el teléfono')).toBeTruthy()
+  expect(await pendientes()).toMatchObject([{ animal_id: 'a1', nota: 'Grabación por revisar' }])
+
+  fetch.mockImplementation(conectado)
+  act(() => ir('/sin-conexion'))
+  fireEvent.click(await screen.findByText('Revisar y guardar'))
+  expect(await pendientes()).toHaveLength(1) // hasta guardarla no se borra
+  fireEvent.click(await screen.findByText('Guardar todo'))
+  await waitFor(async () => expect(await pendientes()).toEqual([]))
+  expect(enviado('/api/bitacoras')).toMatchObject([{ animal_id: 'a1', peso_real_kg: 450 }])
 })

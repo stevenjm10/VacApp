@@ -51,7 +51,8 @@ test('crea la finca, entra y registra un lote con su cantidad', async () => {
 
   fireEvent.click(screen.getByText(/La Loma \(norte\)/, { selector: '.inicio-finca > span' }))
   expect(screen.getByLabelText(/Código para invitar/).value).toBe('f1')
-  fireEvent.click(screen.getByText('Salir de la cuenta'))
+  fireEvent.click(screen.getByText('Cerrar sesión'))
+  fireEvent.click(screen.getByText('Sí, cerrar sesión'))
   expect(screen.getByText('Ingresar')).toBeTruthy()
   expect(localStorage.getItem('token')).toBeNull()
 })

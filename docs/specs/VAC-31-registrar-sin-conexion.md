@@ -55,8 +55,7 @@ fotos en el teléfono y subir todo al volver la conexión sin perder ni duplicar
 ## Pendiente
 
 - Probar en un teléfono real con modo avión y con el service worker de VAC-24 publicado en QA.
-- Ampliar la cola a dictados y tratamientos si el equipo lo pide (hoy cubre bitácora y fotos, que es lo que
-  pide VAC-31).
+- La cola se amplió a animales, recordatorios y grabaciones en [VAC-85](VAC-85-navegacion-y-sin-conexion.md).
 
 ## Fuera de esta tarea
 

@@ -1,0 +1,35 @@
+.cuenta {
+  display: grid;
+  gap: 16px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px 24px;
+}
+
+.cuenta .cabecera {
+  padding-inline: 0;
+}
+
+.cuenta .avisos-push {
+  padding: 0;
+}
+
+.cuenta section {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--arena);
+  border-radius: 16px;
+  background: var(--blanco);
+}
+
+.cuenta section h2 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 26px;
+}
+
+.cuenta > .boton-peligro {
+  border-color: var(--rojo);
+}

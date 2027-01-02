@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { pedir } from '../api.js'
+import { animalesGuardados } from '../offline.js'
 import { esCodigo } from '../lector.js'
 import { Enlace, ir } from '../rutas.jsx'
 import Icono from '../componentes/atomos/Icono.jsx'
@@ -14,6 +15,11 @@ export default function AbrirQr({ codigo, alVencer }) {
     setError(null)
     const animal = esCodigo(codigo) ? pedir(`/api/qr/${codigo}`, undefined, undefined, 'GET') : Promise.reject(Object.assign(new Error('Código desconocido'), { estado: 404 }))
     animal
+      .catch(async (fallo) => { // sin conexión basta con que esté entre los descargados
+        const descargado = fallo.sinConexion && (await animalesGuardados())?.find(({ qr }) => qr === codigo)
+        if (descargado) return descargado
+        throw fallo
+      })
       .then(({ id }) => vigente && ir(`/animales/${id}`, { reemplazar: true }))
       .catch((fallo) => {
         if (!vigente) return
