@@ -140,7 +140,7 @@ export default function SinConexion({ animales, usuarioId, alGuardar, animalInic
             ) : estaSubiendo(p.clave) ? (
               <p role="status">Subiendo…</p>
             ) : (
-              <button type="button" className="boton boton-borde" onClick={() => void subirPendiente(p.clave, usuarioId).then(recargar)}>
+              <button type="button" className="boton boton-borde" onClick={() => void subirPendiente(p.clave, usuarioId, p.loteIgual).then(recargar)}>
                 <Icono nombre="reintentar" /> Subir ahora
               </button>
             )}

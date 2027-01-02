@@ -83,3 +83,28 @@ test('VAC-32: si se corta después de guardar en la finca, repetir el envío no 
   await expect(page.getByText('Todo lo que anotaste ya está en la finca.')).toBeVisible()
   expect(await guardadas(cuenta)).toEqual([['Comió poco', 1]])
 })
+
+test('VAC-85: un lote igual a otro no se pierde ni se repite sin preguntar', async ({ page, cuenta }) => {
+  await page.goto('/animales/registrar')
+  const lotes = async () => (await cuenta.leer('/api/animales')).map(({ lote }) => lote)
+  let cortes = 0
+  await page.route('**/api/animales', async (pedido) => { // llega al servidor, pero la respuesta se pierde
+    if (pedido.request().method() !== 'POST' || cortes++) return pedido.continue()
+    await pedido.fetch()
+    await pedido.abort()
+  })
+  await page.getByText('Lote', { exact: true }).click()
+  await page.getByLabel('Nombre del lote').fill('Corral 1')
+  await page.getByLabel('Animales sin arete').fill('40')
+  await page.getByRole('button', { name: 'Guardar lote' }).click()
+  await page.getByRole('link', { name: 'Ver lo que falta subir' }).click()
+
+  await page.getByRole('button', { name: /^Subir/ }).first().click()
+  await expect(page.getByText(/Ya hay un lote con estos datos/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Descartar' })).toBeVisible()
+  expect(await lotes()).toEqual(['Corral 1'])
+
+  await page.getByRole('button', { name: 'Subir ahora' }).click()
+  await expect(page.getByText('Todo lo que anotaste ya está en la finca.')).toBeVisible()
+  expect(await lotes()).toEqual(['Corral 1', 'Corral 1'])
+})

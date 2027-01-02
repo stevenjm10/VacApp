@@ -96,12 +96,28 @@ test('sin señal no intenta nada, y con una ronda en marcha no empieza otra', as
   expect(aLaVez).toBe(1)
 })
 
+const alta = (clave, animal) => ({ clave, usuario_id: 'u-ana', nota: clave, fecha: '2026-12-29', pedido: { ruta: '/api/animales', metodo: 'POST', cuerpo: JSON.stringify(animal) } })
+const altas = () => enviadas('/api/animales').filter(([, { method }]) => method === 'POST').map(([, { body }]) => JSON.parse(body))
+
 test('un animal que sí se guardó aunque se perdiera la respuesta no se registra otra vez', async () => {
-  const pedido = (lote) => ({ clave: lote, usuario_id: 'u-ana', nota: lote, fecha: '2026-12-29', pedido: { ruta: '/api/animales', metodo: 'POST', cuerpo: JSON.stringify({ especie: 'porcino', lote, cantidad: '40' }) } })
-  await guardarPendientes([pedido('Corral 1'), pedido('Corral 2')])
-  alEnviar = () => respuesta([{ id: 'l1', especie: 'porcino', lote: 'Corral 1', cantidad: 40, arete: null, nombre: null }])
+  await guardarPendientes([alta('mora', { especie: 'bovino', arete: 'ec-001', nombre: 'Mora' }), alta('luna', { especie: 'bovino', arete: 'EC-002', nombre: 'Luna' })])
+  alEnviar = () => respuesta([{ id: 'a1', especie: 'bovino', arete: 'EC-001', nombre: 'Mora', lote: null, cantidad: null }])
   await subirTodo('u-ana')
-  const registrados = enviadas('/api/animales').filter(([, { method }]) => method === 'POST').map(([, { body }]) => JSON.parse(body).lote)
-  expect(registrados).toEqual(['Corral 2'])
+  expect(altas().map(({ nombre }) => nombre)).toEqual(['Luna'])
+  expect(await pendientes()).toEqual([])
+})
+
+test('un lote igual a otro de la finca no se pierde ni se repite: espera a que la persona decida', async () => {
+  const lote = { especie: 'porcino', lote: 'Corral 1', cantidad: '40' }
+  await guardarPendientes([alta('lote', lote)])
+  alEnviar = () => respuesta([{ id: 'l1', ...lote, cantidad: 40, arete: null, nombre: null }])
+  await subirSola('u-ana')
+  await subirTodo('u-ana') // «Subir todo» no responde por ella
+  expect(altas()).toEqual([])
+  const [espera] = await pendientes()
+  expect(espera).toMatchObject({ estado: 'error', rechazada: true, loteIgual: true, error: expect.stringContaining('Ya hay un lote con estos datos') })
+
+  await subirPendiente('lote', 'u-ana', espera.loteIgual)
+  expect(altas()).toEqual([lote])
   expect(await pendientes()).toEqual([])
 })

@@ -44,6 +44,7 @@ No cambia la API.
 - El service worker usa la página guardada si la red falla o contesta 5xx. También guarda el lector de QR, que antes solo se descargaba al usarlo.
 - Al cerrar sesión se borra lo descargado. Lo que falta subir se queda y sube cuando vuelve a entrar quien lo registró.
 - Registrar un animal no lleva clave de idempotencia. Antes de subir uno que esperaba se revisa si ya está, por si solo se perdió la respuesta.
+- Dos lotes distintos pueden tener los mismos datos. Si ya hay uno igual, no se sube ni se borra: la app avisa y la persona elige «Subir ahora» o «Descartar».
 - Un registro que el servidor rechaza, por ejemplo por un arete repetido, se puede descartar.
 - La fecha con la que se entiende «hoy» en una grabación es la del día en que se grabó.
 - Los desplegables siguen siendo `<select>`, con `appearance: base-select`: conservan el teclado y el lector de pantalla.

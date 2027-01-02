@@ -68,8 +68,12 @@ async function yaRegistrado(animal) {
   return lista.some((otro) => DATOS_DEL_ANIMAL.every((dato) => limpio(otro[dato]) === limpio(animal[dato])))
 }
 
-async function subirPedido({ ruta, cuerpo, metodo }) {
-  if (ruta === '/api/animales' && await yaRegistrado(JSON.parse(cuerpo))) return
+// Dos lotes distintos sí pueden tener los mismos datos: eso lo decide la persona. Un arete no se repite
+async function subirPedido({ ruta, cuerpo, metodo }, esOtroLote) {
+  if (ruta === '/api/animales' && !esOtroLote && await yaRegistrado(JSON.parse(cuerpo))) {
+    if (JSON.parse(cuerpo).arete) return
+    throw Object.assign(new Error('Ya hay un lote con estos datos. Si es otro, toca «Subir ahora»; si es el mismo, descártalo.'), { estado: 409, loteIgual: true })
+  }
   await pedir(ruta, cuerpo, undefined, metodo)
 }
 
@@ -94,7 +98,7 @@ function esDeLaSesion(entrada) {
 // Un 4xx no se arregla repitiendo, salvo la sesión vencida, la espera agotada y el límite de pedidos
 const sinRemedio = ({ estado }) => estado >= 400 && estado < 500 && ![401, 408, 429].includes(estado)
 
-export async function subirPendiente(clave, usuarioId) {
+export async function subirPendiente(clave, usuarioId, esOtroLote) {
   const lista = await pendientes()
   const entrada = lista.find((p) => p.clave === clave && esDe(p, usuarioId))
   if (!entrada || entrada.audio || enCurso.has(clave)) return lista
@@ -113,14 +117,14 @@ export async function subirPendiente(clave, usuarioId) {
       foto.id = await enviar(() => subir(fotoDeDatos(foto.datos, foto.nombre), foto.nombre, foto.clave))
       await actualizar({ fotos }) // con señal débil, reintentar sigue desde la foto que falta
     }
-    if (entrada.pedido) await enviar(() => subirPedido(entrada.pedido))
+    if (entrada.pedido) await enviar(() => subirPedido(entrada.pedido, esOtroLote))
     else await enviar(() => pedir('/api/bitacoras', JSON.stringify(cuerpoDe(entrada, fotos))))
     const restantes = await cambiarPendientes((lista) => lista.filter((p) => p.clave !== clave))
     window.dispatchEvent(new Event('pendientes-cambiados'))
     return restantes
   } catch (fallo) {
     await actualizar(esDeLaSesion(entrada)
-      ? { estado: 'error', error: fallo.message, rechazada: sinRemedio(fallo) }
+      ? { estado: 'error', error: fallo.message, rechazada: sinRemedio(fallo), loteIgual: Boolean(fallo.loteIgual) }
       : { estado: 'pendiente' }) // sube cuando vuelva a entrar quien la escribió
     window.dispatchEvent(new Event('pendientes-cambiados'))
     return pendientes()
