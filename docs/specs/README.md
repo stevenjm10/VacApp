@@ -58,7 +58,6 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-51 | [CI en cada pull request](VAC-51-ci-en-cada-pull-request.md) | Listo |
 | VAC-52 | [Crear el entorno de QA en AWS](VAC-52-entorno-qa.md) | Listo |
 | VAC-53 | [Desplegar automáticamente en QA](VAC-53-despliegue-automatico.md) | Listo |
-| VAC-54 | [Generar la app móvil de QA y de producción](VAC-54-app-android.md) | En curso |
 | VAC-55 | [Crear producción y publicar desde main](VAC-55-produccion.md) | Listo |
 | VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En revisión |
 | VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | Listo |
