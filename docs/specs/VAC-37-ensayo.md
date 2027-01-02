@@ -16,8 +16,8 @@ Llegar con la demo probada y que cada uno sepa qué explica.
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Demo completa: QR, audio, foto y recordatorio | En local, el 30/12/2026: el QR se lee, la foto se analiza y el recordatorio se completa. Falta el audio, que necesita la clave de voz | Falta con la versión final y un teléfono |
-| 2 | Hay un video de respaldo | — | Falta: se graba en el ensayo, con la versión final |
+| 1 | Demo completa: QR, audio, foto y recordatorio | En local, el 02/01/2027, los seis pasos seguidos en un minuto: el QR por la cámara, las fotos con los modelos reales y el recordatorio. Solo la respuesta del servicio de voz fue simulada | Falta con la versión final y un teléfono |
+| 2 | Hay un video de respaldo | El recorrido se graba solo. Hay una toma local, sin el servicio de voz real | Falta la toma con la versión final en QA |
 | 3 | Cada integrante sabe qué parte explica | Reparto propuesto abajo | Falta que el equipo lo confirme |
 
 ## Quién explica qué (propuesta)
@@ -35,9 +35,9 @@ Llegar con la demo probada y que cada uno sepa qué explica.
 |---|---|---|
 | 1 | Inicio → «Escanear QR» y apuntar al código impreso de Luna | La ficha de Luna, con su peso |
 | 2 | «Dictar novedad»: «La vacuné contra la aftosa, dos mililitros, y el viernes la reviso» | Una vacuna y un recordatorio para confirmar |
-| 3 | Llenar «Si no hay foto, ¿por qué?» y tocar «Guardar todo» | La vacuna en el historial de la ficha |
+| 3 | Cambiar «Foto pendiente» por el motivo y tocar «Guardar todo» | La vacuna en el historial de la ficha |
 | 4 | «Analizar» con la foto de la vaca completa | «Sin señales visibles» |
-| 5 | «Analizar otras fotos»: la misma y, como foto 2, el acercamiento | «Llama al veterinario» |
+| 5 | «Hacer otro análisis»: la misma y, como foto 2, el acercamiento | «Llama al veterinario» |
 | 6 | «Recordatorios» → el de hoy → «Marcar como completada» | «Recordatorio completado» y «Registrar lo aplicado» |
 
 En el paso 5 hay que decir que son fotos públicas de dos vacas distintas y que VacApp ayuda a decidir, no diagnostica.
@@ -76,4 +76,5 @@ En el paso 5 hay que decir que son fotos públicas de dos vacas distintas y que 
 ## Pendiente
 
 - Confirmar el reparto y el tiempo que da el profesor.
-- Ensayar todo en QA con un teléfono, incluido el dictado, y grabar ahí el video.
+- Ensayar todo en QA con un teléfono, incluido el dictado.
+- Grabar el video con la versión final publicada en QA.
