@@ -1,9 +1,9 @@
-# Diagramas de clases del monolito (VAC-43)
+# Diagramas de clases del monolito modular (VAC-43, VAC-62)
 
-Fuente editable. Los nombres de módulos, clases, funciones y campos son los del código del
-sprint 1 en `modular/back/app`; los campos de las entidades salen de
-[`schema.sql`](../../modular/back/app/database/schema.sql). Las fotos de visión y estimación
-quedan para el sprint 2 (ver la sección 4).
+Fuente editable. Las secciones 1 a 3 describen las clases del sprint 1 y la sección 4 añade los
+servicios del sprint 2 en `modular/back/app` y `modular/front/src`: análisis de fotos, avisos push,
+recuperación de clave, autenticación y trabajo sin conexión. Los nombres y campos salen del código
+de `modular/dev` y de [`schema.sql`](../../modular/back/app/database/schema.sql).
 
 ## 1. Entidades del sprint 1
 
@@ -497,9 +497,9 @@ classDiagram
 `dictados_service.extraer_tratamiento` sigue siendo el marcador de posición documentado en el
 código para el borrador del tratamiento; la interpretación con IA vive en `interprete_service`.
 
-## 4. Visión, estimaciones y fotos: sprint 2
+## 4. Visión, estimaciones y fotos: monolito modular
 
-El esquema ya reserva las tablas de visión, pero sus servicios son del sprint 2. Una estimación
+En el sprint 2 los servicios de análisis ya están implementados y los campos nuevos están en `schema.sql`. Una estimación
 sale de un `Animal` y puede llevar una o varias fotos en `EstimacionArchivo` (filas de la tabla
 puente); la clase no declara cuatro fotos fijas. Los campos son los que ya están en
 `schema.sql`:
@@ -510,7 +510,11 @@ classDiagram
 
     class Estimacion {
         +UUID id
-        +UUID animal_id
+        +UUID animal_id (nullable desde VAC-76)
+        +String nombre (animal de fuera)
+        +UUID clave_idempotencia
+        +String nivel (SIN_SENALES, REVISAR, VETERINARIO)
+        +String[] senales (VAC-27)
         +UUID usuario_id
         +UUID novedad_contraste_id
         +String tipo
@@ -550,3 +554,74 @@ classDiagram
 evidencia de una novedad o aplicación (una o varias fotos, o el motivo de que no haya). El modelo
 de datos completo, con todas las tablas y claves foráneas, está en
 [`modelo-datos.md`](../modelo-datos.md).
+
+## 5. Servicios y módulos añadidos en el monolito modular (sprint 2)
+
+Los módulos añadidos del sprint 2 viven en `modular/back/app/comun` y `modular/back/app/modulos/vision`,
+con su interfaz pública en cada `__init__.py`, y en `modular/front/src` para la PWA y el modo sin señal.
+
+```mermaid
+classDiagram
+    direction LR
+
+    class analisis_service {
+        +POST /analisis
+        +GET /analisis?animal_id=
+        +analizar(fotos, senales)
+        +regla_de_tres_niveles()
+    }
+    class modelos {
+        +HerdHealthVision.onnx
+        +EfficientNet-B3.onnx
+        +predecir(foto)
+    }
+    class push_service {
+        +GET /push/config
+        +POST /push/suscripciones
+        +DELETE /push/suscripciones
+        +enviar_avisi()
+    }
+    class recuperacion_service {
+        +POST /recuperar/enlace
+        +POST /recuperar/clave
+    }
+    class auth_service {
+        +INTENTOS_MAXIMOS = 5
+        +ESPERA_SEGUNDOS = 900
+        +login(identificador, password)
+        +resolver_sesion(token)
+    }
+    class voz_recordatorios {
+        +recordatorios_vencidos()
+        +ventana_de_1_dia()
+    }
+    class offline {
+        +cambiarPendientes(cambio)
+        +pendientes()
+        +guardarAnimales(lista)
+        +leerFoto(archivo)
+    }
+    class sincronizar {
+        +subirPendiente(clave, usuarioId)
+        +subirTodo(usuarioId)
+        +estaSubiendo(clave)
+    }
+    class sw {
+        +install: cache BASE
+        +fetch: red primero en páginas
+        +push: muestra aviso
+        +notificationclick: abre /recordatorios?ver=id
+    }
+
+    analisis_service --> modelos : usa los dos modelos
+    analisis_service --> Estimacion : guarda nivel, motivo y senales
+    push_service --> voz_recordatorios : recordatorios_vencidos()
+    push_service --> Cambio : entidad=push y avisos_push
+    push_service ..> sw : Web Push
+    recuperacion_service --> Cambio : enlace de un solo uso
+    auth_service --> usuarios_service : SesionFinca
+    offline --> sincronizar : cola transaccional en IndexedDB
+    sincronizar --> Novedad : POST /api/bitacoras
+    sincronizar --> Archivo : POST /api/archivos (clave por foto)
+    sw --> offline : PWA sin señal
+```
