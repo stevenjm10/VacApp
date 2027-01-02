@@ -6,7 +6,7 @@ test('CP-14 y CP-15: rechaza una foto sin animal, y sin fotos basta con lo que s
   const guardados = async () => (await cuenta.leer(`/api/analisis?animal_id=${mora.id}`)).map(({ nivel, senales, fotos }) => [nivel, senales, fotos.length])
 
   await page.goto('/')
-  await irA(page, 'Analizar')
+  await page.getByRole('navigation', { name: 'Accesos rápidos' }).getByRole('link', { name: 'Analizar' }).click()
   await page.getByLabel('Tomar o elegir la foto').setInputFiles({ name: 'pantalla.png', mimeType: 'image/png', buffer: await page.screenshot() })
   await expect(page.getByRole('img', { name: 'Foto 1' })).toBeVisible()
   await page.getByLabel('No come').check()

@@ -7,7 +7,13 @@ async function guardarApp() {
   const cache = await caches.open(CACHE)
   await cache.addAll(BASE)
   const pagina = await (await cache.match('/index.html')).text()
-  await cache.addAll(Array.from(pagina.matchAll(/"(\/assets\/[^"]+)"/g), ([, ruta]) => ruta))
+  const archivos = Array.from(pagina.matchAll(/"(\/assets\/[^"]+)"/g), ([, ruta]) => ruta)
+  await cache.addAll(archivos)
+  // Lo que la app carga solo al usarlo, como el lector de QR: en el campo ya no se podría descargar
+  for (const archivo of archivos.filter((ruta) => ruta.endsWith('.js'))) {
+    const codigo = await (await cache.match(archivo)).text()
+    await cache.addAll(Array.from(codigo.matchAll(/import\([`"']\.\/([^`"']+)[`"']\)/g), ([, ruta]) => `/assets/${ruta}`))
+  }
 }
 
 self.addEventListener('install', (evento) => {
@@ -37,8 +43,9 @@ self.addEventListener('fetch', (evento) => {
   })
 
   if (pedido.mode === 'navigate') {
-    // Para abrir páginas, primero la versión publicada; sin señal, la guardada
-    evento.respondWith(pedirRed().catch(() => caches.match(pedido).then((guardada) => guardada ?? caches.match('/index.html'))))
+    // Para abrir páginas, primero la versión publicada; sin señal o con el servidor apagado, la guardada
+    const publicada = pedirRed().then((respuesta) => (respuesta.status >= 500 ? Promise.reject(new Error('servidor apagado')) : respuesta))
+    evento.respondWith(publicada.catch(() => caches.match(pedido).then((guardada) => guardada ?? caches.match('/index.html'))))
     return
   }
 

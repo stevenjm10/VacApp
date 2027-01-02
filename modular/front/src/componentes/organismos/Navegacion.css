@@ -15,7 +15,8 @@
 
 .navegacion .logotipo,
 .navegacion-dictar,
-.navegacion-finca {
+.navegacion-finca,
+.navegacion [data-solo='escritorio'] {
   display: none;
 }
 
@@ -73,19 +74,11 @@
   text-align: center;
 }
 
-/* Los seis destinos caben en los teléfonos, también en los más angostos */
-@media (max-width: 479px) {
+@media (max-width: 379px) {
   .navegacion li a {
-    min-width: 56px;
+    min-width: 64px;
     padding-inline: 2px;
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 399px) {
-  .navegacion li a {
-    min-width: 0;
-    font-size: 13px;
+    font-size: 15px;
   }
 }
 
@@ -138,6 +131,14 @@
     justify-content: start;
   }
 
+  .navegacion [data-solo='escritorio'] {
+    display: block;
+  }
+
+  .navegacion [data-solo='telefono'] {
+    display: none;
+  }
+
   .navegacion li a {
     display: flex;
     gap: 12px;
@@ -182,15 +183,12 @@
     display: flex;
     gap: 12px;
     align-items: center;
-    margin: 0;
     padding: 12px;
-    border: 0;
     border-radius: 16px;
     background: var(--arcilla);
     color: inherit;
     font: 500 16px/22px 'Nunito Variable', system-ui, sans-serif;
-    text-align: left;
-    cursor: pointer;
+    text-decoration: none;
   }
 
   .navegacion-finca strong {

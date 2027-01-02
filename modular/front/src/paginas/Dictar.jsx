@@ -3,6 +3,8 @@ import { useAnimales } from '../animales.js'
 import { hoy, pedir, subir } from '../api.js'
 import { conEspera, esRecordatorio, falta, guardar, MAXIMO_FOTOS, preparar, tituloDe } from '../dictado.js'
 import { useGrabadora } from '../grabadora.js'
+import { fotoDeDatos, pendientes } from '../offline.js'
+import { dejarGrabacion, descartarPendiente } from '../sincronizar.js'
 import { fechaCorta } from '../historial.js'
 import { Enlace, ir, useRuta, volver } from '../rutas.jsx'
 import Campo from '../componentes/atomos/Campo.jsx'
@@ -13,12 +15,13 @@ import Cabecera from '../componentes/moleculas/Cabecera.jsx'
 import Estado from '../componentes/moleculas/Estado.jsx'
 import Panel from '../componentes/moleculas/Panel.jsx'
 import Propuesta from '../componentes/organismos/Propuesta.jsx'
+import SinConexion from './SinConexion.jsx'
 import './Dictar.css'
 
 const TITULOS = {
   listo: 'Dictar una novedad', pidiendo: 'Grabar dictado', sinmicro: 'Grabar dictado', grabando: 'Grabando', pausado: 'En pausa',
   convirtiendo: 'Guardar dictado', fallo: 'Guardar dictado', texto: 'Revisar texto', interpretando: 'Revisar dictado', revisar: 'Revisar dictado',
-  guardando: 'Revisar dictado', hecho: 'Dictado guardado',
+  guardando: 'Revisar dictado', hecho: 'Dictado guardado', enespera: 'Dictado en el teléfono',
 }
 const PASTILLAS = { grabando: 'Grabando', pausado: 'En pausa', convirtiendo: 'Convirtiendo tu voz en texto…', interpretando: 'Leyendo tu dictado…' }
 const ONDA = [20, 35, 55, 75, 45, 90, 65, 30, 50, 85, 100, 70, 40, 60, 80, 45, 25, 55, 70, 35, 20] // alto de cada barra, en %
@@ -31,6 +34,7 @@ export default function Dictar({ animalId }) {
   const animales = useAnimales()
   const { estado, segundos, grabar, pausar, continuar, detener, descartar } = useGrabadora()
   const audio = useRef(null) // se conserva por si hay que enviarlo otra vez
+  const enEspera = useRef(null) // la grabación hecha sin conexión que se está revisando
   const [animal, setAnimal] = useState(null)
   const [noExiste, setNoExiste] = useState(false)
   const [fase, setFase] = useState('listo')
@@ -40,6 +44,8 @@ export default function Dictar({ animalId }) {
   const [propuestas, setPropuestas] = useState([])
   const [motivo, setMotivo] = useState('Foto pendiente')
   const [error, setError] = useState('')
+  const [sinRed, setSinRed] = useState(false)
+  const [porAnotar, setPorAnotar] = useState(null) // el texto que pasa a una nota sin conexión
   const [saliendo, setSaliendo] = useState(false)
   const [espera, setEspera] = useState(0) // segundos para el reintento automático
   const enPantalla = useRef(true) // al salir ya no se reintenta
@@ -77,6 +83,7 @@ export default function Dictar({ animalId }) {
 
   function empezar() {
     setError('')
+    enEspera.current = null
     void grabar(procesar, (fallo) => { // avisa de sus propios errores
       setError(fallo.name === 'NotAllowedError' ? 'bloqueado' : 'ausente')
       setFase('sinmicro')
@@ -92,17 +99,31 @@ export default function Dictar({ animalId }) {
     else empezar()
   }, [pedido])
 
+  // «Revisar y guardar» en Por subir trae aquí la grabación hecha sin conexión
+  const guardada = parametros.get('guardada')
+  useEffect(() => {
+    if (!guardada) return
+    ir(ruta, { reemplazar: true })
+    void pendientes().then((lista) => {
+      const entrada = lista.find(({ clave, audio: datos }) => clave === guardada && datos)
+      if (!entrada) return
+      enEspera.current = entrada
+      void procesar(fotoDeDatos(entrada.audio, 'dictado.webm'))
+    })
+  }, [guardada])
+
   async function interpretar(dicho, referencia_audio) {
     setError('')
     setFase('interpretando')
     try {
-      const datos = await insistir(() => pedir('/api/dictados/interpretar', JSON.stringify({ texto: dicho, hoy: hoy(), animal_id: animalId ?? null })))
+      const datos = await insistir(() => pedir('/api/dictados/interpretar', JSON.stringify({ texto: dicho, hoy: enEspera.current?.fecha ?? hoy(), animal_id: animalId ?? null })))
       const lista = [...datos.novedades, ...(datos.recordatorios ?? [])].map((p) => preparar(p, { referencia_audio, texto: dicho }))
       setPropuestas(lista)
       setLeido(dicho)
       if (!lista.length) setError('No encontramos nada que anotar. Corrige el texto o graba otra vez.')
       setFase(lista.length ? 'revisar' : 'texto')
     } catch (fallo) {
+      setSinRed(Boolean(fallo.sinConexion))
       setError(fallo.message)
       setFase('texto')
     }
@@ -120,8 +141,10 @@ export default function Dictar({ animalId }) {
     try {
       dicho = (await insistir(() => pedir('/api/dictados/transcribir', grabado, grabado.type))).texto
     } catch (fallo) {
+      // Sin conexión no se pierde: espera en el teléfono. Si no cabe, sigue aquí para reintentar
+      const quedo = fallo.sinConexion && (enEspera.current || await dejarGrabacion(grabado, animalId).then(() => true, () => false))
       setError(fallo.message)
-      setFase('fallo')
+      setFase(quedo ? 'enespera' : 'fallo')
       return
     }
     setTexto(dicho)
@@ -153,6 +176,8 @@ export default function Dictar({ animalId }) {
       try {
         await guardar(p, motivo)
         cambiar(p.clave)({ estado: 'guardado', error: '' })
+        if (enEspera.current) await descartarPendiente(enEspera.current.clave) // revisarla otra vez lo duplicaría
+        enEspera.current = null
       } catch (fallo) {
         fallos += 1
         cambiar(p.clave)({ error: fallo.message })
@@ -164,6 +189,15 @@ export default function Dictar({ animalId }) {
       setFase('revisar')
     } else if (animalId) volver(regreso) // la ficha se vuelve a leer y muestra lo nuevo
     else setFase('hecho')
+  }
+
+  function anotar(nota) { // entender un dictado necesita al servidor; una nota, no
+    setPorAnotar(nota)
+    setTexto('')
+    setFase('listo')
+  }
+  if (porAnotar !== null) {
+    return <SinConexion animales={animales} usuarioId={JSON.parse(localStorage.getItem('sesion'))?.usuario_id} animalInicial={animalId} notaInicial={porAnotar} />
   }
 
   if (noExiste) {
@@ -245,6 +279,7 @@ export default function Dictar({ animalId }) {
             />
             <div className="dictado-panel">
               <button type="submit" className="boton boton-grande" disabled={!texto.trim()}>Continuar</button>
+              {sinRed && texto.trim() && <button type="button" className="boton boton-grande boton-borde" onClick={() => anotar(texto)}>Guardar como nota en el teléfono</button>}
               <button type="button" className="boton boton-grande boton-borde" onClick={empezar}>
                 <Icono nombre="microfono" /> {audio.current ? 'Grabar otra vez' : 'Grabar dictado'}
               </button>
@@ -256,6 +291,18 @@ export default function Dictar({ animalId }) {
     }
     if (etapa === 'revisar' || etapa === 'guardando') return revision()
     if (etapa === 'hecho') return resultado()
+    if (etapa === 'enespera') {
+      return (
+        <Momento
+          role="status" tono="hecho" icono="confirmar" titulo="Tu grabación quedó en el teléfono"
+          texto="No hay conexión. Cuando vuelva, ábrela en «Por subir» para revisarla y guardarla."
+        >
+          <Enlace a={regreso} className="boton boton-grande">{animalId ? 'Volver a la ficha' : 'Volver a Inicio'}</Enlace>
+          <button type="button" className="boton boton-grande boton-borde" onClick={() => anotar('')}>Escribir una nota</button>
+          <Enlace a="/sin-conexion" className="boton-texto">Ver lo que falta subir</Enlace>
+        </Momento>
+      )
+    }
     const grabando = etapa === 'grabando' || etapa === 'pausado'
     return (
       <>
@@ -353,7 +400,7 @@ export default function Dictar({ animalId }) {
 
   return (
     <main className="dictado" data-ocupado={sinTerminar || undefined}>
-      <Cabecera titulo={TITULOS[etapa]} alVolver={etapa === 'hecho' ? undefined : () => (sinTerminar ? setSaliendo(true) : volver(regreso))} />
+      <Cabecera titulo={TITULOS[etapa]} alVolver={['hecho', 'enespera'].includes(etapa) ? undefined : () => (sinTerminar ? setSaliendo(true) : volver(regreso))} />
       {animal && <div className="dictado-animal"><Animal animal={animal} /></div>}
       <div className="dictado-columnas">{contenido()}</div>
       {saliendo && (

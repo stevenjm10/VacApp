@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
+from app.errores import error_inesperado
 from app.main import app as api
 
 
@@ -50,6 +51,7 @@ def _es_qa() -> bool:
     return False  # sin señal del ambiente, documentación cerrada
 
 
+api.add_exception_handler(Exception, error_inesperado)
 app = FastAPI(openapi_url=None)
 
 

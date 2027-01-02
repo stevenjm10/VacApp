@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useAnimales } from './animales.js'
-import { hoy, pedir } from './api.js'
+import { hoy } from './api.js'
 import { cadaCuanto, cuandoVence, fechaLarga } from './historial.js'
 import { agrupar } from './recordatorios.js'
+import { pedirODejar } from './sincronizar.js'
 import { Enlace, useRuta, volver } from './rutas.jsx'
 import Icono from './componentes/atomos/Icono.jsx'
 import Animal from './componentes/moleculas/Animal.jsx'
@@ -95,7 +96,7 @@ export default function Recordatorios({ lista, error, cargar }) {
 function Detalle({ recordatorio, animal = {}, alCerrar, cargar }) {
   const [enviando, setEnviando] = useState(false)
   const [fallo, setFallo] = useState('')
-  const [aplicado, setAplicado] = useState('') // '', 'llenando' o 'guardado'
+  const [aplicado, setAplicado] = useState('') // '', 'llenando', 'guardado' o 'espera'
   const { completado, descripcion, vence, repetir_cantidad, repetir_unidad } = recordatorio
   const deQuien = animal.nombre ?? animal.lote ?? recordatorio.animal
 
@@ -103,7 +104,7 @@ function Detalle({ recordatorio, animal = {}, alCerrar, cargar }) {
     setEnviando(true)
     setFallo('')
     try {
-      await pedir('/api/recordatorios', JSON.stringify({ id: recordatorio.id, completado: completar, hoy: hoy() }), undefined, 'PATCH')
+      await pedirODejar(`${completar ? 'Hecho' : 'Por hacer'}: ${descripcion}`, '/api/recordatorios', JSON.stringify({ id: recordatorio.id, completado: completar, hoy: hoy() }), 'PATCH')
       await cargar()
     } catch (error) {
       setFallo(error.message)
@@ -120,6 +121,7 @@ function Detalle({ recordatorio, animal = {}, alCerrar, cargar }) {
           <h2>Recordatorio completado</h2>
           <p>«{descripcion}» quedó como hecho.</p>
           {aplicado === 'guardado' && <p>Lo aplicado ya está en la ficha de {deQuien}.</p>}
+          {aplicado === 'espera' && <p>Lo aplicado se guardó en el teléfono y subirá a la ficha de {deQuien} con la conexión.</p>}
         </div>
       ) : (
         <>
@@ -132,7 +134,7 @@ function Detalle({ recordatorio, animal = {}, alCerrar, cargar }) {
       )}
       {fallo && <Aviso titulo="No se guardó el cambio">{fallo}</Aviso>}
       {completado && aplicado === 'llenando' ? (
-        <Aplicado recordatorio={recordatorio} alCerrar={() => setAplicado('')} alGuardar={() => setAplicado('guardado')} />
+        <Aplicado recordatorio={recordatorio} alCerrar={() => setAplicado('')} alGuardar={(enEspera) => setAplicado(enEspera ? 'espera' : 'guardado')} />
       ) : completado ? (
         <>
           {seAplica(recordatorio) && !aplicado && (

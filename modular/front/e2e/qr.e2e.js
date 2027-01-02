@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { expect, ingresar, SIN_SESION, test } from './apoyo.js'
+import { expect, ingresar, novedad, simularIa, SIN_SESION, test } from './apoyo.js'
 
 // Pone la etiqueta descargada frente a la cámara
 async function mostrar(etiqueta, camara, context) {
@@ -33,6 +33,42 @@ test('CP-04: registrar un animal, descargar su QR y escanearlo con la cámara', 
   await page.getByRole('link', { name: 'Escanear QR' }).click()
   await page.waitForURL(`**${ficha}`)
   await expect(page.getByRole('heading', { name: 'Mora' })).toBeVisible()
+})
+
+test.describe('con la app guardada en el teléfono', () => {
+  test.use({ serviceWorkers: 'allow' })
+
+  test('con AWS apagado se escanea un animal nunca abierto, se graba y después se revisa', async ({ page, context, browser, camara, cuenta }) => {
+    const mora = await cuenta.registrar('Mora', 'EC-001')
+    const otro = await (await browser.newContext({ storageState: await context.storageState() })).newPage() // la etiqueta sale de otro equipo
+    await otro.goto(new URL(`/animales/${mora.id}`, test.info().project.use.baseURL).href)
+    await otro.getByRole('button', { name: 'Ver QR' }).click()
+    const descarga = otro.waitForEvent('download')
+    await otro.getByRole('link', { name: 'Descargar' }).click()
+    await mostrar(await (await descarga).path(), camara, context)
+    await otro.context().close()
+
+    await page.goto('/')
+    await expect(page.getByText('1 animal')).toBeAttached()
+    await page.evaluate(() => navigator.serviceWorker.ready.then(() => true))
+    const apagado = (pedido) => pedido.fulfill({ status: 500, json: { message: 'Internal Server Error' } })
+    await context.route('**/*', apagado)
+    await page.goto('/escanear')
+    await page.waitForURL(`**/animales/${mora.id}`)
+    await expect(page.getByText(/su historial no está en este teléfono/)).toBeVisible()
+    await page.getByRole('link', { name: 'Dictar novedad' }).click()
+    await page.getByRole('button', { name: 'Detener y revisar' }).click()
+    await expect(page.getByRole('heading', { name: 'Tu grabación quedó en el teléfono' })).toBeVisible()
+    await page.getByRole('link', { name: 'Ver lo que falta subir' }).click()
+
+    await context.unroute('**/*', apagado)
+    await simularIa(page, { texto: 'Cojea', novedades: [novedad([mora], 'Cojea')] })
+    await page.getByRole('link', { name: 'Revisar y guardar' }).click()
+    await page.getByRole('button', { name: 'Guardar todo' }).click()
+    await expect.poll(async () => (await cuenta.leer(`/api/bitacoras?animal_id=${mora.id}&desde=2000-01-01&hasta=2999-01-01`)).map(({ nota }) => nota)).toEqual(['Cojea'])
+    await page.goto('/sin-conexion')
+    await expect(page.getByText('Todo lo que anotaste ya está en la finca.')).toBeVisible()
+  })
 })
 
 test.describe('sin sesión', () => {

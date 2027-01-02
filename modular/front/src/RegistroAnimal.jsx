@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { hoy, pedir } from './api.js'
 import { cuantos, ESPECIES, especieDe, mayuscula } from './especies.js'
+import { pedirODejar } from './sincronizar.js'
 import { Enlace, ir, useRuta, volver } from './rutas.jsx'
 import Campo from './componentes/atomos/Campo.jsx'
 import Especie from './componentes/atomos/Especie.jsx'
@@ -24,7 +25,7 @@ export default function RegistroAnimal({ finca }) {
   const [error, setError] = useState(null)
   const [repetido, setRepetido] = useState(null) // el animal que ya tiene ese arete
   const [enviando, setEnviando] = useState(false)
-  const [lote, setLote] = useState(null) // el lote recién guardado
+  const [listo, setListo] = useState(null) // el lote recién guardado, o lo que espera la conexión
 
   const campo = (name) => ({ name, value: datos[name] ?? '', onChange: (evento) => setDatos({ ...datos, [name]: evento.target.value }) })
   const limpiar = () => {
@@ -39,11 +40,14 @@ export default function RegistroAnimal({ finca }) {
     limpiar()
     setEnviando(true)
     try {
-      const animal = guardado.current ?? await pedir('/api/animales', JSON.stringify(llenos))
+      const animal = guardado.current
+        // Con análisis hace falta su id: no puede esperar
+        ?? await (analizado ? pedir : pedirODejar.bind(null, `Registrar ${llenos.nombre ?? llenos.lote ?? llenos.arete}`))('/api/animales', JSON.stringify(llenos))
+      if (animal.enEspera) return setListo(animal)
       guardado.current = animal
       if (analizado) await pedir('/api/analisis/compras', JSON.stringify({ nombre: analizado, animal_id: animal.id }))
       if (!esLote) return ir(`/animales/${animal.id}?nuevo`, { reemplazar: true })
-      setLote(animal)
+      setListo(animal)
     } catch (fallo) {
       setError(fallo)
       if (fallo.estado === 409) {
@@ -54,15 +58,29 @@ export default function RegistroAnimal({ finca }) {
     setEnviando(false)
   }
 
-  if (lote) {
+  if (listo?.enEspera) {
     return (
       <main className="registro">
         <section className="registro-listo" role="status">
           <span><Icono nombre="confirmar" tamano={30} /></span>
-          <h1>{lote.lote} ya está en tu finca</h1>
-          <p><strong>{cuantos(lote.cantidad, lote.especie)}</strong></p>
+          <h1>{listo.nombre ?? listo.lote ?? listo.arete} quedó en el teléfono</h1>
+          <p>No hay conexión. Se registrará solo cuando vuelva, y ahí tendrá su ficha.</p>
+          <Enlace a="/sin-conexion" className="boton">Ver lo que falta subir</Enlace>
+          <Enlace a="/" className="boton boton-borde">Volver a Inicio</Enlace>
+        </section>
+      </main>
+    )
+  }
+
+  if (listo) {
+    return (
+      <main className="registro">
+        <section className="registro-listo" role="status">
+          <span><Icono nombre="confirmar" tamano={30} /></span>
+          <h1>{listo.lote} ya está en tu finca</h1>
+          <p><strong>{cuantos(listo.cantidad, listo.especie)}</strong></p>
           <p>Los animales del lote se cuentan por separado de los que tienen arete.</p>
-          <Enlace a={`/animales/${lote.id}`} className="boton">Ver ficha del lote</Enlace>
+          <Enlace a={`/animales/${listo.id}`} className="boton">Ver ficha del lote</Enlace>
           <Enlace a="/animales?ver=lotes" className="boton boton-borde">Volver a lotes</Enlace>
         </section>
       </main>

@@ -34,13 +34,9 @@
   align-items: center;
   min-height: 48px;
   margin: -13px 0 -11px;
-  padding: 0;
-  border: 0;
-  background: none;
   color: var(--pizarra);
   font: 500 16px/22px 'Nunito Variable', system-ui, sans-serif;
-  text-align: left;
-  cursor: pointer;
+  text-decoration: none;
 }
 
 .inicio-accesos {

@@ -148,8 +148,9 @@ function responder(ruta, respuestaNueva) {
 }
 
 async function salir() {
-  fireEvent.click(screen.getByRole('button', { name: /La Norte/ }))
-  fireEvent.click(screen.getByRole('button', { name: /Salir de la cuenta/ }))
+  fireEvent.click(screen.getByRole('link', { name: /La Norte/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Sí, cerrar sesión' }))
   await screen.findByRole('heading', { name: 'Ingresa a tu finca' })
 }
 
@@ -158,6 +159,7 @@ async function entrar(sesion) {
   fireEvent.change(screen.getByLabelText('Correo o teléfono'), { target: { value: 'alguien@ejemplo.com' } })
   fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'solo-prueba' } })
   fireEvent.click(screen.getByText('Ingresar'))
+  fireEvent.click(await screen.findByRole('link', { name: /^Recordatorios/ }))
   await screen.findByRole('heading', { name: 'Recordatorios' })
   await new Promise((listo) => setTimeout(listo, 30)) // el botón empieza apagado y luego lee su estado
 }
