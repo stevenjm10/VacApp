@@ -1,0 +1,42 @@
+.animal {
+  display: flex;
+  flex: 1;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+  text-align: left;
+}
+
+.animal .arete {
+  zoom: 1.165; /* 64 px de alto, como en las tarjetas de Figma */
+}
+
+.animal-simbolo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--arena);
+}
+
+.animal-texto {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.animal-texto strong {
+  color: var(--carbon);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 26px;
+}
