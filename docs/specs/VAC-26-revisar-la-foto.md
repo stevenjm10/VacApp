@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En revisión |
+| Estado | Listo |
 | Responsable | Steven Morales |
 | Revisa | Julián Guevara |
 | Jira | [VAC-26](https://vacapp-uce.atlassian.net/browse/VAC-26) |

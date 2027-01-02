@@ -16,7 +16,7 @@ Llegar con la demo probada y que cada uno sepa qué explica.
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Demo completa: QR, audio, foto y recordatorio | En local, el 30/12/2026: el QR se lee, la foto se analiza y el recordatorio se completa. Falta el audio, que necesita la clave de voz | Falta en QA y con un teléfono |
+| 1 | Demo completa: QR, audio, foto y recordatorio | En local, el 30/12/2026: el QR se lee, la foto se analiza y el recordatorio se completa. Falta el audio, que necesita la clave de voz | Falta con la versión final y un teléfono |
 | 2 | Hay un video de respaldo | — | Falta: se graba en el ensayo, con la versión final |
 | 3 | Cada integrante sabe qué parte explica | Reparto propuesto abajo | Falta que el equipo lo confirme |
 
@@ -55,10 +55,10 @@ En el paso 5 hay que decir que son fotos públicas de dos vacas distintas y que 
 
 | Qué falla | Qué se hace |
 |---|---|
-| La cámara no lee el QR | Buscar a Luna por su arete en «Animales» |
+| La cámara no lee el QR | Inicio → «Animales» y buscar a Luna por su arete |
 | El micrófono | «Prefiero escribirlo» y pegar la frase |
 | El servicio de voz o internet | Pasar al video de respaldo; escribir la frase también necesita ese servicio |
-| AWS | Pasar al video de respaldo |
+| AWS | La app sigue abriendo y guarda en «Por subir» (VAC-85). Se muestra eso y, para la voz y las fotos, el video |
 
 ## Preguntas probables
 

@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En revisión |
+| Estado | Listo |
 | Responsable | Steven Morales |
 | Revisa | David Chalán |
 | Jira | [VAC-68](https://vacapp-uce.atlassian.net/browse/VAC-68) |

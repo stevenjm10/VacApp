@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En curso |
+| Estado | En revisión |
 | Responsable | Steven Morales |
 | Revisa | Isis Altamirano |
 | Jira | [VAC-54](https://vacapp-uce.atlassian.net/browse/VAC-54) |
-| Pull requests | [PR 107](https://github.com/stevenjm10/VacApp/pull/107) |
+| Pull requests | [107](https://github.com/stevenjm10/VacApp/pull/107), [110](https://github.com/stevenjm10/VacApp/pull/110) |
 | Página del expediente | [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616) |
 
 ## Para qué
@@ -17,11 +17,14 @@ Instalar VacApp en Android además de usarla en la web, y que se actualice sola.
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | Un APK para QA y otro para producción | El trabajo «App Android» del CI genera los dos | En curso |
-| 2 | Cada uno con su API | Cada APK abre la web de su ambiente, que usa su propia API | Falta probarlo en un teléfono |
-| 3 | El de producción va firmado | El CI comprueba la firma y que su huella sea la de `assetlinks.json` | Clave creada; falta ver la firma al llegar a `modular/qa` |
+| 1 | Un APK para QA y otro para producción | El trabajo «App Android» del CI genera los dos y los publica en [su enlace fijo](../../movil/README.md) | Cumple |
+| 2 | Cada uno con su API | Cada APK abre la web de su ambiente, que usa su propia API. Se revisó la dirección dentro de cada APK | Cumple |
+| 3 | El de producción va firmado | El CI comprueba la firma y que su huella sea la de `assetlinks.json` | Cumple. Los dos APK publicados llevan esa firma |
 | 4 | La clave no está en el repositorio | Vive en dos secretos de GitHub. `movil/.gitignore` bloquea los archivos de clave | Cumple |
-| 5 | Se actualiza sola | La app no guarda pantallas: muestra la web publicada | Falta probarlo en un teléfono |
+| 5 | Se actualiza sola | La app no lleva pantallas: muestra la web publicada | Cumple por diseño; falta verlo en un teléfono |
+
+La copia de prueba se abrió y permitió ingresar en un teléfono real, el 1 de enero de 2027. También abre en Android 11, 14 y 16
+simulados; en el 11 la web sale en blanco, al parecer porque ese simulador trae un Chrome de 2020.
 
 ## Cómo está hecho
 
@@ -36,7 +39,8 @@ Instalar VacApp en Android además de usarla en la web, y que se actualice sola.
 
 ## Pendiente
 
-- Probar en un teléfono: abrir, cámara, dictado, avisos y modo avión.
+- Confirmar en un teléfono que el APK firmado se ve a pantalla completa, sin la barra de Chrome.
+- La cámara, el dictado y el modo avión se prueban en [VAC-84](https://vacapp-uce.atlassian.net/browse/VAC-84); los avisos, en [VAC-24](VAC-24-notificaciones-push.md).
 - Si VAC-57 cambia la dirección de la web, cambiarla en `movil/app/build.gradle` y reinstalar.
 
 ## Fuera de esta tarea

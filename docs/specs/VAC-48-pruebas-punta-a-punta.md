@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En revisión |
+| Estado | Listo |
 | Responsable | Julián Guevara |
 | Revisa | David Chalán |
 | Jira | [VAC-48](https://vacapp-uce.atlassian.net/browse/VAC-48) |

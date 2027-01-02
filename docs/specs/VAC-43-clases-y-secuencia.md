@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En revisión |
+| Estado | Listo |
 | Responsable | Isis Altamirano |
 | Revisa | Steven Morales |
 | Jira | [VAC-43](https://vacapp-uce.atlassian.net/browse/VAC-43) |
