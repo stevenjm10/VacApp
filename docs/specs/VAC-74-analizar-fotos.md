@@ -20,7 +20,7 @@ La app necesita un solo lugar para enviar fotos y recibir el resultado.
 |---|---|---|---|
 | 1 | Recibe las fotos, las analiza y guarda el resultado con el modelo usado | `test_analisis.py`, con los modelos de verdad | Cumple |
 | 2 | Se consulta el historial de análisis de un animal | `test_analisis.py` | Cumple |
-| 3 | Funciona en QA sin dejar lenta la app | Medido en una computadora, abajo. Falta en QA | Pendiente |
+| 3 | Funciona en QA sin dejar lenta la app | Medido en QA, abajo | Cumple |
 | 4 | Si falla, la app lo dice y deja reintentar | `test_analisis.py`: responde 502, no guarda y el reintento no duplica | Cumple |
 | 5 | Usa las respuestas de VAC-27 | Esa tarea está por hacer | Pendiente |
 
@@ -51,7 +51,17 @@ La app necesita un solo lugar para enviar fotos y recibir el resultado.
 | 25 enfermas | 22 veterinario, 2 revisar, 1 sin señales |
 | 25 sanas | 0 veterinario, 9 revisar, 16 sin señales |
 
+En QA, el 31 de diciembre de 2026, con 14 fotos de vacas enviadas una tras otra:
+
+| Medida | Resultado |
+|---|---|
+| Tiempo por foto | 0,55 s; la más lenta, 1,4 s |
+| Otra consulta, sin analizar | 0,11 s |
+| Otra consulta mientras analiza | 0,10 s; la más lenta, 0,21 s |
+| Errores | 0 |
+
+No se midieron varias personas analizando a la vez.
+
 ## Pendiente
 
-- Medirlo en QA cuando se encienda AWS.
 - Sumar las respuestas de VAC-27, que solo pueden subir el nivel.

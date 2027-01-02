@@ -17,7 +17,7 @@ Que lo escrito coincida con lo que hay en el repositorio y en AWS.
 
 | N.º | Criterio | Cómo se comprobó | Resultado |
 |---|---|---|---|
-| 1 | La página 06 y `docs/infraestructura.md` coinciden con AWS para el modular | Se compararon con `infra/` y el CI. El modular aún no se publica | Pendiente |
+| 1 | La página 06 y `docs/infraestructura.md` coinciden con AWS para el modular | Se compararon con `infra/` y el CI, y el modular se publicó en QA | Cumple |
 | 2 | El glosario tiene los términos nuevos | Se revisó con las pantallas y las rutas del sprint 2 | Cumple |
 | 3 | El README y el índice de fichas están completos | Se comparó el índice con los archivos de `docs/specs` | Pendiente |
 | 4 | VAC-19 y VAC-26 tienen ficha | Vienen en los PR [69](https://github.com/stevenjm10/VacApp/pull/69) y [77](https://github.com/stevenjm10/VacApp/pull/77) | Cumple |
@@ -33,7 +33,15 @@ Que lo escrito coincida con lo que hay en el repositorio y en AWS.
 | Páginas 02, 03, 10, 11 y portada | Ya no prometen el peso por foto. RF-12 y RF-17 siguen a VAC-27 y VAC-29 |
 | `docs/arquitectura.md` | El diagrama ya no incluye el peso |
 
+## Lo que se probó en QA
+
+El 31 de diciembre de 2026 se integró el PR [97](https://github.com/stevenjm10/VacApp/pull/97) y, al encender QA, las dos instancias pasaron del monolito al modular.
+
+- Las 14 pruebas de punta a punta pasaron contra QA, en tamaño de teléfono y de computadora.
+- Un audio real se transcribió en 1 s y se interpretó en 1,9 s.
+- La carga está en [VAC-50](VAC-50-prueba-de-carga.md) y el análisis de fotos en [VAC-74](VAC-74-analizar-fotos.md).
+
 ## Pendiente
 
-- Publicar el modular en QA y anotar lo que se probó.
+- Crear en AWS la cuenta de correo y las claves de los avisos: sin ellas, recuperar la clave y el push no funcionan en QA.
 - Revisar el índice cuando se integren los pull requests abiertos: cada uno trae su fila.

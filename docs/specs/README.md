@@ -54,10 +54,11 @@ Si el archivo y la página no coinciden, vale el archivo del repositorio.
 | VAC-47 | [Definir cómo probamos y quién aprueba](VAC-47-proceso-de-qa.md) | Listo |
 | VAC-48 | [Pruebas de la API y de punta a punta](VAC-48-pruebas-punta-a-punta.md) | En revisión |
 | VAC-49 | [Análisis de calidad y seguridad](VAC-49-calidad-y-seguridad.md) | Listo |
-| VAC-50 | [Prueba de carga](VAC-50-prueba-de-carga.md) | En curso |
+| VAC-50 | [Prueba de carga](VAC-50-prueba-de-carga.md) | En revisión |
 | VAC-51 | [CI en cada pull request](VAC-51-ci-en-cada-pull-request.md) | Listo |
 | VAC-52 | [Crear el entorno de QA en AWS](VAC-52-entorno-qa.md) | Listo |
 | VAC-53 | [Desplegar automáticamente en QA](VAC-53-despliegue-automatico.md) | Listo |
+| VAC-54 | [Generar la app móvil de QA y de producción](VAC-54-app-android.md) | En curso |
 | VAC-55 | [Crear producción y publicar desde main](VAC-55-produccion.md) | Listo |
 | VAC-56 | [Balanceador de carga y API Gateway](VAC-56-balanceador.md) | En revisión |
 | VAC-59 | [Pantallas y prototipo en Figma](VAC-59-pantallas-figma.md) | Listo |

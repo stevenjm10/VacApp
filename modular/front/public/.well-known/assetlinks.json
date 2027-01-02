@@ -1,0 +1,18 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ec.vacapp.qa",
+      "sha256_cert_fingerprints": ["DF:CE:08:B4:A2:BA:56:97:5D:BF:1B:79:C6:03:1C:FC:BB:24:90:7C:36:7F:3F:65:B3:E0:A6:2A:73:B8:C5:B4"]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "ec.vacapp",
+      "sha256_cert_fingerprints": ["DF:CE:08:B4:A2:BA:56:97:5D:BF:1B:79:C6:03:1C:FC:BB:24:90:7C:36:7F:3F:65:B3:E0:A6:2A:73:B8:C5:B4"]
+    }
+  }
+]
