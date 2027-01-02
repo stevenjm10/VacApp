@@ -47,5 +47,9 @@
             </intent-filter>
         </service>
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" />
+        <!-- La librería la activa o desactiva al arrancar: sin declararla, la app se cierra al abrirla -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://${sitio}/" />
+        </activity>
     </application>
 </manifest>
