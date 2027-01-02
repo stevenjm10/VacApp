@@ -1,7 +1,9 @@
+import psycopg2
 import pytest
 from fastapi.testclient import TestClient
 
 from app.database.preparar import preparar
+from app.modulos.animales import animales_service
 from app.publicada import app
 
 
@@ -60,6 +62,22 @@ def test_la_documentacion_solo_se_ve_en_qa(tmp_path, monkeypatch, ambiente, arch
         assert publicada.get(ruta).status_code == (200 if visible else 404)
     # En la raíz de la web nunca se publica el esquema
     assert publicada.get("/openapi.json").status_code == 404
+
+
+@pytest.mark.parametrize("error,mensaje", [
+    (ValueError("dato interno"), "El servidor tuvo un problema. Inténtalo otra vez."),
+    (psycopg2.OperationalError("la base no responde"), None),  # la app lo toma como sin conexión
+])
+def test_un_error_inesperado_se_distingue_de_no_tener_conexion(cuenta, monkeypatch, error, mensaje):
+    cabeceras, _ = cuenta()
+
+    def falla():
+        raise error
+    monkeypatch.setattr(animales_service, "get_conn", falla)
+    respuesta = TestClient(app, raise_server_exceptions=False).get("/api/animales", headers=cabeceras)
+    assert respuesta.status_code == 500
+    assert "interno" not in respuesta.text
+    assert (respuesta.json()["mensaje"] if respuesta.content else None) == mensaje
 
 
 def test_preparar_la_base_otra_vez_conserva_los_datos(api, cuenta):

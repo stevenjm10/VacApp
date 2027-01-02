@@ -33,7 +33,7 @@ No cambia la API.
 
 | Pieza | Qué ofrece |
 |---|---|
-| `sinConexion` en los errores de `pedir` | También es verdadero con un 5xx sin `mensaje`: no contestó la API sino lo que está delante |
+| `sinConexion` en los errores de `pedir` | También es verdadero con un 5xx sin `mensaje`: no contestó la API sino lo que está delante. Un fallo propio de la API sí lleva `mensaje`, salvo que no responda la base |
 | `pedir(…, 'GET')` | Guarda la última respuesta y la devuelve sin conexión |
 | `pedirODejar` | Envía un registro o lo deja por subir |
 | `dejarGrabacion` | Guarda un audio para revisarlo después |
