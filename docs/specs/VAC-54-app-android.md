@@ -6,7 +6,7 @@
 | Responsable | Steven Morales |
 | Revisa | Isis Altamirano |
 | Jira | [VAC-54](https://vacapp-uce.atlassian.net/browse/VAC-54) |
-| Pull requests | [107](https://github.com/stevenjm10/VacApp/pull/107), [110](https://github.com/stevenjm10/VacApp/pull/110) |
+| Pull requests | [107](https://github.com/stevenjm10/VacApp/pull/107), [110](https://github.com/stevenjm10/VacApp/pull/110), [114](https://github.com/stevenjm10/VacApp/pull/114) |
 | Página del expediente | [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616) |
 
 ## Para qué

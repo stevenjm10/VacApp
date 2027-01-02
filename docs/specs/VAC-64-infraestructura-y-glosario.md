@@ -6,7 +6,7 @@
 | Responsable | Steven Morales |
 | Revisa | Julián Guevara |
 | Jira | [VAC-64](https://vacapp-uce.atlassian.net/browse/VAC-64) |
-| Pull requests | [74](https://github.com/stevenjm10/VacApp/pull/74) |
+| Pull requests | [74](https://github.com/stevenjm10/VacApp/pull/74), [114](https://github.com/stevenjm10/VacApp/pull/114) |
 | Página del expediente | [06 · Infraestructura y CI/CD](https://vacapp-uce.atlassian.net/wiki/spaces/V/pages/196616) |
 
 ## Para qué
