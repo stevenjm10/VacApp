@@ -7,8 +7,10 @@ Los ambientes se crean con los archivos de [`infra/`](../infra/README.md). Los d
 apagados: se encienden solo para usarlos, y mientras tanto sus direcciones no responden. Línea punteada: es opcional, o todavía no se ha usado.
 
 **Monolito modular.** Usa los mismos ambientes, sin piezas nuevas: sigue siendo un solo contenedor con la web y la
-API. Está en QA desde el 31 de diciembre de 2026. En producción sigue el monolito: cambia al integrar en
-`modular/main`.
+API. Está en QA desde el 31 de diciembre de 2026 y en producción desde el 1 de enero de 2027. La base anterior de
+producción quedó guardada en RDS como `antes-modular-20270101`.
+
+**Hexagonal.** Tampoco añade piezas. Se publica al integrar en `hexagonal/qa` y `hexagonal/main`.
 
 ```mermaid
 flowchart TB
@@ -20,7 +22,7 @@ flowchart TB
   D -.-> PG
   subgraph AWS["AWS Academy · us-east-1"]
     direction LR
-    subgraph PROD["Producción · versión v1-monolito, apagada"]
+    subgraph PROD["Producción · monolito modular, apagada"]
       direction TB
       PG["<b>API Gateway</b><br/>Dirección con HTTPS"]
       PL["<b>Balanceador</b><br/>Application Load Balancer<br/>red privada"]
@@ -31,7 +33,7 @@ flowchart TB
       PG --> PL --> P1 & P2
       P1 & P2 --> PD & PS
     end
-    subgraph QA["QA · probada, apagada"]
+    subgraph QA["QA · monolito modular, apagada"]
       direction TB
       QG["<b>API Gateway</b><br/>Dirección con HTTPS"]
       QL["<b>Balanceador</b><br/>Application Load Balancer<br/>red privada"]

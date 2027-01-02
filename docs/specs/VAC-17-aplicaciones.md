@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Estado | En curso |
+| Estado | Listo |
 | Responsable | Isis Altamirano |
 | Revisa | Julián Andrés Guevara Arteaga |
 | Jira | [VAC-17](https://vacapp-uce.atlassian.net/browse/VAC-17) |

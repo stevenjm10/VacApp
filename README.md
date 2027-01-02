@@ -12,7 +12,7 @@ Proyecto de Arquitectura de Software, Universidad Central del Ecuador.
 - **Tareas:** [Jira](https://vacapp-uce.atlassian.net/jira/software/projects/VAC/boards/1)
 - **Diseño:** [Figma](https://www.figma.com/design/6Q6XZS450jUcEev5ZhAvRw/VacApp)
 
-## Qué hará
+## Qué hace
 
 - **Animales:** registro, QR del arete, ficha e inventario de bovinos, ovinos, porcinos y aves.
 - **Bitácora:** novedades y medicamentos, con foto.
@@ -22,8 +22,8 @@ Proyecto de Arquitectura de Software, Universidad Central del Ecuador.
 
 La usan dueños y cuidadores, cada uno con su cuenta. Dentro de una finca todos ven y hacen lo mismo.
 
-**Hoy** se crean cuentas por finca, se registran animales con su QR y se dictan novedades, que la persona revisa
-antes de guardar. También hay ficha con historial, inventario y recordatorios. Lo que falta está en Jira.
+**Hoy** funciona todo lo anterior en la web y en la app de Android ([cómo instalarla](movil/README.md)). También hay ficha
+con historial, bitácora, reportes y avisos en el teléfono. Lo que falta está en [Jira](https://vacapp-uce.atlassian.net/jira/software/projects/VAC/boards/1).
 
 ## Empezar
 
