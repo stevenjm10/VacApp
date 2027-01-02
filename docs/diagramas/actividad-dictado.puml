@@ -1,0 +1,42 @@
+@startuml actividad-dictado
+title Del dictado a la bitácora confirmada
+|Dueño o cuidador|
+start
+:Graba el audio;
+|VacApp|
+:Convierte el audio en texto;
+|Dueño o cuidador|
+:Revisa y corrige el texto;
+|VacApp|
+:Propone un borrador por cada animal
+(animal, tipo, producto, dosis);
+while (¿Quedan borradores?) is (sí)
+  |VacApp|
+  if (¿Animal identificado sin dudas?) then (no)
+    |Dueño o cuidador|
+    :Elige el animal;
+  else (sí)
+  endif
+  |Dueño o cuidador|
+  :Revisa el borrador;
+  if (¿Confirma?) then (sí)
+    if (¿Es una aplicación y falta la dosis?) then (sí)
+      :Completa la dosis;
+    else (no)
+    endif
+    if (¿Tiene foto?) then (sí)
+      :Adjunta la foto;
+    else (no)
+      :Escribe el motivo
+      (foto pendiente);
+    endif
+    |VacApp|
+    :Guarda en la bitácora con autor y fecha;
+  else (no)
+    |VacApp|
+    :Descarta sin guardar;
+  endif
+endwhile (no)
+|VacApp|
+stop
+@enduml

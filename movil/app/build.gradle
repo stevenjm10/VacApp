@@ -1,0 +1,61 @@
+// La app abre la web publicada con el Chrome del teléfono (Trusted Web Activity): no lleva pantallas ni código propio.
+plugins {
+    id 'com.android.application' version '9.4.1'
+}
+
+android {
+    namespace = 'ec.vacapp'
+    compileSdk = 36
+    buildFeatures { resValues = true }
+
+    defaultConfig {
+        minSdk = 26
+        targetSdk = 36
+        versionCode = (findProperty('numero') ?: '1').toString().toInteger() // crece en cada ejecución del CI
+        versionName = "1.$versionCode"
+    }
+
+    // Dos apps distintas: caben juntas en el mismo teléfono
+    flavorDimensions = ['ambiente']
+    productFlavors {
+        qa {
+            applicationId = 'ec.vacapp.qa'
+            ext.nombre = 'VacApp QA'
+            ext.sitio = '0jc4t0ez57.execute-api.us-east-1.amazonaws.com'
+        }
+        produccion {
+            applicationId = 'ec.vacapp'
+            ext.nombre = 'VacApp'
+            ext.sitio = 'tupp68mxb6.execute-api.us-east-1.amazonaws.com'
+        }
+        configureEach {
+            manifestPlaceholders = [nombre: ext.nombre, sitio: ext.sitio]
+            // La otra mitad está en la web: /.well-known/assetlinks.json. Si no coinciden, se ve la barra del navegador
+            resValue 'string', 'sitio', """[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"https://${ext.sitio}\\"}}]"""
+        }
+    }
+
+    // La clave nunca está en el repositorio (README.md). Sin ella sale un APK sin firmar
+    def clave = System.getenv('CLAVE_ARCHIVO')
+    if (clave) {
+        signingConfigs {
+            vacapp {
+                storeFile = file(clave)
+                storePassword = System.getenv('CLAVE_CONTRASENA')
+                keyAlias = 'vacapp'
+                keyPassword = System.getenv('CLAVE_CONTRASENA')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (clave) signingConfig = signingConfigs.vacapp
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

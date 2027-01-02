@@ -1,0 +1,60 @@
+.sin-conexion {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px 24px;
+  display: grid;
+  gap: 24px;
+}
+
+.sin-conexion .aviso-error {
+  margin: 0;
+  color: var(--ocre-oscuro);
+  font-weight: 700;
+}
+
+.sin-conexion-forma,
+.sin-conexion-lista {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--blanco);
+  border: 1px solid var(--pizarra-claro, #e6dfd8);
+}
+
+.sin-conexion h2 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 20px;
+}
+
+.sin-conexion-fotos {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.sin-conexion-fila {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #faf7f4;
+}
+
+.sin-conexion-fila h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.sin-conexion-fila p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.sin-conexion-titulo {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}

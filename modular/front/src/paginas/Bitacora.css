@@ -1,0 +1,98 @@
+.bitacora {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 0 16px 24px;
+}
+
+.bitacora .cabecera {
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 24px 0 12px;
+}
+
+.bitacora .cabecera h1 {
+  font-size: 28px;
+  line-height: 34px;
+}
+
+.bitacora .cabecera p {
+  display: block;
+  margin: 0;
+  color: var(--pizarra);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.bitacora .cabecera .volver {
+  display: none;
+}
+
+.bitacora-filtros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* En media pantalla de un teléfono la fecha no cabe con el margen normal */
+.bitacora-filtros [type='date'] {
+  min-width: 0;
+  padding-inline: 8px;
+  font-size: 16px;
+}
+
+.bitacora-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--pizarra);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.bitacora-total p {
+  margin: 0;
+}
+
+.bitacora-dia {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.bitacora-dia h2 {
+  margin: 0;
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 24px;
+}
+
+.bitacora-fila .animal {
+  flex: 1;
+  min-width: 0;
+}
+
+.bitacora-fila .categoria {
+  justify-self: start;
+  font-size: 14px;
+}
+
+.bitacora-detalle {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 1024px) {
+  .bitacora {
+    max-width: 960px;
+    padding: 24px 32px;
+  }
+
+  .bitacora-filtros {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
